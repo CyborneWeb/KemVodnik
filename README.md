@@ -1,7 +1,134 @@
 # KemVodnik
 
-Mobilna aplikacija brez internetne povezave za slovenske gasilce in prve posredovalce za hitro iskanje nevarnih snovi (UN, Kemler/HIN, ime snovi) ter pregled nevarnosti, osebne varovalne opreme (OVO), varnostnih razdalj in ukrepov posredovanja na podlagi **ADR 2025** in **ERG 2024**.
+**KemVodnik** je odprtokodna mobilna aplikacija (Android / iOS), zasnovana za slovenske gasilce in prve posredovalce. Omogoča hitro iskanje nevarnih snovi po **UN številki**, **Kemlerjevi (HIN) kodi** ali **imenu snovi** (v slovenščini ali angleščini) ter takojšen pregled nevarnosti, osebne varovalne opreme (OVO), izolacijskih/evakuacijskih razdalj in ukrepov posredovanja — **popolnoma brez internetne povezave**.
+
+Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, vendar gre za popolnoma samostojen, neodvisen in na novo zasnovan projekt, ki ni povezan z avtorji ali vzdrževalci aplikacije NevSnov oziroma URSZR.
+
+---
+
+> [!WARNING]
+> **POMEMBNO VARNOSTNO OPOZORILO (DISCLAIMER)**
+>
+> Podatki v podatkovni bazi (`kemvodnik.db`) so bili **samodejno izluščeni (parsani) iz uradnih PDF dokumentov (ADR 2025 in ERG 2024) ter prevedeni v slovenski jezik s pomočjo AI / LLM modelov**.
+>
+> Zaradi avtomatiziranega parsanja in strojnega/AI prevajanja **obstaja možnost napak, pomanjkljivosti ali odstopanj** v imenih snovi, klasifikacijah, varnostnih razdaljah ali opisih ukrepov.
+>
+> - Aplikacija **ni uradni priročnik** in služi **izključno kot informativni pripomoček**.
+> - Pred operativnimi odločitvami na intervencijah se **izrecno priporoča dodatno preverjanje pri uradnih in drugih zanesljivih virih podatkov** (uradna izdaja ADR, uradni ERG 2024, ERI-karte, varnostni listi proizvajalca – SDS, Center za klinično toksikologijo UKC Ljubljana, ELME ter veljavni operativni postopki GZS/URSZR).
+> - Avtorji ne prevzemajo odgovornosti za kakršno koli škodo ali posledice, nastale zaradi uporabe aplikacije ali morebitnih netočnosti v podatkih.
+
+---
+
+## Ključne funkcionalnosti
+
+### 1. 100 % delovanje brez povezave (Offline-First SQLite + FTS5)
+- Vsa vsebina je shranjena v lokalni SQLite bazi (`kemvodnik.db`, ~1,45 MB), vgrajeni neposredno v aplikacijo:
+  - **2.953 vnosov nevarnih snovi** (**2.361 unikatnih UN/ID številk**) iz **ADR 2025 (Poglavje 3.2, Tabela A)** in **ERG 2024 (Rumena sekcija)**.
+  - **62 aktivnih oranžnih vodnikov ERG 2024** (vodniki 111–174; prazna vodnika 121 in 167 sta preskočena).
+  - **98 Kemlerjevih (HIN) kod** z oznako vodoreaktivnosti.
+  - **537 metričnih zapisov Zelene tabele (TIH)** iz ERG 2024 Tabele 1 in Tabele 2 (za vseh 272 snovi TIH, vključno s 108 vodoreaktivnimi zapisi in sproščenimi strupenimi plini).
+- **Trenutno FTS5 iskanje (`< 50 ms`)** brez internetne povezave, odporno na šumnike (npr. iskanje `zveplova` najde `ŽVEPLOVA KISLINA`).
+- Celoten vmesnik in vsa vsebina baze sta v **slovenščini** (z ohranjenimi angleškimi imeni za dvojezično iskanje in kot podnaslov).
+
+### 2. Začetni zaslon – Interaktivna ADR oranžna tabla in iskalnik
+- **Interaktivna ADR oranžna tabla**: zvesta grafična ponazoritev evropske oranžne table:
+  - **Zgornje polje (Kemler / HIN)**: neposreden vnos kode nevarnosti z velikim gumbom **`X`** za hitro preklapljanje predpone za nevarno reakcijo z vodo ter **sprotnim dekodiranjem kode** pod tablo.
+  - **Spodnje polje (UN število)**: vnos 4-mestne številke UN z ohranjanjem vodilnih ničel (npr. `0004` za eksplozive razreda 1).
+- **Tekstu prilagojen iskalnik**: iskanje po slovenskem ali angleškem imenu snovi, UN številki ali Kemler kodi.
+- **Pogoste intervencije**: hitri gumbi za najpogostejše snovi na terenu (`1202` Kurilno olje/Dizel, `1203` Bencin, `1075` UNP, `1005` Amoniak, `1017` Klor, `1830` Žveplova kislina).
+- **Zadnji ogledi**: samodejno shranjevanje zadnjih 10 pregledanih snovi lokalno na napravi.
+
+### 3. Podroben pregled snovi (3 pregledni zavihki)
+- **Glava z ADR podatki**:
+  - ADR oranžna tabla, slovensko ime snovi + angleški podnaslov in številka ERG vodnika.
+  - **ADR razred**, **klasifikacijska oznaka**, **embalažna skupina (PG)** in **predorska omejitvena koda** s slovensko razlago (npr. `(D/E)`, `(B1000C)`).
+  - **Vizualne SVG ADR nalepke nevarnosti** (avtomatski izris rombov glede na stolpec nalepk, npr. `2.3+5.1+8`).
+- **Kritični varnostni pasovi**:
+  - **`X` / vodoreaktivnost**: rdeč opozorilni pas **»NEVARNA REAKCIJA Z VODO!«**
+  - **Polimerizacija (`P`)**: oranžen opozorilni pas **»NEVARNOST POLIMERIZACIJE (P)«**
+  - **Strupeno pri vdihavanju (`TIH`)**: zelen opozorilni pas **»STRUPENO PRI VDIHAVANJU (TIH) – Poglej razdalje!«** s hitrim skokom na kartico razdalj.
+- **Zavihek 1 – Nevarnosti**:
+  - Celotna razlaga Kemlerjeve kode ter razčlenitev po posameznih števkah.
+  - **Požar ali eksplozija** in **Nevarnost za zdravje** iz ustreznega oranžnega vodnika ERG (z izpostavljenimi okviri `POZOR:` / `OPOMBA:`).
+- **Zavihek 2 – Zaščita & Razdalje**:
+  - **Interaktivna kartica Zelene tabele (TIH)** za strupene snovi pri vdihavanju:
+    - Preklop **Majhno razlitje (≤ 200 L) / Veliko razlitje (> 200 L)**.
+    - Preklop **Dan / Noč**.
+    - Preklop **Na kopnem / Razlitje v vodo** pri snovih z obema scenarijema (npr. `UN 1746`, `UN 1836`).
+    - Izpis **sproščenih strupenih plinov ob stiku z vodo (Tabela 2)** (npr. `H2S (Vodikov sulfid), SO2 (Žveplov dioksid)`).
+    - Posebno opozorilo za **ERG Tabelo 3** pri velikem razlitju pogostih plinov TIH (`UN 1005`, `1017`, `1040`, `1050`, `1052`, `1079`, `2186`).
+  - **Osebna varovalna oprema (OVO)** (IDA, gasilska / kemična / termozaščitna obleka), **Evakuacija in izolacija** (izključno metrične enote: `m`, `km`) ter **Varnost ljudi**.
+- **Zavihek 3 – Ukrepi**:
+  - **Gašenje požara**, **Razlitje ali uhajanje**, **Prva pomoč** in hiter gumb za klic **112**.
+
+### 4. Terenska orodja (`Orodja`)
+- **Kemler (HIN) dekodirnik**:
+  - Velika tipkovnica za rokavice (`X`, `2–9`, `0`, `Briši`, `Počisti`) in iskalnik po vseh 98 Kemlerjevih kodah.
+  - Sprotna razlaga celotne kode in posameznih števk po ADR 5.3.2.3.
+- **ADR razredi in nalepke nevarnosti (1–9)**:
+  - Vizualni pregled vseh 15 ADR razredov/podrazredov z SVG nalepkami in opisi nevarnosti.
+  - Referenčni pregled **predorskih omejitvenih kod** (`(B)`–`(E)`, `(-)`).
+- **Nujne številke (Slovenija)** s takojšnjim klicem (`tel:`):
+  - **112** (Center za obveščanje – ReCO / Gasilci / NMP / ELME)
+  - **113** (Policija)
+  - **01 522 52 83** (Center za klinično toksikologijo in farmakologijo – UKC Ljubljana)
+  - **01 471 33 22** (URSZR – Uprava RS za zaščito in reševanje)
+  - **01 472 11 00** (URSJV – Uprava RS za jedrsko varnost)
+  - **1970** (Prometno-informacijski center – PIC)
+
+### 5. Terensko prilagojen dizajn
+- **Visokokontrastni nočni način** (privzeto, zmanjša bleščanje pri nočnih intervencijah) z enim klikom na **dnevni način** (`Dan / Noč`) za dobro čitljivost na močnem soncu.
+- **Rokavicam prijazni gumbi** (najmanj `48 × 48 dp`), jasna tipografija in dosledna uporaba **metričnih enot** (`m`, `km`).
+
+---
 
 ## Struktura repozitorija
-- `kemvodnik-etl/` — Python ETL cevovod za ekstrakcijo, prevajanje in gradnjo SQLite baze (`db/kemvodnik.db`).
-- `kemvodnik-app/` — React Native + Expo aplikacija za Android in iOS z vgrajeno bazo `assets/db/kemvodnik.db`.
+
+```text
+.
+├── input/                    # Izvorni PDF dokumenti (ADR 2025 Vol. I & II, ERG 2024)
+├── kemvodnik-etl/            # Python ETL cevovod (Extract -> Transform -> Translate -> Validate -> Load)
+│   ├── data/
+│   │   ├── raw/              # Povezave na izvorne PDF-je
+│   │   └── processed/        # Vmesne JSON datoteke in prevajalski slovarji (i18n/)
+│   ├── db/
+│   │   ├── schema.sql        # Normalizirana SQLite shema + FTS5 + sprožilci
+│   │   └── kemvodnik.db      # Generirana offline podatkovna baza
+│   └── scripts/              # Parserji (ADR, ERG, Kemler), prevodi, gradnja in validacija baze
+└── kemvodnik-app/            # Mobilna aplikacija (React Native + Expo Router + TypeScript)
+    ├── app/                  # Zasloni (Iskanje, Orodja, Podrobnosti snovi)
+    ├── assets/db/            # Vgrajena podatkovna baza kemvodnik.db
+    ├── src/                  # Komponente, podatkovna plast (expo-sqlite), teme in tipi
+    └── build-apk.sh          # Skripta za lokalno gradnjo Android APK
+```
+
+---
+
+## Viri podatkov
+- **ADR 2025** (Sporazum o mednarodnem cestnem prevozu nevarnega blaga, UNECE – Vol. I, Poglavje 3.2 Tabela A & Vol. II, Poglavje 5.3)
+- **ERG 2024** (*Emergency Response Guidebook 2024* – Rumena sekcija, Oranžni vodniki 111–174, Zelena tabela 1 & 2, Kemler/HIN tabela)
+
+---
+
+## Razvoj in gradnja
+
+### 1. Ponovna gradnja in validacija podatkovne baze (`kemvodnik-etl`)
+```bash
+kemvodnik-etl/.venv/bin/python kemvodnik-etl/scripts/build_db.py && \
+kemvodnik-etl/.venv/bin/python kemvodnik-etl/scripts/validate_db.py && \
+cp kemvodnik-etl/db/kemvodnik.db kemvodnik-app/assets/db/kemvodnik.db
+```
+
+### 2. Zagon aplikacije v razvojnem načinu (Expo Go)
+```bash
+cd kemvodnik-app
+npm install
+npx expo start -c
+```
+
+### 3. Lokalna gradnja Android `.apk`
+```bash
+cd kemvodnik-app
+./build-apk.sh
+```
+Končna namestitvena datoteka se ustvari v `kemvodnik-app/kemvodnik-1.0.0.apk`.
