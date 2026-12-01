@@ -246,7 +246,7 @@ export default function HomeSearchScreen() {
           <TextInput
             value={textQuery}
             onChangeText={setTextQuery}
-            placeholder="npr. amoniak, chlorine, zveplova, 1203..."
+            placeholder="npr. amoniak, klor, zveplova, kurilno olje, 1203..."
             placeholderTextColor={palette.textMuted}
             autoCorrect={false}
             autoCapitalize="none"

@@ -70,7 +70,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ammonia, anhydrous",
-      "name_sl": ""
+      "name_sl": "Amoniak, brezvoden"
     },
     {
       "un_number": "1005",
@@ -78,7 +78,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Anhydrous ammonia",
-      "name_sl": ""
+      "name_sl": "Brezvodni amoniak"
     },
     {
       "un_number": "1006",
@@ -102,7 +102,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Boron trifluoride",
-      "name_sl": ""
+      "name_sl": "Borov trifluorid"
     },
     {
       "un_number": "1008",
@@ -110,7 +110,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Boron trifluoride, compressed",
-      "name_sl": ""
+      "name_sl": "Borov trifluorid, stisnjen"
     },
     {
       "un_number": "1009",
@@ -182,7 +182,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Carbon monoxide, compressed",
-      "name_sl": ""
+      "name_sl": "Ogljikov monoksid, stisnjen"
     },
     {
       "un_number": "1017",
@@ -190,7 +190,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chlorine",
-      "name_sl": ""
+      "name_sl": "Klor"
     },
     {
       "un_number": "1018",
@@ -270,7 +270,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Cyanogen",
-      "name_sl": ""
+      "name_sl": "Cianogen"
     },
     {
       "un_number": "1027",
@@ -406,7 +406,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Ethylene oxide",
-      "name_sl": ""
+      "name_sl": "Etilen oksid"
     },
     {
       "un_number": "1040",
@@ -414,7 +414,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Ethylene oxide with nitrogen",
-      "name_sl": ""
+      "name_sl": "Etilen oksid z dušikom"
     },
     {
       "un_number": "1041",
@@ -446,7 +446,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Fluorine, compressed",
-      "name_sl": ""
+      "name_sl": "Fluor, stisnjen"
     },
     {
       "un_number": "1046",
@@ -462,7 +462,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen bromide, anhydrous",
-      "name_sl": ""
+      "name_sl": "Vodikov bromid, brezvodni"
     },
     {
       "un_number": "1049",
@@ -478,7 +478,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen chloride, anhydrous",
-      "name_sl": ""
+      "name_sl": "Vodikov klorid, brezvodni"
     },
     {
       "un_number": "1051",
@@ -486,7 +486,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Hydrogen cyanide, stabilized",
-      "name_sl": ""
+      "name_sl": "Vodikov cijanid, stabiliziran"
     },
     {
       "un_number": "1052",
@@ -494,7 +494,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen fluoride, anhydrous",
-      "name_sl": ""
+      "name_sl": "Vodikov fluorid, brezvodni"
     },
     {
       "un_number": "1053",
@@ -502,7 +502,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen sulfide",
-      "name_sl": ""
+      "name_sl": "Vodikov sulfid"
     },
     {
       "un_number": "1053",
@@ -510,7 +510,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen sulphide",
-      "name_sl": ""
+      "name_sl": "Vodikov sulfid"
     },
     {
       "un_number": "1055",
@@ -574,7 +574,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methylamine, anhydrous",
-      "name_sl": ""
+      "name_sl": "Metilamin, brezvoden"
     },
     {
       "un_number": "1062",
@@ -582,7 +582,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl bromide",
-      "name_sl": ""
+      "name_sl": "Metilbromid"
     },
     {
       "un_number": "1063",
@@ -606,7 +606,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl mercaptan",
-      "name_sl": ""
+      "name_sl": "Metilmerkaptan"
     },
     {
       "un_number": "1065",
@@ -630,7 +630,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Dinitrogen tetroxide",
-      "name_sl": ""
+      "name_sl": "Didušikov tetroksid"
     },
     {
       "un_number": "1067",
@@ -638,7 +638,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitrogen dioxide",
-      "name_sl": ""
+      "name_sl": "Dušikov dioksid"
     },
     {
       "un_number": "1069",
@@ -646,7 +646,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitrosyl chloride",
-      "name_sl": ""
+      "name_sl": "Nitrozilklorid"
     },
     {
       "un_number": "1070",
@@ -766,7 +766,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phosgene",
-      "name_sl": ""
+      "name_sl": "Fozgen"
     },
     {
       "un_number": "1077",
@@ -790,7 +790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulfur dioxide",
-      "name_sl": ""
+      "name_sl": "Žveplov dioksid"
     },
     {
       "un_number": "1079",
@@ -798,7 +798,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulphur dioxide",
-      "name_sl": ""
+      "name_sl": "Žveplov dioksid"
     },
     {
       "un_number": "1080",
@@ -830,7 +830,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Refrigerant gas R-1113",
-      "name_sl": ""
+      "name_sl": "Hladilni plin R-1113"
     },
     {
       "un_number": "1082",
@@ -838,7 +838,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Trifluorochloroethylene, stabilized",
-      "name_sl": ""
+      "name_sl": "Trifluorokloroetilen, stabiliziran"
     },
     {
       "un_number": "1083",
@@ -910,7 +910,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Acrolein, stabilized",
-      "name_sl": ""
+      "name_sl": "Akrolein, stabiliziran"
     },
     {
       "un_number": "1093",
@@ -918,7 +918,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Acrylonitrile, stabilized",
-      "name_sl": ""
+      "name_sl": "Akrilonitril, stabiliziran"
     },
     {
       "un_number": "1098",
@@ -926,7 +926,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Allyl alcohol",
-      "name_sl": ""
+      "name_sl": "Alilalkohol"
     },
     {
       "un_number": "1099",
@@ -1174,7 +1174,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethylene chlorohydrin",
-      "name_sl": ""
+      "name_sl": "Etilen klorohidrin"
     },
     {
       "un_number": "1136",
@@ -1198,7 +1198,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Crotonaldehyde",
-      "name_sl": ""
+      "name_sl": "Krotonaldehid"
     },
     {
       "un_number": "1143",
@@ -1206,7 +1206,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Crotonaldehyde, stabilized",
-      "name_sl": ""
+      "name_sl": "Krotonaldehid, stabiliziran"
     },
     {
       "un_number": "1144",
@@ -1382,7 +1382,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Dimethylhydrazine, unsymmetrical",
-      "name_sl": ""
+      "name_sl": "Dimetilhidrazin, asimetričen"
     },
     {
       "un_number": "1164",
@@ -1430,7 +1430,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Extracts, aromatic, liquid",
-      "name_sl": ""
+      "name_sl": "Ekstrakti, aromatični, tekoči"
     },
     {
       "un_number": "1170",
@@ -1550,7 +1550,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethyl chloroformate",
-      "name_sl": ""
+      "name_sl": "Etil kloroformiat"
     },
     {
       "un_number": "1183",
@@ -1574,7 +1574,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Ethyleneimine, stabilized",
-      "name_sl": ""
+      "name_sl": "Etilenimin, stabiliziran"
     },
     {
       "un_number": "1188",
@@ -2030,7 +2030,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl chloroformate",
-      "name_sl": ""
+      "name_sl": "Metilkloroformiat"
     },
     {
       "un_number": "1239",
@@ -2038,7 +2038,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl chloromethyl ether",
-      "name_sl": ""
+      "name_sl": "Metilklorometileter"
     },
     {
       "un_number": "1242",
@@ -2062,7 +2062,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methylhydrazine",
-      "name_sl": ""
+      "name_sl": "Metilhidrazin"
     },
     {
       "un_number": "1245",
@@ -2118,7 +2118,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Methyl vinyl ketone, stabilized",
-      "name_sl": ""
+      "name_sl": "Metilvinilketon, stabiliziran"
     },
     {
       "un_number": "1259",
@@ -2126,7 +2126,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nickel carbonyl",
-      "name_sl": ""
+      "name_sl": "Nikljev karbonil"
     },
     {
       "un_number": "1261",
@@ -2230,7 +2230,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Petroleum oil",
-      "name_sl": ""
+      "name_sl": "Naftno olje"
     },
     {
       "un_number": "1272",
@@ -3134,7 +3134,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Pentaborane",
-      "name_sl": ""
+      "name_sl": "Pentaboran"
     },
     {
       "un_number": "1381",
@@ -3294,7 +3294,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Wool waste, wet",
-      "name_sl": ""
+      "name_sl": "Volneni odpadki, mokri"
     },
     {
       "un_number": "1389",
@@ -4214,7 +4214,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Tetranitromethane",
-      "name_sl": ""
+      "name_sl": "Tetranitrometan"
     },
     {
       "un_number": "1511",
@@ -4390,7 +4390,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyldichloroarsine",
-      "name_sl": ""
+      "name_sl": "Metildikloroarzin"
     },
     {
       "un_number": "1557",
@@ -4422,7 +4422,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Arsenic chloride",
-      "name_sl": ""
+      "name_sl": "Arzenov klorid"
     },
     {
       "un_number": "1560",
@@ -4430,7 +4430,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Arsenic trichloride",
-      "name_sl": ""
+      "name_sl": "Arzenov triklorid"
     },
     {
       "un_number": "1561",
@@ -4486,7 +4486,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Bromoacetone",
-      "name_sl": ""
+      "name_sl": "Bromoaceton"
     },
     {
       "un_number": "1570",
@@ -4566,7 +4566,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloropicrin",
-      "name_sl": ""
+      "name_sl": "Kloropikrin"
     },
     {
       "un_number": "1581",
@@ -4574,7 +4574,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloropicrin and methyl bromide mixture",
-      "name_sl": ""
+      "name_sl": "Kloropikrin in metilbromid, zmes"
     },
     {
       "un_number": "1582",
@@ -4582,7 +4582,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloropicrin and methyl chloride mixture",
-      "name_sl": ""
+      "name_sl": "Kloropikrin in metilklorid, zmes"
     },
     {
       "un_number": "1583",
@@ -4590,7 +4590,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloropicrin mixture, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Kloropikrin, zmes, n.d.n."
     },
     {
       "un_number": "1585",
@@ -4630,7 +4630,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Cyanogen chloride, stabilized",
-      "name_sl": ""
+      "name_sl": "Cianogenklorid, stabiliziran"
     },
     {
       "un_number": "1590",
@@ -4686,7 +4686,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Dimethyl sulfate",
-      "name_sl": ""
+      "name_sl": "Dimetil sulfat"
     },
     {
       "un_number": "1595",
@@ -4694,7 +4694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Dimethyl sulphate",
-      "name_sl": ""
+      "name_sl": "Dimetil sulfat"
     },
     {
       "un_number": "1596",
@@ -4806,7 +4806,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethylene dibromide",
-      "name_sl": ""
+      "name_sl": "Etilen dibromid"
     },
     {
       "un_number": "1606",
@@ -4846,7 +4846,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hexaethyl tetraphosphate and compressed gas mixture",
-      "name_sl": ""
+      "name_sl": "Zmes heksaetil tetrafosfata in stisnjenega plina"
     },
     {
       "un_number": "1613",
@@ -4862,7 +4862,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrocyanic acid, aqueous solution, with not more than 20% hydrogen cyanide",
-      "name_sl": ""
+      "name_sl": "Cijanovodikova kislina, vodna raztopina z največ 20% vodikovega cijanida"
     },
     {
       "un_number": "1613",
@@ -4870,7 +4870,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen cyanide, aqueous solution, with not more than 20% hydrogen cyanide",
-      "name_sl": ""
+      "name_sl": "Vodikov cijanid, vodna raztopina z največ 20% vodikovega cijanida"
     },
     {
       "un_number": "1614",
@@ -4878,7 +4878,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen cyanide, stabilized (absorbed)",
-      "name_sl": ""
+      "name_sl": "Vodikov cijanid, stabiliziran (absorbiran)"
     },
     {
       "un_number": "1616",
@@ -5102,7 +5102,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl bromide and ethylene dibromide mixture, liquid",
-      "name_sl": ""
+      "name_sl": "Zmes metilbromida in etilendibromida, tekoča"
     },
     {
       "un_number": "1648",
@@ -5238,7 +5238,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitric oxide, compressed",
-      "name_sl": ""
+      "name_sl": "Dušikov oksid, stisnjen"
     },
     {
       "un_number": "1661",
@@ -5294,7 +5294,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Perchloromethyl mercaptan",
-      "name_sl": ""
+      "name_sl": "Perklorometilmerkaptan"
     },
     {
       "un_number": "1671",
@@ -5310,7 +5310,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phenylcarbylamine chloride",
-      "name_sl": ""
+      "name_sl": "Fenilkarbilaminklorid"
     },
     {
       "un_number": "1673",
@@ -5478,7 +5478,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloroacetone, stabilized",
-      "name_sl": ""
+      "name_sl": "Kloroaceton, stabiliziran"
     },
     {
       "un_number": "1697",
@@ -5686,7 +5686,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Allyl chlorocarbonate",
-      "name_sl": ""
+      "name_sl": "Alilklorokarbonat"
     },
     {
       "un_number": "1722",
@@ -5694,7 +5694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Allyl chloroformate",
-      "name_sl": ""
+      "name_sl": "Alilkloroformiat"
     },
     {
       "un_number": "1723",
@@ -5878,7 +5878,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Bromine",
-      "name_sl": ""
+      "name_sl": "Brom"
     },
     {
       "un_number": "1744",
@@ -5886,7 +5886,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Bromine, solution",
-      "name_sl": ""
+      "name_sl": "Brom, raztopina"
     },
     {
       "un_number": "1744",
@@ -5894,7 +5894,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Bromine, solution (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Brom, raztopina (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "1744",
@@ -5902,7 +5902,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Bromine, solution (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Brom, raztopina (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "1745",
@@ -5950,7 +5950,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chlorine trifluoride",
-      "name_sl": ""
+      "name_sl": "Klorov trifluorid"
     },
     {
       "un_number": "1750",
@@ -6742,7 +6742,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulfur trioxide, stabilized",
-      "name_sl": ""
+      "name_sl": "Žveplov trioksid, stabiliziran"
     },
     {
       "un_number": "1829",
@@ -6750,7 +6750,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulphur trioxide, stabilized",
-      "name_sl": ""
+      "name_sl": "Žveplov trioksid, stabiliziran"
     },
     {
       "un_number": "1830",
@@ -6790,7 +6790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulfuric acid, fuming",
-      "name_sl": ""
+      "name_sl": "Žveplova kislina, kadeča"
     },
     {
       "un_number": "1831",
@@ -6798,7 +6798,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulphuric acid, fuming",
-      "name_sl": ""
+      "name_sl": "Žveplova kislina, kadeča"
     },
     {
       "un_number": "1832",
@@ -7038,7 +7038,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Rags, oily",
-      "name_sl": ""
+      "name_sl": "Krpe, naoljene"
     },
     {
       "un_number": "1857",
@@ -7046,7 +7046,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Textile waste, wet",
-      "name_sl": ""
+      "name_sl": "Tekstilni odpadki, mokri"
     },
     {
       "un_number": "1858",
@@ -7078,7 +7078,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Silicon tetrafluoride",
-      "name_sl": ""
+      "name_sl": "Silicijev tetrafluorid"
     },
     {
       "un_number": "1859",
@@ -7086,7 +7086,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Silicon tetrafluoride, compressed",
-      "name_sl": ""
+      "name_sl": "Silicijev tetrafluorid, stisnjen"
     },
     {
       "un_number": "1860",
@@ -7254,7 +7254,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethyldichloroarsine",
-      "name_sl": ""
+      "name_sl": "Etildikloroarzin"
     },
     {
       "un_number": "1894",
@@ -7358,7 +7358,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Calcium oxide",
-      "name_sl": ""
+      "name_sl": "Kalcijev oksid"
     },
     {
       "un_number": "1911",
@@ -7366,7 +7366,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Diborane",
-      "name_sl": ""
+      "name_sl": "Diboran"
     },
     {
       "un_number": "1911",
@@ -7374,7 +7374,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Diborane mixtures",
-      "name_sl": ""
+      "name_sl": "Zmesi diborana"
     },
     {
       "un_number": "1912",
@@ -7670,7 +7670,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "1953",
@@ -7678,7 +7678,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "1953",
@@ -7686,7 +7686,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "1953",
@@ -7694,7 +7694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "1953",
@@ -7702,7 +7702,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "1953",
@@ -7710,7 +7710,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "1953",
@@ -7718,7 +7718,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "1953",
@@ -7726,7 +7726,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "1953",
@@ -7734,7 +7734,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "1953",
@@ -7742,7 +7742,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "1954",
@@ -7774,7 +7774,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n."
     },
     {
       "un_number": "1955",
@@ -7782,7 +7782,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "1955",
@@ -7790,7 +7790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "1955",
@@ -7798,7 +7798,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "1955",
@@ -7806,7 +7806,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "1955",
@@ -7814,7 +7814,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n."
     },
     {
       "un_number": "1955",
@@ -7822,7 +7822,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "1955",
@@ -7830,7 +7830,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "1955",
@@ -7838,7 +7838,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "1955",
@@ -7846,7 +7846,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "1955",
@@ -7854,7 +7854,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organic phosphate compound mixed with compressed gas",
-      "name_sl": ""
+      "name_sl": "Organska fosfatna spojina v zmesi s stisnjenim plinom"
     },
     {
       "un_number": "1955",
@@ -7862,7 +7862,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organic phosphate mixed with compressed gas",
-      "name_sl": ""
+      "name_sl": "Organski fosfat v zmesi s stisnjenim plinom"
     },
     {
       "un_number": "1955",
@@ -7870,7 +7870,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organic phosphorus compound mixed with compressed gas",
-      "name_sl": ""
+      "name_sl": "Organofosforna spojina v zmesi s stisnjenim plinom"
     },
     {
       "un_number": "1956",
@@ -7990,7 +7990,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, n.d.n."
     },
     {
       "un_number": "1967",
@@ -7998,7 +7998,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, n.d.n."
     },
     {
       "un_number": "1967",
@@ -8006,7 +8006,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Parathion and compressed gas mixture",
-      "name_sl": ""
+      "name_sl": "Zmes parationa in stisnjenega plina"
     },
     {
       "un_number": "1968",
@@ -8118,7 +8118,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitric oxide and dinitrogen tetroxide mixture",
-      "name_sl": ""
+      "name_sl": "Zmes dušikovega oksida in didušikovega tetroksida"
     },
     {
       "un_number": "1975",
@@ -8126,7 +8126,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitric oxide and nitrogen dioxide mixture",
-      "name_sl": ""
+      "name_sl": "Zmes dušikovega oksida in dušikovega dioksida"
     },
     {
       "un_number": "1976",
@@ -8350,7 +8350,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Iron pentacarbonyl",
-      "name_sl": ""
+      "name_sl": "Železov pentakarbonil"
     },
     {
       "un_number": "1999",
@@ -8638,7 +8638,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitric acid, red fuming",
-      "name_sl": ""
+      "name_sl": "Dušikova kislina, rdeča kadeča"
     },
     {
       "un_number": "2033",
@@ -8934,7 +8934,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen chloride, refrigerated liquid",
-      "name_sl": ""
+      "name_sl": "Vodikov klorid, globoko ohlajena tekočina"
     },
     {
       "un_number": "2187",
@@ -8950,7 +8950,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Arsine",
-      "name_sl": ""
+      "name_sl": "Arzin"
     },
     {
       "un_number": "2189",
@@ -8958,7 +8958,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Dichlorosilane",
-      "name_sl": ""
+      "name_sl": "Diklorosilan"
     },
     {
       "un_number": "2190",
@@ -8966,7 +8966,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Oxygen difluoride, compressed",
-      "name_sl": ""
+      "name_sl": "Kisikov difluorid, stisnjen"
     },
     {
       "un_number": "2191",
@@ -8974,7 +8974,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulfuryl fluoride",
-      "name_sl": ""
+      "name_sl": "Sulfuril fluorid"
     },
     {
       "un_number": "2191",
@@ -8982,7 +8982,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulphuryl fluoride",
-      "name_sl": ""
+      "name_sl": "Sulfuril fluorid"
     },
     {
       "un_number": "2192",
@@ -8990,7 +8990,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Germane",
-      "name_sl": ""
+      "name_sl": "German"
     },
     {
       "un_number": "2193",
@@ -9014,7 +9014,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Selenium hexafluoride",
-      "name_sl": ""
+      "name_sl": "Selenov heksafluorid"
     },
     {
       "un_number": "2195",
@@ -9022,7 +9022,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Tellurium hexafluoride",
-      "name_sl": ""
+      "name_sl": "Telurov heksafluorid"
     },
     {
       "un_number": "2196",
@@ -9030,7 +9030,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Tungsten hexafluoride",
-      "name_sl": ""
+      "name_sl": "Volframov heksafluorid"
     },
     {
       "un_number": "2197",
@@ -9038,7 +9038,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen iodide, anhydrous",
-      "name_sl": ""
+      "name_sl": "Vodikov jodid, brezvodni"
     },
     {
       "un_number": "2198",
@@ -9046,7 +9046,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phosphorus pentafluoride",
-      "name_sl": ""
+      "name_sl": "Fosforjev pentafluorid"
     },
     {
       "un_number": "2198",
@@ -9054,7 +9054,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phosphorus pentafluoride, compressed",
-      "name_sl": ""
+      "name_sl": "Fosforjev pentafluorid, stisnjen"
     },
     {
       "un_number": "2199",
@@ -9062,7 +9062,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phosphine",
-      "name_sl": ""
+      "name_sl": "Fosfin"
     },
     {
       "un_number": "2200",
@@ -9086,7 +9086,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen selenide, anhydrous",
-      "name_sl": ""
+      "name_sl": "Vodikov selenid, brezvodni"
     },
     {
       "un_number": "2203",
@@ -9102,7 +9102,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Carbonyl sulfide",
-      "name_sl": ""
+      "name_sl": "Karbonilsulfid"
     },
     {
       "un_number": "2204",
@@ -9110,7 +9110,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Carbonyl sulphide",
-      "name_sl": ""
+      "name_sl": "Karbonilsulfid"
     },
     {
       "un_number": "2205",
@@ -9350,7 +9350,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloroacetaldehyde",
-      "name_sl": ""
+      "name_sl": "Kloroacetaldehid"
     },
     {
       "un_number": "2232",
@@ -9358,7 +9358,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "2-Chloroethanal",
-      "name_sl": ""
+      "name_sl": "2-Kloroetanal"
     },
     {
       "un_number": "2233",
@@ -9790,7 +9790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Isocyanatobenzotrifluorides",
-      "name_sl": ""
+      "name_sl": "Izocianatobenzotrifluoridi"
     },
     {
       "un_number": "2286",
@@ -10198,7 +10198,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Allylamine",
-      "name_sl": ""
+      "name_sl": "Alilamin"
     },
     {
       "un_number": "2335",
@@ -10222,7 +10222,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phenyl mercaptan",
-      "name_sl": ""
+      "name_sl": "Fenilmerkaptan"
     },
     {
       "un_number": "2338",
@@ -10590,7 +10590,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Dimethylhydrazine, symmetrical",
-      "name_sl": ""
+      "name_sl": "Dimetilhidrazin, simetričen"
     },
     {
       "un_number": "2383",
@@ -10790,7 +10790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Isopropyl chloroformate",
-      "name_sl": ""
+      "name_sl": "Izopropilkloroformiat"
     },
     {
       "un_number": "2409",
@@ -10854,7 +10854,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Carbonyl fluoride",
-      "name_sl": ""
+      "name_sl": "Karbonilfluorid"
     },
     {
       "un_number": "2418",
@@ -10862,7 +10862,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulfur tetrafluoride",
-      "name_sl": ""
+      "name_sl": "Žveplov tetrafluorid"
     },
     {
       "un_number": "2418",
@@ -10870,7 +10870,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Sulphur tetrafluoride",
-      "name_sl": ""
+      "name_sl": "Žveplov tetrafluorid"
     },
     {
       "un_number": "2419",
@@ -10886,7 +10886,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hexafluoroacetone",
-      "name_sl": ""
+      "name_sl": "Heksafluoroaceton"
     },
     {
       "un_number": "2421",
@@ -10894,7 +10894,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitrogen trioxide",
-      "name_sl": ""
+      "name_sl": "Dušikov trioksid"
     },
     {
       "un_number": "2422",
@@ -11030,7 +11030,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Trimethylacetyl chloride",
-      "name_sl": ""
+      "name_sl": "Trimetilacetil klorid"
     },
     {
       "un_number": "2439",
@@ -11070,7 +11070,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Trichloroacetyl chloride",
-      "name_sl": ""
+      "name_sl": "Trikloroacetil klorid"
     },
     {
       "un_number": "2443",
@@ -11350,7 +11350,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Thiophosgene",
-      "name_sl": ""
+      "name_sl": "Tiofosgen"
     },
     {
       "un_number": "2475",
@@ -11366,7 +11366,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl isothiocyanate",
-      "name_sl": ""
+      "name_sl": "Metilizotiocianat"
     },
     {
       "un_number": "2478",
@@ -11374,7 +11374,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Isocyanate solution, flammable, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Raztopina izocianata, vnetljiva, strupena, n.d.n."
     },
     {
       "un_number": "2478",
@@ -11382,7 +11382,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Isocyanate solution, flammable, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Raztopina izocianata, vnetljiva, strupena, n.d.n."
     },
     {
       "un_number": "2478",
@@ -11390,7 +11390,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Isocyanates, flammable, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Izocianati, vnetljivi, strupeni, n.d.n."
     },
     {
       "un_number": "2478",
@@ -11398,7 +11398,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Isocyanates, flammable, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Izocianati, vnetljivi, strupeni, n.d.n."
     },
     {
       "un_number": "2480",
@@ -11406,7 +11406,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Methyl isocyanate",
-      "name_sl": ""
+      "name_sl": "Metilizocianat"
     },
     {
       "un_number": "2481",
@@ -11414,7 +11414,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethyl isocyanate",
-      "name_sl": ""
+      "name_sl": "Etil izocianat"
     },
     {
       "un_number": "2482",
@@ -11422,7 +11422,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "n-Propyl isocyanate",
-      "name_sl": ""
+      "name_sl": "n-Propil izocianat"
     },
     {
       "un_number": "2483",
@@ -11430,7 +11430,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Isopropyl isocyanate",
-      "name_sl": ""
+      "name_sl": "Izopropilizocianat"
     },
     {
       "un_number": "2484",
@@ -11438,7 +11438,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "tert-Butyl isocyanate",
-      "name_sl": ""
+      "name_sl": "tert-Butil izocianat"
     },
     {
       "un_number": "2485",
@@ -11446,7 +11446,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "n-Butyl isocyanate",
-      "name_sl": ""
+      "name_sl": "n-Butil izocianat"
     },
     {
       "un_number": "2486",
@@ -11454,7 +11454,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Isobutyl isocyanate",
-      "name_sl": ""
+      "name_sl": "Izobutilizocianat"
     },
     {
       "un_number": "2487",
@@ -11462,7 +11462,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phenyl isocyanate",
-      "name_sl": ""
+      "name_sl": "Fenilizocianat"
     },
     {
       "un_number": "2488",
@@ -11470,7 +11470,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Cyclohexyl isocyanate",
-      "name_sl": ""
+      "name_sl": "Cikloheksilizocianat"
     },
     {
       "un_number": "2490",
@@ -11726,7 +11726,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Diketene, stabilized",
-      "name_sl": ""
+      "name_sl": "Diketen, stabiliziran"
     },
     {
       "un_number": "2522",
@@ -11806,7 +11806,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methylchlorosilane",
-      "name_sl": ""
+      "name_sl": "Metilklorosilan"
     },
     {
       "un_number": "2535",
@@ -11886,7 +11886,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chlorine pentafluoride",
-      "name_sl": ""
+      "name_sl": "Klorov pentafluorid"
     },
     {
       "un_number": "2552",
@@ -12326,7 +12326,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methoxymethyl isocyanate",
-      "name_sl": ""
+      "name_sl": "Metoksimetilizocianat"
     },
     {
       "un_number": "2606",
@@ -12334,7 +12334,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl orthosilicate",
-      "name_sl": ""
+      "name_sl": "Metilortosilikat"
     },
     {
       "un_number": "2607",
@@ -12542,7 +12542,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl iodide",
-      "name_sl": ""
+      "name_sl": "Metiljodid"
     },
     {
       "un_number": "2645",
@@ -12558,7 +12558,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hexachlorocyclopentadiene",
-      "name_sl": ""
+      "name_sl": "Heksaklorociklopentadien"
     },
     {
       "un_number": "2647",
@@ -12694,7 +12694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloroacetonitrile",
-      "name_sl": ""
+      "name_sl": "Kloroacetonitril"
     },
     {
       "un_number": "2669",
@@ -12758,7 +12758,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Stibine",
-      "name_sl": ""
+      "name_sl": "Stibin"
     },
     {
       "un_number": "2677",
@@ -13190,7 +13190,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "n-Propyl chloroformate",
-      "name_sl": ""
+      "name_sl": "n-Propil kloroformiat"
     },
     {
       "un_number": "2741",
@@ -13206,7 +13206,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloroformates, poisonous, corrosive, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Kloroformati, strupeni, jedki, vnetljivi, n.d.n."
     },
     {
       "un_number": "2742",
@@ -13214,7 +13214,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloroformates, toxic, corrosive, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Kloroformati, strupeni, jedki, vnetljivi, n.d.n."
     },
     {
       "un_number": "2743",
@@ -13222,7 +13222,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "n-Butyl chloroformate",
-      "name_sl": ""
+      "name_sl": "n-Butil kloroformiat"
     },
     {
       "un_number": "2744",
@@ -13854,7 +13854,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Magnetized material",
-      "name_sl": ""
+      "name_sl": "Namagnetena snov"
     },
     {
       "un_number": "2809",
@@ -13910,7 +13910,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Sodium aluminate, solid",
-      "name_sl": ""
+      "name_sl": "Natrijev aluminat, trden"
     },
     {
       "un_number": "2813",
@@ -14014,7 +14014,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethyl chlorothioformate",
-      "name_sl": ""
+      "name_sl": "Etil klorotioformiat"
     },
     {
       "un_number": "2829",
@@ -14150,7 +14150,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethyl phosphonous dichloride, anhydrous",
-      "name_sl": ""
+      "name_sl": "Etilfosfonozni diklorid, brezvodni"
     },
     {
       "un_number": "2845",
@@ -14158,7 +14158,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl phosphonous dichloride",
-      "name_sl": ""
+      "name_sl": "Metilfosfonozni diklorid"
     },
     {
       "un_number": "2845",
@@ -14494,7 +14494,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Bromine chloride",
-      "name_sl": ""
+      "name_sl": "Bromov klorid"
     },
     {
       "un_number": "2902",
@@ -14758,7 +14758,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethyl phosphonothioic dichloride, anhydrous",
-      "name_sl": ""
+      "name_sl": "Etilfosfonotioil diklorid, brezvodni"
     },
     {
       "un_number": "2927",
@@ -14766,7 +14766,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ethyl phosphorodichloridate",
-      "name_sl": ""
+      "name_sl": "Etil fosforodikloridat"
     },
     {
       "un_number": "2927",
@@ -15310,7 +15310,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Phenyl urea pesticides, liquid, poisonous",
-      "name_sl": ""
+      "name_sl": "Fenilsečninski pesticidi, tekoči, strupeni"
     },
     {
       "un_number": "3002",
@@ -15318,7 +15318,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Phenyl urea pesticides, liquid, toxic",
-      "name_sl": ""
+      "name_sl": "Fenilsečninski pesticidi, tekoči, strupeni"
     },
     {
       "un_number": "3005",
@@ -15574,7 +15574,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "2-Methyl-2-heptanethiol",
-      "name_sl": ""
+      "name_sl": "2-Metil-2-heptantiol"
     },
     {
       "un_number": "3024",
@@ -15694,7 +15694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Trifluoroacetyl chloride",
-      "name_sl": ""
+      "name_sl": "Trifluoroacetil klorid"
     },
     {
       "un_number": "3064",
@@ -15822,7 +15822,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Methacrylonitrile, stabilized",
-      "name_sl": ""
+      "name_sl": "Metakrilonitril, stabiliziran"
     },
     {
       "un_number": "3080",
@@ -15886,7 +15886,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Perchloryl fluoride",
-      "name_sl": ""
+      "name_sl": "Perklorilfluorid"
     },
     {
       "un_number": "3084",
@@ -16694,7 +16694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "3160",
@@ -16702,7 +16702,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3160",
@@ -16710,7 +16710,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3160",
@@ -16718,7 +16718,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3160",
@@ -16726,7 +16726,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3160",
@@ -16734,7 +16734,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "3160",
@@ -16742,7 +16742,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3160",
@@ -16750,7 +16750,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3160",
@@ -16758,7 +16758,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3160",
@@ -16766,7 +16766,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3161",
@@ -16782,7 +16782,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n."
     },
     {
       "un_number": "3162",
@@ -16790,7 +16790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3162",
@@ -16798,7 +16798,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3162",
@@ -16806,7 +16806,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3162",
@@ -16814,7 +16814,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3162",
@@ -16822,7 +16822,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n."
     },
     {
       "un_number": "3162",
@@ -16830,7 +16830,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3162",
@@ -16838,7 +16838,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3162",
@@ -16846,7 +16846,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3162",
@@ -16854,7 +16854,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3163",
@@ -17622,7 +17622,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methanesulfonyl chloride",
-      "name_sl": ""
+      "name_sl": "Metansulfonilklorid"
     },
     {
       "un_number": "3246",
@@ -17630,7 +17630,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methanesulphonyl chloride",
-      "name_sl": ""
+      "name_sl": "Metansulfonilklorid"
     },
     {
       "un_number": "3247",
@@ -17934,7 +17934,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitriles, poisonous, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Nitrili, strupeni, vnetljivi, n.d.n."
     },
     {
       "un_number": "3275",
@@ -17942,7 +17942,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitriles, toxic, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Nitrili, strupeni, vnetljivi, n.d.n."
     },
     {
       "un_number": "3276",
@@ -17950,7 +17950,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitriles, liquid, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Nitrili, tekoči, strupeni, n.d.n."
     },
     {
       "un_number": "3276",
@@ -17958,7 +17958,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitriles, liquid, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Nitrili, tekoči, strupeni, n.d.n."
     },
     {
       "un_number": "3276",
@@ -17966,7 +17966,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitriles, poisonous, liquid, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Nitrili, strupeni, tekoči, n.d.n."
     },
     {
       "un_number": "3276",
@@ -17974,7 +17974,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Nitriles, toxic, liquid, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Nitrili, strupeni, tekoči, n.d.n."
     },
     {
       "un_number": "3277",
@@ -17998,7 +17998,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organophosphorus compound, liquid, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Organofosforna spojina, tekoča, strupena, n.d.n."
     },
     {
       "un_number": "3278",
@@ -18006,7 +18006,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organophosphorus compound, liquid, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Organofosforna spojina, tekoča, strupena, n.d.n."
     },
     {
       "un_number": "3279",
@@ -18014,7 +18014,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organophosphorus compound, poisonous, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Organofosforna spojina, strupena, vnetljiva, n.d.n."
     },
     {
       "un_number": "3279",
@@ -18022,7 +18022,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organophosphorus compound, toxic, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Organofosforna spojina, strupena, vnetljiva, n.d.n."
     },
     {
       "un_number": "3280",
@@ -18030,7 +18030,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Organoarsenic compound, liquid, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Organoarzenova spojina, tekoča, n.d.n."
     },
     {
       "un_number": "3281",
@@ -18038,7 +18038,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Metal carbonyls, liquid, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Kovinski karbonili, tekoči, n.d.n."
     },
     {
       "un_number": "3282",
@@ -18238,7 +18238,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen cyanide, solution in alcohol, with not more than 45% hydrogen cyanide",
-      "name_sl": ""
+      "name_sl": "Vodikov cijanid, raztopina v alkoholu z največ 45% vodikovega cijanida"
     },
     {
       "un_number": "3295",
@@ -18294,7 +18294,7 @@
       "has_polymerization": true,
       "is_tih_green": true,
       "name_en": "Ethylene oxide and carbon dioxide mixture, with more than 87% ethylene oxide",
-      "name_sl": ""
+      "name_sl": "Zmes etilen oksida in ogljikovega dioksida z več kot 87% etilen oksida"
     },
     {
       "un_number": "3301",
@@ -18318,7 +18318,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n."
     },
     {
       "un_number": "3303",
@@ -18326,7 +18326,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3303",
@@ -18334,7 +18334,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3303",
@@ -18342,7 +18342,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3303",
@@ -18350,7 +18350,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3303",
@@ -18358,7 +18358,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n."
     },
     {
       "un_number": "3303",
@@ -18366,7 +18366,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3303",
@@ -18374,7 +18374,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3303",
@@ -18382,7 +18382,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3303",
@@ -18390,7 +18390,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3304",
@@ -18398,7 +18398,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n."
     },
     {
       "un_number": "3304",
@@ -18406,7 +18406,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3304",
@@ -18414,7 +18414,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3304",
@@ -18422,7 +18422,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3304",
@@ -18430,7 +18430,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3304",
@@ -18438,7 +18438,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n."
     },
     {
       "un_number": "3304",
@@ -18446,7 +18446,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3304",
@@ -18454,7 +18454,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3304",
@@ -18462,7 +18462,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3304",
@@ -18470,7 +18470,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, jedek, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3305",
@@ -18478,7 +18478,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n."
     },
     {
       "un_number": "3305",
@@ -18486,7 +18486,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3305",
@@ -18494,7 +18494,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3305",
@@ -18502,7 +18502,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3305",
@@ -18510,7 +18510,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3305",
@@ -18518,7 +18518,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n."
     },
     {
       "un_number": "3305",
@@ -18526,7 +18526,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3305",
@@ -18534,7 +18534,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3305",
@@ -18542,7 +18542,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3305",
@@ -18550,7 +18550,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, vnetljiv, jedek, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3306",
@@ -18558,7 +18558,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n."
     },
     {
       "un_number": "3306",
@@ -18566,7 +18566,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3306",
@@ -18574,7 +18574,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3306",
@@ -18582,7 +18582,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3306",
@@ -18590,7 +18590,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3306",
@@ -18598,7 +18598,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n."
     },
     {
       "un_number": "3306",
@@ -18606,7 +18606,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3306",
@@ -18614,7 +18614,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3306",
@@ -18622,7 +18622,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3306",
@@ -18630,7 +18630,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Compressed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Stisnjen plin, strupen, oksidativen, jedek, n.d.n. (cona nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3307",
@@ -18638,7 +18638,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n."
     },
     {
       "un_number": "3307",
@@ -18646,7 +18646,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3307",
@@ -18654,7 +18654,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3307",
@@ -18662,7 +18662,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3307",
@@ -18670,7 +18670,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3307",
@@ -18678,7 +18678,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n."
     },
     {
       "un_number": "3307",
@@ -18686,7 +18686,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3307",
@@ -18694,7 +18694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3307",
@@ -18702,7 +18702,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3307",
@@ -18710,7 +18710,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3308",
@@ -18718,7 +18718,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n."
     },
     {
       "un_number": "3308",
@@ -18726,7 +18726,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3308",
@@ -18734,7 +18734,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3308",
@@ -18742,7 +18742,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3308",
@@ -18750,7 +18750,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3308",
@@ -18758,7 +18758,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n."
     },
     {
       "un_number": "3308",
@@ -18766,7 +18766,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3308",
@@ -18774,7 +18774,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3308",
@@ -18782,7 +18782,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3308",
@@ -18790,7 +18790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3309",
@@ -18798,7 +18798,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n."
     },
     {
       "un_number": "3309",
@@ -18806,7 +18806,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3309",
@@ -18814,7 +18814,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3309",
@@ -18822,7 +18822,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3309",
@@ -18830,7 +18830,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3309",
@@ -18838,7 +18838,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n."
     },
     {
       "un_number": "3309",
@@ -18846,7 +18846,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3309",
@@ -18854,7 +18854,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3309",
@@ -18862,7 +18862,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3309",
@@ -18870,7 +18870,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3310",
@@ -18878,7 +18878,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n."
     },
     {
       "un_number": "3310",
@@ -18886,7 +18886,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3310",
@@ -18894,7 +18894,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3310",
@@ -18902,7 +18902,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3310",
@@ -18910,7 +18910,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3310",
@@ -18918,7 +18918,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n."
     },
     {
       "un_number": "3310",
@@ -18926,7 +18926,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3310",
@@ -18934,7 +18934,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3310",
@@ -18942,7 +18942,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3310",
@@ -18950,7 +18950,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Liquefied gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Utekočinjeni plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3311",
@@ -19038,7 +19038,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Ammonia solution, with more than 50% ammonia",
-      "name_sl": ""
+      "name_sl": "Amoniak, raztopina, z več kot 50% amoniaka"
     },
     {
       "un_number": "3319",
@@ -19166,7 +19166,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Aviation regulated liquid, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Tekočina, ki podleže predpisom v letalskem prometu, n.d.n."
     },
     {
       "un_number": "3334",
@@ -19182,7 +19182,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Aviation regulated solid, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Trdna snov, ki podleže predpisom v letalskem prometu, n.d.n."
     },
     {
       "un_number": "3336",
@@ -19422,7 +19422,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, poisonous, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "3355",
@@ -19430,7 +19430,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3355",
@@ -19438,7 +19438,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3355",
@@ -19446,7 +19446,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3355",
@@ -19454,7 +19454,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3355",
@@ -19462,7 +19462,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, toxic, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "3355",
@@ -19470,7 +19470,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3355",
@@ -19478,7 +19478,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3355",
@@ -19486,7 +19486,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3355",
@@ -19494,7 +19494,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Insecticide gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Insekticidni plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3356",
@@ -19558,7 +19558,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Fibres, vegetable, dry",
-      "name_sl": ""
+      "name_sl": "Vlakna, rastlinska, suha"
     },
     {
       "un_number": "3361",
@@ -19790,7 +19790,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3381",
@@ -19798,7 +19798,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3382",
@@ -19806,7 +19806,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3382",
@@ -19814,7 +19814,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3383",
@@ -19822,7 +19822,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3383",
@@ -19830,7 +19830,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3384",
@@ -19838,7 +19838,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3384",
@@ -19846,7 +19846,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3385",
@@ -19854,7 +19854,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, water-reactive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3385",
@@ -19862,7 +19862,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, water-reactive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3386",
@@ -19870,7 +19870,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, water-reactive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3386",
@@ -19878,7 +19878,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, water-reactive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3387",
@@ -19886,7 +19886,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, oksidativna, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3387",
@@ -19894,7 +19894,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, oksidativna, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3388",
@@ -19902,7 +19902,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, oksidativna, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3388",
@@ -19910,7 +19910,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, oksidativna, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3389",
@@ -19918,7 +19918,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3389",
@@ -19926,7 +19926,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3390",
@@ -19934,7 +19934,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3390",
@@ -19942,7 +19942,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3391",
@@ -20942,7 +20942,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, jedka, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3488",
@@ -20950,7 +20950,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, jedka, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3489",
@@ -20958,7 +20958,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, jedka, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3489",
@@ -20966,7 +20966,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, vnetljiva, jedka, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3490",
@@ -20974,7 +20974,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, water-reactive, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, vnetljiva, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3490",
@@ -20982,7 +20982,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, water-reactive, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, vnetljiva, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3491",
@@ -20990,7 +20990,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, water-reactive, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, vnetljiva, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3491",
@@ -20998,7 +20998,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, water-reactive, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, ki reagira z vodo, vnetljiva, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3492",
@@ -21006,7 +21006,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, corrosive, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, vnetljiva, n.d.n. (cona nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3492",
@@ -21014,7 +21014,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, corrosive, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, vnetljiva, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3493",
@@ -21022,7 +21022,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Poisonous by inhalation liquid, corrosive, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, vnetljiva, n.d.n. (cona nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3493",
@@ -21030,7 +21030,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Toxic by inhalation liquid, corrosive, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Tekočina, strupena pri vdihavanju, jedka, vnetljiva, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3494",
@@ -21038,7 +21038,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Petroleum sour crude oil, flammable, poisonous",
-      "name_sl": ""
+      "name_sl": "Kisla surova nafta, vnetljiva, strupena"
     },
     {
       "un_number": "3494",
@@ -21046,7 +21046,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Petroleum sour crude oil, flammable, toxic",
-      "name_sl": ""
+      "name_sl": "Kisla surova nafta, vnetljiva, strupena"
     },
     {
       "un_number": "3495",
@@ -21062,7 +21062,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Batteries, nickel-metal hydride",
-      "name_sl": ""
+      "name_sl": "Baterije, nikelj-metal-hidridne"
     },
     {
       "un_number": "3497",
@@ -21206,7 +21206,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n."
     },
     {
       "un_number": "3512",
@@ -21214,7 +21214,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3512",
@@ -21222,7 +21222,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3512",
@@ -21230,7 +21230,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3512",
@@ -21238,7 +21238,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3512",
@@ -21246,7 +21246,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n."
     },
     {
       "un_number": "3512",
@@ -21254,7 +21254,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3512",
@@ -21262,7 +21262,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3512",
@@ -21270,7 +21270,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3512",
@@ -21278,7 +21278,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3513",
@@ -21294,7 +21294,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "3514",
@@ -21302,7 +21302,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3514",
@@ -21310,7 +21310,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3514",
@@ -21318,7 +21318,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3514",
@@ -21326,7 +21326,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3514",
@@ -21334,7 +21334,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n."
     },
     {
       "un_number": "3514",
@@ -21342,7 +21342,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3514",
@@ -21350,7 +21350,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3514",
@@ -21358,7 +21358,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3514",
@@ -21366,7 +21366,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3515",
@@ -21374,7 +21374,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n."
     },
     {
       "un_number": "3515",
@@ -21382,7 +21382,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3515",
@@ -21390,7 +21390,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3515",
@@ -21398,7 +21398,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3515",
@@ -21406,7 +21406,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3515",
@@ -21414,7 +21414,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n."
     },
     {
       "un_number": "3515",
@@ -21422,7 +21422,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3515",
@@ -21430,7 +21430,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3515",
@@ -21438,7 +21438,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3515",
@@ -21446,7 +21446,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3516",
@@ -21454,7 +21454,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n."
     },
     {
       "un_number": "3516",
@@ -21462,7 +21462,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3516",
@@ -21470,7 +21470,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3516",
@@ -21478,7 +21478,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3516",
@@ -21486,7 +21486,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3516",
@@ -21494,7 +21494,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n."
     },
     {
       "un_number": "3516",
@@ -21502,7 +21502,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3516",
@@ -21510,7 +21510,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3516",
@@ -21518,7 +21518,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3516",
@@ -21526,7 +21526,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3517",
@@ -21534,7 +21534,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n."
     },
     {
       "un_number": "3517",
@@ -21542,7 +21542,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3517",
@@ -21550,7 +21550,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3517",
@@ -21558,7 +21558,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3517",
@@ -21566,7 +21566,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, flammable, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3517",
@@ -21574,7 +21574,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n."
     },
     {
       "un_number": "3517",
@@ -21582,7 +21582,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3517",
@@ -21590,7 +21590,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3517",
@@ -21598,7 +21598,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3517",
@@ -21606,7 +21606,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, flammable, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, vnetljiv, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3518",
@@ -21614,7 +21614,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n."
     },
     {
       "un_number": "3518",
@@ -21622,7 +21622,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3518",
@@ -21630,7 +21630,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3518",
@@ -21638,7 +21638,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3518",
@@ -21646,7 +21646,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, poisonous, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3518",
@@ -21654,7 +21654,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, corrosive, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n."
     },
     {
       "un_number": "3518",
@@ -21662,7 +21662,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone A)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju A)"
     },
     {
       "un_number": "3518",
@@ -21670,7 +21670,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone B)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju B)"
     },
     {
       "un_number": "3518",
@@ -21678,7 +21678,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone C)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju C)"
     },
     {
       "un_number": "3518",
@@ -21686,7 +21686,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Adsorbed gas, toxic, oxidizing, corrosive, n.o.s. (Inhalation Hazard Zone D)",
-      "name_sl": ""
+      "name_sl": "Adsorbiran plin, strupen, oksidativen, jedek, n.d.n. (območje nevarnosti pri vdihavanju D)"
     },
     {
       "un_number": "3519",
@@ -21694,7 +21694,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Boron trifluoride, adsorbed",
-      "name_sl": ""
+      "name_sl": "Borov trifluorid, adsorbiran"
     },
     {
       "un_number": "3520",
@@ -21702,7 +21702,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chlorine, adsorbed",
-      "name_sl": ""
+      "name_sl": "Klor, adsorbiran"
     },
     {
       "un_number": "3521",
@@ -21710,7 +21710,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Silicon tetrafluoride, adsorbed",
-      "name_sl": ""
+      "name_sl": "Silicijev tetrafluorid, adsorbiran"
     },
     {
       "un_number": "3522",
@@ -21718,7 +21718,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Arsine, adsorbed",
-      "name_sl": ""
+      "name_sl": "Arzin, adsorbiran"
     },
     {
       "un_number": "3523",
@@ -21726,7 +21726,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Germane, adsorbed",
-      "name_sl": ""
+      "name_sl": "German, adsorbiran"
     },
     {
       "un_number": "3524",
@@ -21734,7 +21734,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phosphorus pentafluoride, adsorbed",
-      "name_sl": ""
+      "name_sl": "Fosforjev pentafluorid, adsorbiran"
     },
     {
       "un_number": "3525",
@@ -21742,7 +21742,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Phosphine, adsorbed",
-      "name_sl": ""
+      "name_sl": "Fosfin, adsorbiran"
     },
     {
       "un_number": "3526",
@@ -21750,7 +21750,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Hydrogen selenide, adsorbed",
-      "name_sl": ""
+      "name_sl": "Vodikov selenid, adsorbiran"
     },
     {
       "un_number": "3527",
@@ -21918,7 +21918,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Articles containing toxic gas, n.o.s.",
-      "name_sl": ""
+      "name_sl": "Predmeti, ki vsebujejo strupen plin, n.d.n."
     },
     {
       "un_number": "3540",
@@ -22110,7 +22110,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Consumer commodity",
-      "name_sl": ""
+      "name_sl": "Potrošniško blago"
     },
     {
       "un_number": "9035",
@@ -22118,7 +22118,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Gas identification set",
-      "name_sl": ""
+      "name_sl": "Komplet za prepoznavanje plinov"
     },
     {
       "un_number": "9191",
@@ -22126,7 +22126,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chlorine dioxide, hydrate, frozen",
-      "name_sl": ""
+      "name_sl": "Klorov dioksid, hidrat, zamrznjen"
     },
     {
       "un_number": "9202",
@@ -22134,7 +22134,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Carbon monoxide, refrigerated liquid (cryogenic liquid)",
-      "name_sl": ""
+      "name_sl": "Ogljikov monoksid, globoko ohlajena tekočina (kriogena tekočina)"
     },
     {
       "un_number": "9206",
@@ -22142,7 +22142,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Methyl phosphonic dichloride",
-      "name_sl": ""
+      "name_sl": "Metilfosfonski diklorid"
     },
     {
       "un_number": "9260",
@@ -22150,7 +22150,7 @@
       "has_polymerization": false,
       "is_tih_green": false,
       "name_en": "Aluminum, molten",
-      "name_sl": ""
+      "name_sl": "Aluminij, staljen"
     },
     {
       "un_number": "9263",
@@ -22158,7 +22158,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Chloropivaloyl chloride",
-      "name_sl": ""
+      "name_sl": "Kloropivaloilklorid"
     },
     {
       "un_number": "9264",
@@ -22166,7 +22166,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "3,5-Dichloro-2,4,6-trifluoropyridine",
-      "name_sl": ""
+      "name_sl": "3,5-Dikloro-2,4,6-trifluoropiridin"
     },
     {
       "un_number": "9269",
@@ -22174,7 +22174,7 @@
       "has_polymerization": false,
       "is_tih_green": true,
       "name_en": "Trimethoxysilane",
-      "name_sl": ""
+      "name_sl": "Trimetoksisilan"
     }
   ]
 }

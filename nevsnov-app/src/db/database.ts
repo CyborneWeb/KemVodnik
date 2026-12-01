@@ -4,7 +4,7 @@ import * as SQLite from "expo-sqlite";
 const DB_NAME = "nevsnov.db";
 const DB_VERSION_KEY = "nevsnov:bundled_db_version";
 // Bump this version whenever assets/db/nevsnov.db is rebuilt with new data/translations
-const DB_BUNDLED_VERSION = "2026.01-erg2024-adr2025-v1";
+const DB_BUNDLED_VERSION = "2026.01-erg2024-adr2025-sl-v2";
 
 // Static require so Metro bundles assets/db/nevsnov.db (enabled via metro.config.js)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
