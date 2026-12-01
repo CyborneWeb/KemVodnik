@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Initialize the NevSnov 2.0 offline SQLite database from db/schema.sql."""
+"""Initialize the KemVodnik offline SQLite database from db/schema.sql."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ def init_db(db_path: Path = DB_PATH, schema_path: Path = SCHEMA_PATH, reset: boo
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Initialize NevSnov 2.0 SQLite database.")
+    parser = argparse.ArgumentParser(description="Initialize KemVodnik SQLite database.")
     parser.add_argument(
         "--reset",
         action="store_true",

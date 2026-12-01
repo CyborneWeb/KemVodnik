@@ -1,4 +1,4 @@
-"""Shared paths and logging helpers for the NevSnov 2.0 ETL pipeline."""
+"""Shared paths and logging helpers for the KemVodnik ETL pipeline."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ INPUT_FALLBACK_DIR = REPO_ROOT / "input"
 
 DB_DIR = PROJECT_ROOT / "db"
 SCHEMA_PATH = DB_DIR / "schema.sql"
-DB_PATH = DB_DIR / "nevsnov.db"
+DB_PATH = DB_DIR / "kemvodnik.db"
 
 PARSE_ERRORS_LOG = DATA_PROCESSED_DIR / "parse_errors.log"
 

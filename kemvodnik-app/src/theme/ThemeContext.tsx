@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { PALETTES, ThemeMode, ThemePalette } from "./colors";
 
-const THEME_STORAGE_KEY = "nevsnov:theme_mode";
+const THEME_STORAGE_KEY = "kemvodnik:theme_mode";
 
 interface ThemeContextValue {
   mode: ThemeMode;

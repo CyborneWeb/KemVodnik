@@ -137,7 +137,7 @@ export async function searchSubstances(params: {
         return ftsResults;
       }
     } catch (err) {
-      console.warn("[NevSnov DB] FTS5 query fallback:", err);
+      console.warn("[KemVodnik DB] FTS5 query fallback:", err);
     }
   }
 

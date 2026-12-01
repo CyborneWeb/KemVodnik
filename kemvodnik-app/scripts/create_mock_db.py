@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Fallback seed script: creates a minimal mock assets/db/nevsnov.db with 5 sample substances.
+"""Fallback seed script: creates a minimal mock assets/db/kemvodnik.db with 5 sample substances.
 
-Use this ONLY if the full ETL database from nevsnov-etl/db/nevsnov.db is unavailable.
+Use this ONLY if the full ETL database from kemvodnik-etl/db/kemvodnik.db is unavailable.
 Includes UN 1203 (Petrol), UN 1005 (Ammonia), UN 1017 (Chlorine), UN 1830 (Sulfuric acid),
 and UN 1075 (LPG) matching the exact production schema + FTS5 index.
 """
@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 APP_ROOT = Path(__file__).resolve().parent.parent
-DB_PATH = APP_ROOT / "assets" / "db" / "nevsnov.db"
+DB_PATH = APP_ROOT / "assets" / "db" / "kemvodnik.db"
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;

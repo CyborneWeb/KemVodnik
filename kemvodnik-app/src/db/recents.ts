@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { RecentLookup, Substance } from "../types/models";
 
-const RECENTS_STORAGE_KEY = "nevsnov:recent_lookups";
+const RECENTS_STORAGE_KEY = "kemvodnik:recent_lookups";
 const MAX_RECENTS = 10;
 
 export async function getRecentLookups(): Promise<RecentLookup[]> {

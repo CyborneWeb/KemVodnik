@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Merge processed JSON datasets and populate the offline SQLite database (db/nevsnov.db).
+"""Merge processed JSON datasets and populate the offline SQLite database (db/kemvodnik.db).
 
 Reads:
   - data/processed/erg_guides.json
@@ -107,7 +107,7 @@ def resolve_erg_metadata_for_adr_row(
 
 
 def build_database(db_path: Path = DB_PATH, schema_path: Path = SCHEMA_PATH) -> dict[str, int]:
-    """Build db/nevsnov.db from all 5 intermediate JSON files."""
+    """Build db/kemvodnik.db from all 5 intermediate JSON files."""
     erg_guides_data = load_json("erg_guides.json")
     kemler_data = load_json("kemler.json")
     erg_yellow_data = load_json("erg_yellow.json")

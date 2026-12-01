@@ -1,5 +1,5 @@
 /**
- * TypeScript models matching the offline SQLite schema (`assets/db/nevsnov.db`).
+ * TypeScript models matching the offline SQLite schema (`assets/db/kemvodnik.db`).
  *
  * All UI text is in Slovenian. Database text prefers `*_sl` and gracefully falls
  * back to `*_en` whenever a Slovenian translation is empty or null.

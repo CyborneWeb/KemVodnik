@@ -129,7 +129,7 @@ export default function HomeSearchScreen() {
           setSearchLatencyMs(Date.now() - started);
         }
       } catch (err) {
-        console.warn("[NevSnov Search] Query failed:", err);
+        console.warn("[KemVodnik Search] Query failed:", err);
         if (searchTokenRef.current === token) {
           setResults([]);
         }

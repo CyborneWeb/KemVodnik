@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Safety and integrity verification suite for the NevSnov 2.0 offline database.
+"""Safety and integrity verification suite for the KemVodnik offline database.
 
 Verifies:
   1. Orange Guides completeness (62 active guides between 111-174, only 121 & 167 blank;
@@ -271,7 +271,7 @@ def run_validation(db_path: Path = DB_PATH) -> tuple[bool, list[str], list[str]]
 def main() -> int:
     passed, errors, notes = run_validation()
     print("=" * 72)
-    print("NevSnov 2.0 Offline Database Safety & Integrity Validation")
+    print("KemVodnik Offline Database Safety & Integrity Validation")
     print("=" * 72)
     for note in notes:
         print(f"  {note}")

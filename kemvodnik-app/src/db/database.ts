@@ -1,14 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SQLite from "expo-sqlite";
 
-const DB_NAME = "nevsnov.db";
-const DB_VERSION_KEY = "nevsnov:bundled_db_version";
-// Bump this version whenever assets/db/nevsnov.db is rebuilt with new data/translations
+const DB_NAME = "kemvodnik.db";
+const DB_VERSION_KEY = "kemvodnik:bundled_db_version";
+// Bump this version whenever assets/db/kemvodnik.db is rebuilt with new data/translations
 const DB_BUNDLED_VERSION = "2026.01-erg2024-adr2025-sl-v2";
 
-// Static require so Metro bundles assets/db/nevsnov.db (enabled via metro.config.js)
+// Static require so Metro bundles assets/db/kemvodnik.db (enabled via metro.config.js)
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const BUNDLED_DB_ASSET: number = require("../../assets/db/nevsnov.db");
+const BUNDLED_DB_ASSET: number = require("../../assets/db/kemvodnik.db");
 
 let dbInstance: SQLite.SQLiteDatabase | null = null;
 let initPromise: Promise<SQLite.SQLiteDatabase> | null = null;
@@ -149,7 +149,7 @@ async function openAndVerifyDatabase(): Promise<SQLite.SQLiteDatabase> {
     });
   } catch (err) {
     // If asset copy fails (e.g., running without native asset loader), open & fallback seed below
-    console.warn("[NevSnov DB] Asset import fallback triggered:", err);
+    console.warn("[KemVodnik DB] Asset import fallback triggered:", err);
   }
 
   const db = await SQLite.openDatabaseAsync(DB_NAME);

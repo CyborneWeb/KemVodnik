@@ -40,7 +40,7 @@ function RootNavigator() {
         >
           <AlertTriangle size={36} color={palette.dangerText} strokeWidth={2.2} />
           <Text style={[styles.errorTitle, { color: palette.dangerText }]}>
-            Napaka pri nalaganju baze NevSnov
+            Napaka pri nalaganju baze KemVodnik
           </Text>
           <Text style={[styles.errorDetail, { color: palette.textSecondary }]}>
             {initError}
@@ -71,7 +71,7 @@ function RootNavigator() {
           <Flame size={34} color={palette.adrPlateText} strokeWidth={2.5} />
         </View>
         <Text style={[styles.bootTitle, { color: palette.textPrimary }]}>
-          NevSnov 2.0
+          KemVodnik
         </Text>
         <ActivityIndicator
           size="large"

@@ -71,7 +71,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "NevSnov 2.0",
+          title: "KemVodnik",
           tabBarLabel: "Iskanje",
           tabBarIcon: ({ color, size }) => (
             <Search size={size} color={color} strokeWidth={2.4} />

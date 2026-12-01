@@ -1,19 +1,19 @@
 {
   "expo": {
-    "name": "NevSnov 2.0",
-    "slug": "nevsnov-app",
-    "version": "2.0.0",
-    "scheme": "nevsnov",
+    "name": "KemVodnik",
+    "slug": "kemvodnik",
+    "version": "1.0.0",
+    "scheme": "kemvodnik",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#0B0F14",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "si.nevsnov.app"
+      "bundleIdentifier": "si.kemvodnik.app"
     },
     "android": {
-      "package": "si.nevsnov.app",
+      "package": "si.kemvodnik.app",
       "adaptiveIcon": {
         "backgroundColor": "#0B0F14",
         "foregroundImage": "./assets/android-icon-foreground.png",

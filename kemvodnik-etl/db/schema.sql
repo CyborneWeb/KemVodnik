@@ -1,4 +1,4 @@
--- NevSnov 2.0 Offline Safety-Critical Hazardous Materials Database Schema
+-- KemVodnik Offline Safety-Critical Hazardous Materials Database Schema
 -- SQLite 3 with Foreign Keys & FTS5 full-text search (Slovenian diacritic-insensitive)
 
 PRAGMA foreign_keys = ON;
