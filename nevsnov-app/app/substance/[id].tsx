@@ -1,7 +1,33 @@
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
+import {
+  AlertTriangle,
+  Droplets,
+  Flame,
+  HeartPulse,
+  PhoneCall,
+  Shield,
+  ShieldAlert,
+  Users,
+  Wind,
+} from "lucide-react-native";
+import { AdrLabelList } from "../../src/components/AdrPlacardBadge";
+import { DistanceCard } from "../../src/components/DistanceCard";
+import { GuideSectionCard } from "../../src/components/GuideSectionCard";
 import { HazardBadge } from "../../src/components/HazardBadge";
+import {
+  decodeKemlerDigits,
+  describeTunnelCode,
+} from "../../src/data/referenceData";
 import { getSubstanceDetailById } from "../../src/db/queries";
 import { useTheme } from "../../src/theme/ThemeContext";
 import {
@@ -10,17 +36,16 @@ import {
   pickLocalized,
 } from "../../src/types/models";
 
-/**
- * Phase 1 Substance Detail shell: loads real SQLite data (substance + ERG guide +
- * Kemler + TIH green distances) so navigation from the Home Screen works end-to-end.
- * Full tabbed Hazards / PPE & Distances / Response UI will be built in Phase 2.
- */
+type DetailTab = "hazards" | "ppe" | "response";
+
 export default function SubstanceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { palette } = useTheme();
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState<DetailTab>("hazards");
 
   useEffect(() => {
     const numericId = Number(id);
@@ -48,6 +73,9 @@ export default function SubstanceDetailScreen() {
     return (
       <View style={[styles.center, { backgroundColor: palette.background }]}>
         <ActivityIndicator size="large" color={palette.accent} />
+        <Text style={[styles.loadingText, { color: palette.textMuted }]}>
+          Nalaganje podatkov o snovi...
+        </Text>
       </View>
     );
   }
@@ -55,6 +83,7 @@ export default function SubstanceDetailScreen() {
   if (!detail) {
     return (
       <View style={[styles.center, { backgroundColor: palette.background }]}>
+        <AlertTriangle size={34} color={palette.dangerBorder} strokeWidth={2.4} />
         <Text style={[styles.notFound, { color: palette.textPrimary }]}>
           Snov ni bila najdena v bazi.
         </Text>
@@ -64,138 +93,473 @@ export default function SubstanceDetailScreen() {
 
   const { substance, guide, kemler, greenDistances } = detail;
   const displayName = pickLocalized(substance.name_sl, substance.name_en);
-  const isWaterX =
-    hasKemlerWaterX(substance.kemler_hin) || kemler?.reacts_with_water === 1;
+  const showEnglishSubtitle =
+    Boolean(substance.name_sl?.trim()) &&
+    substance.name_sl.trim().toLowerCase() !== substance.name_en.trim().toLowerCase();
+
+  const hasX = hasKemlerWaterX(substance.kemler_hin);
+  const reactsWithWater = hasX || kemler?.reacts_with_water === 1;
+  const isPoly = substance.has_polymerization === 1;
+  const isTih = substance.is_tih_green === 1;
+
+  const kemlerBreakdown = substance.kemler_hin
+    ? decodeKemlerDigits(substance.kemler_hin)
+    : [];
+  const tunnelDesc = describeTunnelCode(substance.tunnel_code);
+
+  const handleJumpToTih = () => {
+    setActiveTab("ppe");
+  };
+
+  const handleCall112 = () => {
+    Linking.openURL("tel:112").catch(() => {});
+  };
 
   return (
     <>
       <Stack.Screen
         options={{
-          title: `UN ${substance.un_number}`,
+          title: `UN ${substance.un_number}${substance.kemler_hin ? ` · ${substance.kemler_hin}` : ""}`,
         }}
       />
       <ScrollView
+        ref={scrollRef}
         style={{ backgroundColor: palette.background }}
         contentContainerStyle={styles.content}
       >
-        {/* Header Card with ADR Orange Plate */}
+        {/* ================================================================
+            HEADER: ADR Orange Plate + Identity + Metadata + Danger Labels
+           ================================================================ */}
         <View
           style={[
             styles.headerCard,
             { backgroundColor: palette.surface, borderColor: palette.borderStrong },
           ]}
         >
-          <View
-            style={[
-              styles.plate,
-              {
-                backgroundColor: palette.adrOrange,
-                borderColor: palette.adrPlateBorder,
-              },
-            ]}
-          >
+          <View style={styles.headerTopRow}>
+            {/* Authentic ADR Orange Plate */}
             <View
               style={[
-                styles.plateTop,
-                { borderBottomColor: palette.adrPlateBorder },
+                styles.plate,
+                {
+                  backgroundColor: palette.adrOrange,
+                  borderColor: palette.adrPlateBorder,
+                },
               ]}
             >
-              <Text style={[styles.plateNum, { color: palette.adrPlateText }]}>
-                {substance.kemler_hin || "—"}
+              <View
+                style={[
+                  styles.plateTop,
+                  { borderBottomColor: palette.adrPlateBorder },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.plateNum,
+                    { color: hasX ? "#7F0000" : palette.adrPlateText },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {substance.kemler_hin || "—"}
+                </Text>
+              </View>
+              <View style={styles.plateBottom}>
+                <Text style={[styles.plateNum, { color: palette.adrPlateText }]}>
+                  {substance.un_number}
+                </Text>
+              </View>
+            </View>
+
+            {/* Name & ERG Guide Title */}
+            <View style={styles.headerText}>
+              <Text style={[styles.namePrimary, { color: palette.textPrimary }]}>
+                {displayName}
+              </Text>
+              {showEnglishSubtitle && (
+                <Text style={[styles.nameSub, { color: palette.textMuted }]}>
+                  {substance.name_en}
+                </Text>
+              )}
+              <View
+                style={[
+                  styles.ergGuidePill,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.accent,
+                  },
+                ]}
+              >
+                <Text style={[styles.ergGuideText, { color: palette.accent }]}>
+                  ERG Vodič {substance.erg_guide_id}
+                  {isPoly ? "P" : ""}
+                  {guide
+                    ? ` · ${pickLocalized(guide.title_sl, guide.title_en)}`
+                    : ""}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          {/* ADR Structured Metadata Grid */}
+          <View style={[styles.metaGrid, { borderTopColor: palette.border }]}>
+            <View style={styles.metaCell}>
+              <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
+                ADR RAZRED
+              </Text>
+              <Text style={[styles.metaValue, { color: palette.textPrimary }]}>
+                {substance.adr_class ?? "—"}
+                {substance.classification_code
+                  ? ` (${substance.classification_code})`
+                  : ""}
               </Text>
             </View>
-            <View style={styles.plateBottom}>
-              <Text style={[styles.plateNum, { color: palette.adrPlateText }]}>
-                {substance.un_number}
+
+            <View style={styles.metaCell}>
+              <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
+                EMBAL. SKUPINA
+              </Text>
+              <Text style={[styles.metaValue, { color: palette.textPrimary }]}>
+                {substance.packing_group ?? "—"}
+              </Text>
+            </View>
+
+            <View style={styles.metaCell}>
+              <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
+                PREDORSKA KODA
+              </Text>
+              <Text style={[styles.metaValue, { color: palette.textPrimary }]}>
+                {substance.tunnel_code ?? "—"}
               </Text>
             </View>
           </View>
 
-          <View style={styles.headerText}>
-            <Text style={[styles.namePrimary, { color: palette.textPrimary }]}>
-              {displayName}
+          {tunnelDesc && (
+            <Text style={[styles.tunnelHint, { color: palette.textMuted }]}>
+              Predor {substance.tunnel_code}: {tunnelDesc}
             </Text>
-            {substance.name_sl.trim().length > 0 && (
-              <Text style={[styles.nameSub, { color: palette.textMuted }]}>
-                {substance.name_en}
+          )}
+
+          {/* Visual ADR Danger Placards */}
+          {substance.labels && (
+            <View style={[styles.labelsWrap, { borderTopColor: palette.border }]}>
+              <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
+                NALEPKE NEVARNOSTI ({substance.labels})
               </Text>
-            )}
-            <Text style={[styles.metaLine, { color: palette.textSecondary }]}>
-              ADR razred: {substance.adr_class ?? "—"} · PG:{" "}
-              {substance.packing_group ?? "—"} · Predor:{" "}
-              {substance.tunnel_code ?? "—"}
-            </Text>
-            <Text style={[styles.metaLine, { color: palette.accent }]}>
-              ERG Vodič {substance.erg_guide_id}
-              {substance.has_polymerization === 1 ? "P" : ""}
-              {guide ? ` – ${pickLocalized(guide.title_sl, guide.title_en)}` : ""}
-            </Text>
-          </View>
+              <AdrLabelList labels={substance.labels} />
+            </View>
+          )}
         </View>
 
-        {/* Critical Safety Alerts */}
-        {isWaterX && <HazardBadge variant="water" />}
-        {substance.has_polymerization === 1 && (
-          <HazardBadge variant="polymerization" />
-        )}
-        {substance.is_tih_green === 1 && <HazardBadge variant="tih" />}
-
-        {/* Quick Phase 1 Data Verification Preview */}
-        {kemler && (
-          <View
-            style={[
-              styles.sectionCard,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: palette.accent }]}>
-              KEMLER {kemler.code}
-            </Text>
-            <Text style={[styles.bodyText, { color: palette.textPrimary }]}>
-              {pickLocalized(kemler.description_sl, kemler.description_en)}
-            </Text>
-          </View>
-        )}
-
-        {guide && (
-          <View
-            style={[
-              styles.sectionCard,
-              { backgroundColor: palette.surface, borderColor: palette.border },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: palette.accent }]}>
-              POŽAR ALI EKSPLOZIJA (ERG {guide.guide_number})
-            </Text>
-            <Text style={[styles.bodyText, { color: palette.textPrimary }]}>
-              {pickLocalized(guide.hazards_fire_sl, guide.hazards_fire_en)}
-            </Text>
-          </View>
-        )}
-
-        {greenDistances.length > 0 && (
-          <View
-            style={[
-              styles.sectionCard,
-              {
-                backgroundColor: palette.tihGreenBg,
-                borderColor: palette.tihGreenBorder,
-              },
-            ]}
-          >
-            <Text style={[styles.sectionTitle, { color: palette.tihGreenText }]}>
-              TIH ZELENA TABELA ({greenDistances.length} vnosov)
-            </Text>
-            {greenDistances.map((gd) => (
-              <Text
-                key={gd.id}
-                style={[styles.bodyText, { color: palette.textPrimary }]}
+        {/* ================================================================
+            CRITICAL SAFETY ALERTS BANNER
+           ================================================================ */}
+        {(reactsWithWater || isPoly || isTih) && (
+          <View style={styles.alertsStack}>
+            {reactsWithWater && (
+              <HazardBadge
+                variant="water"
+                labelOverride={
+                  hasX
+                    ? "NEVARNA REAKCIJA Z VODO! (Predpona X – ne uporabljajte vode!)"
+                    : "REAGIRA Z VODO! (Sprošča nevarne/vnetljive pline)"
+                }
+              />
+            )}
+            {isPoly && <HazardBadge variant="polymerization" />}
+            {isTih && (
+              <Pressable
+                onPress={handleJumpToTih}
+                accessibilityRole="button"
+                accessibilityLabel="Poglej TIH varnostne razdalje"
               >
-                • {pickLocalized(gd.material_name_sl, gd.material_name_en)}: Majhno
-                razlitje izoliraj {gd.small_isolate_m ?? "—"} m (Dan{" "}
-                {gd.small_day_km ?? "—"} km / Noč {gd.small_night_km ?? "—"} km)
+                <HazardBadge variant="tih" />
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        {/* ================================================================
+            GLOVE-FRIENDLY 3-TAB SEGMENTED VIEW
+           ================================================================ */}
+        <View
+          style={[
+            styles.tabBar,
+            { backgroundColor: palette.surface, borderColor: palette.borderStrong },
+          ]}
+        >
+          {(
+            [
+              { key: "hazards", label: "Nevarnosti", icon: Flame },
+              {
+                key: "ppe",
+                label: isTih ? "Zaščita &\nRazdalje ●" : "Zaščita &\nRazdalje",
+                icon: Shield,
+              },
+              { key: "response", label: "Ukrepi", icon: ShieldAlert },
+            ] as const
+          ).map((tab) => {
+            const isActive = activeTab === tab.key;
+            const Icon = tab.icon;
+            const activeBg =
+              tab.key === "ppe" && isTih
+                ? palette.tihGreenSolid
+                : palette.accent;
+            const activeFg =
+              tab.key === "ppe" && isTih ? "#FFFFFF" : palette.accentText;
+
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => setActiveTab(tab.key)}
+                style={[
+                  styles.tabBtn,
+                  {
+                    backgroundColor: isActive ? activeBg : "transparent",
+                  },
+                ]}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+              >
+                <Icon
+                  size={17}
+                  color={isActive ? activeFg : palette.textSecondary}
+                  strokeWidth={2.4}
+                />
+                <Text
+                  style={[
+                    styles.tabBtnText,
+                    { color: isActive ? activeFg : palette.textSecondary },
+                  ]}
+                  numberOfLines={2}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* ================================================================
+            TAB 1: NEVARNOSTI (Hazards + Kemler Breakdown)
+           ================================================================ */}
+        {activeTab === "hazards" && (
+          <View style={styles.tabContent}>
+            {/* Kemler Code Breakdown Card */}
+            {(kemler || kemlerBreakdown.length > 0) && (
+              <View
+                style={[
+                  styles.kemlerBox,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: reactsWithWater
+                      ? palette.dangerBorder
+                      : palette.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.kemlerHeading, { color: palette.accent }]}>
+                  RAZLAGA KEMLERJEVE KODE ({substance.kemler_hin})
+                </Text>
+                {kemler && (
+                  <Text
+                    style={[styles.kemlerPrimaryDesc, { color: palette.textPrimary }]}
+                  >
+                    {pickLocalized(kemler.description_sl, kemler.description_en)}
+                  </Text>
+                )}
+                {kemlerBreakdown.length > 0 && (
+                  <View style={[styles.digitList, { borderTopColor: palette.border }]}>
+                    {kemlerBreakdown.map((part, idx) => (
+                      <View key={`${part.symbol}-${idx}`} style={styles.digitRow}>
+                        <View
+                          style={[
+                            styles.digitPill,
+                            {
+                              backgroundColor: part.isDanger
+                                ? palette.dangerSolid
+                                : palette.adrOrange,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.digitPillText,
+                              {
+                                color: part.isDanger
+                                  ? "#FFFFFF"
+                                  : palette.adrPlateText,
+                              },
+                            ]}
+                          >
+                            {part.symbol}
+                          </Text>
+                        </View>
+                        <View style={styles.digitDescWrap}>
+                          <Text
+                            style={[styles.digitRole, { color: palette.textMuted }]}
+                          >
+                            {part.role}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.digitMeaning,
+                              { color: palette.textPrimary },
+                            ]}
+                          >
+                            {part.meaningSl}
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </View>
+            )}
+
+            {guide && (
+              <>
+                <GuideSectionCard
+                  title="Požar ali eksplozija"
+                  accentColor={palette.dangerBorder}
+                  icon={
+                    <Flame size={18} color={palette.dangerBorder} strokeWidth={2.5} />
+                  }
+                  content={pickLocalized(
+                    guide.hazards_fire_sl,
+                    guide.hazards_fire_en
+                  )}
+                />
+                <GuideSectionCard
+                  title="Nevarnost za zdravje"
+                  accentColor={palette.warningBorder}
+                  icon={
+                    <HeartPulse
+                      size={18}
+                      color={palette.warningBorder}
+                      strokeWidth={2.5}
+                    />
+                  }
+                  content={pickLocalized(
+                    guide.hazards_health_sl,
+                    guide.hazards_health_en
+                  )}
+                />
+              </>
+            )}
+          </View>
+        )}
+
+        {/* ================================================================
+            TAB 2: ZAŠČITA & RAZDALJE (TIH Green Distances + PPE + Evacuation)
+           ================================================================ */}
+        {activeTab === "ppe" && (
+          <View style={styles.tabContent}>
+            {greenDistances.length > 0 && (
+              <DistanceCard distances={greenDistances} />
+            )}
+
+            {guide && (
+              <>
+                <GuideSectionCard
+                  title="Osebna varovalna oprema (OVO)"
+                  accentColor={palette.infoBorder}
+                  icon={
+                    <Shield size={18} color={palette.infoBorder} strokeWidth={2.5} />
+                  }
+                  content={pickLocalized(
+                    guide.protective_clothing_sl,
+                    guide.protective_clothing_en
+                  )}
+                />
+                <GuideSectionCard
+                  title="Evakuacija in izolacija"
+                  accentColor={palette.dangerBorder}
+                  icon={
+                    <Wind size={18} color={palette.dangerBorder} strokeWidth={2.5} />
+                  }
+                  content={pickLocalized(guide.evacuation_sl, guide.evacuation_en)}
+                />
+                <GuideSectionCard
+                  title="Varnost ljudi"
+                  accentColor={palette.accent}
+                  icon={<Users size={18} color={palette.accent} strokeWidth={2.5} />}
+                  content={pickLocalized(
+                    guide.public_safety_sl,
+                    guide.public_safety_en
+                  )}
+                />
+              </>
+            )}
+          </View>
+        )}
+
+        {/* ================================================================
+            TAB 3: UKREPI (Fire + Spill/Leak + First Aid + Quick 112 Call)
+           ================================================================ */}
+        {activeTab === "response" && (
+          <View style={styles.tabContent}>
+            {guide && (
+              <>
+                <GuideSectionCard
+                  title="Gašenje požara"
+                  accentColor={palette.dangerBorder}
+                  icon={
+                    <Flame size={18} color={palette.dangerBorder} strokeWidth={2.5} />
+                  }
+                  content={pickLocalized(
+                    guide.response_fire_sl,
+                    guide.response_fire_en
+                  )}
+                />
+                <GuideSectionCard
+                  title="Razlitje ali uhajanje"
+                  accentColor={palette.warningBorder}
+                  icon={
+                    <Droplets
+                      size={18}
+                      color={palette.warningBorder}
+                      strokeWidth={2.5}
+                    />
+                  }
+                  content={pickLocalized(
+                    guide.response_spill_sl,
+                    guide.response_spill_en
+                  )}
+                />
+                <GuideSectionCard
+                  title="Prva pomoč"
+                  accentColor={palette.tihGreenBorder}
+                  icon={
+                    <HeartPulse
+                      size={18}
+                      color={palette.tihGreenBorder}
+                      strokeWidth={2.5}
+                    />
+                  }
+                  content={pickLocalized(guide.first_aid_sl, guide.first_aid_en)}
+                />
+              </>
+            )}
+
+            {/* Quick Emergency 112 Call CTA */}
+            <Pressable
+              onPress={handleCall112}
+              style={({ pressed }) => [
+                styles.call112Btn,
+                {
+                  backgroundColor: pressed
+                    ? "#991B1B"
+                    : palette.dangerSolid,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Pokliči 112 Center za obveščanje"
+            >
+              <PhoneCall size={22} color="#FFFFFF" strokeWidth={2.5} />
+              <Text style={styles.call112Text}>
+                POKLIČI 112 (Center za obveščanje)
               </Text>
-            ))}
+            </Pressable>
           </View>
         )}
       </ScrollView>
@@ -209,77 +573,206 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 24,
+    gap: 12,
+  },
+  loadingText: {
+    fontSize: 14,
+    fontWeight: "600",
   },
   notFound: {
     fontSize: 16,
-    fontWeight: "700",
+    fontWeight: "800",
   },
   content: {
     padding: 14,
     gap: 12,
-    paddingBottom: 32,
+    paddingBottom: 36,
   },
   headerCard: {
+    borderRadius: 14,
+    borderWidth: 1.5,
+    padding: 14,
+    gap: 12,
+  },
+  headerTopRow: {
     flexDirection: "row",
     gap: 14,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    alignItems: "center",
+    alignItems: "flex-start",
   },
   plate: {
-    width: 82,
+    width: 88,
     borderRadius: 8,
-    borderWidth: 3,
+    borderWidth: 3.5,
     overflow: "hidden",
+    flexShrink: 0,
   },
   plateTop: {
-    minHeight: 34,
-    alignItems: "center",
-    justifyContent: "center",
-    borderBottomWidth: 3,
-  },
-  plateBottom: {
     minHeight: 36,
     alignItems: "center",
     justifyContent: "center",
+    borderBottomWidth: 3.5,
+    paddingHorizontal: 4,
+  },
+  plateBottom: {
+    minHeight: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
   },
   plateNum: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "900",
     letterSpacing: 1,
   },
   headerText: {
     flex: 1,
-    gap: 4,
+    gap: 6,
   },
   namePrimary: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: "900",
-    lineHeight: 22,
+    lineHeight: 23,
   },
   nameSub: {
     fontSize: 12,
     fontWeight: "600",
+    lineHeight: 16,
   },
-  metaLine: {
-    fontSize: 13,
-    fontWeight: "700",
+  ergGuidePill: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 7,
+    borderWidth: 1.5,
   },
-  sectionCard: {
-    padding: 14,
+  ergGuideText: {
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 16,
+  },
+  metaGrid: {
+    flexDirection: "row",
+    borderTopWidth: 1,
+    paddingTop: 10,
+    gap: 8,
+  },
+  metaCell: {
+    flex: 1,
+    gap: 2,
+  },
+  metaLabel: {
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+  },
+  metaValue: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  tunnelHint: {
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
+  },
+  labelsWrap: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    gap: 8,
+  },
+  alertsStack: {
+    gap: 8,
+  },
+  tabBar: {
+    flexDirection: "row",
     borderRadius: 12,
     borderWidth: 1.5,
-    gap: 6,
+    padding: 4,
+    gap: 4,
   },
-  sectionTitle: {
+  tabBtn: {
+    flex: 1,
+    minHeight: 54,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+    gap: 3,
+  },
+  tabBtnText: {
+    fontSize: 12,
+    fontWeight: "900",
+    textAlign: "center",
+    lineHeight: 15,
+  },
+  tabContent: {
+    gap: 12,
+  },
+  kemlerBox: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 14,
+    gap: 10,
+  },
+  kemlerHeading: {
     fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.8,
   },
-  bodyText: {
-    fontSize: 14,
+  kemlerPrimaryDesc: {
+    fontSize: 15,
+    fontWeight: "800",
     lineHeight: 21,
-    fontWeight: "500",
+  },
+  digitList: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    gap: 8,
+  },
+  digitRow: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  digitPill: {
+    minWidth: 34,
+    height: 30,
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  digitPillText: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  digitDescWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  digitRole: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  digitMeaning: {
+    fontSize: 13,
+    fontWeight: "600",
+    lineHeight: 18,
+  },
+  call112Btn: {
+    minHeight: 56,
+    borderRadius: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingHorizontal: 18,
+    marginTop: 4,
+  },
+  call112Text: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "900",
+    letterSpacing: 0.4,
   },
 });
