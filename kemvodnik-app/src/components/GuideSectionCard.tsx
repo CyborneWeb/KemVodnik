@@ -1,6 +1,6 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { AlertTriangle } from "lucide-react-native";
+import React, { useMemo } from "react";
+import { Pressable, StyleSheet, Text, TextStyle, View } from "react-native";
+import { AlertTriangle, BookOpen } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeContext";
 
 interface GuideSectionCardProps {
@@ -8,7 +8,11 @@ interface GuideSectionCardProps {
   accentColor?: string;
   icon?: React.ReactNode;
   content: string;
+  onPressGuide?: (guideNumber: number) => void;
 }
+
+// Matches Slovenian & English ERG guide references: "VODNIK 169", "Vodič 112", "GUIDE 138"
+const GUIDE_REF_REGEX = /\b((?:vodnik\w*|vodič\w*|guide)\s*(?:št\.?\s*)?(1[1-7]\d))\b/gi;
 
 function isCalloutLine(line: string): boolean {
   const up = line.toUpperCase();
@@ -28,21 +32,104 @@ function isSubheadingLine(line: string): boolean {
   return line.length <= 75;
 }
 
+function extractReferencedGuideNumbers(content: string): number[] {
+  const nums: number[] = [];
+  const seen = new Set<number>();
+  let match: RegExpExecArray | null;
+  const re = new RegExp(GUIDE_REF_REGEX.source, "gi");
+  while ((match = re.exec(content)) !== null) {
+    const num = Number(match[2]);
+    if (Number.isFinite(num) && !seen.has(num)) {
+      seen.add(num);
+      nums.push(num);
+    }
+  }
+  return nums;
+}
+
+/**
+ * Renders text with inline tappable highlights for ERG guide references (e.g. "VODNIK 169").
+ */
+function LinkedGuideText({
+  text,
+  style,
+  linkColor,
+  onPressGuide,
+}: {
+  text: string;
+  style: TextStyle | TextStyle[];
+  linkColor: string;
+  onPressGuide?: (guideNumber: number) => void;
+}) {
+  if (!onPressGuide) {
+    return <Text style={style}>{text}</Text>;
+  }
+
+  const parts: React.ReactNode[] = [];
+  const re = new RegExp(GUIDE_REF_REGEX.source, "gi");
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let partKey = 0;
+
+  while ((match = re.exec(text)) !== null) {
+    const start = match.index;
+    const fullText = match[1];
+    const guideNum = Number(match[2]);
+
+    if (start > lastIdx) {
+      parts.push(text.slice(lastIdx, start));
+    }
+
+    parts.push(
+      <Text
+        key={`gref-${partKey++}`}
+        onPress={() => onPressGuide(guideNum)}
+        style={[
+          styles.inlineGuideLink,
+          { color: linkColor },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Odpri ERG vodnik ${guideNum}`}
+      >
+        {fullText}
+      </Text>
+    );
+
+    lastIdx = start + fullText.length;
+  }
+
+  if (parts.length === 0) {
+    return <Text style={style}>{text}</Text>;
+  }
+
+  if (lastIdx < text.length) {
+    parts.push(text.slice(lastIdx));
+  }
+
+  return <Text style={style}>{parts}</Text>;
+}
+
 /**
  * Renders an ERG Orange Guide section with high-contrast callout boxes (POZOR/OPOMBA),
- * clear bold subheadings (Manjši požar, Večji požar, Evakuacija), and hanging-indent bullets.
+ * clear bold subheadings, hanging-indent bullets, and tappable cross-guide links/buttons.
  */
 export function GuideSectionCard({
   title,
   accentColor,
   icon,
   content,
+  onPressGuide,
 }: GuideSectionCardProps) {
   const { palette } = useTheme();
   const lines = content
     .split("\n")
     .map((ln) => ln.trim())
     .filter((ln) => ln.length > 0);
+
+  const referencedGuides = useMemo(
+    () => (onPressGuide ? extractReferencedGuideNumbers(content) : []),
+    [content, onPressGuide]
+  );
 
   if (lines.length === 0) {
     return null;
@@ -82,9 +169,12 @@ export function GuideSectionCard({
                   strokeWidth={2.5}
                   style={styles.calloutIcon}
                 />
-                <Text style={[styles.calloutText, { color: palette.warningText }]}>
-                  {line}
-                </Text>
+                <LinkedGuideText
+                  text={line}
+                  style={[styles.calloutText, { color: palette.warningText }]}
+                  linkColor={palette.accent}
+                  onPressGuide={onPressGuide}
+                />
               </View>
             );
           }
@@ -94,9 +184,12 @@ export function GuideSectionCard({
             return (
               <View key={idx} style={styles.bulletRow}>
                 <Text style={[styles.bulletDot, { color: headerTint }]}>•</Text>
-                <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
-                  {textBody}
-                </Text>
+                <LinkedGuideText
+                  text={textBody}
+                  style={[styles.bulletText, { color: palette.textPrimary }]}
+                  linkColor={palette.accent}
+                  onPressGuide={onPressGuide}
+                />
               </View>
             );
           }
@@ -119,11 +212,50 @@ export function GuideSectionCard({
           }
 
           return (
-            <Text key={idx} style={[styles.paragraph, { color: palette.textPrimary }]}>
-              {line}
-            </Text>
+            <LinkedGuideText
+              key={idx}
+              text={line}
+              style={[styles.paragraph, { color: palette.textPrimary }]}
+              linkColor={palette.accent}
+              onPressGuide={onPressGuide}
+            />
           );
         })}
+
+        {/* Glove-friendly quick-open buttons for any ERG guides referenced in this section */}
+        {onPressGuide && referencedGuides.length > 0 && (
+          <View style={[styles.refButtonsWrap, { borderTopColor: palette.border }]}>
+            <Text style={[styles.refLabel, { color: palette.textMuted }]}>
+              POVEZANI ERG VODNIKI (TAPNI ZA OGLED):
+            </Text>
+            <View style={styles.refButtonRow}>
+              {referencedGuides.map((gnum) => (
+                <Pressable
+                  key={gnum}
+                  onPress={() => onPressGuide(gnum)}
+                  style={({ pressed }) => [
+                    styles.refButton,
+                    {
+                      backgroundColor: pressed
+                        ? palette.adrOrangeDark
+                        : palette.adrOrange,
+                      borderColor: palette.adrPlateBorder,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Odpri povezani ERG vodnik ${gnum}`}
+                >
+                  <BookOpen size={16} color={palette.adrPlateText} strokeWidth={2.5} />
+                  <Text
+                    style={[styles.refButtonText, { color: palette.adrPlateText }]}
+                  >
+                    VODNIK {gnum}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -180,6 +312,10 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 22,
   },
+  inlineGuideLink: {
+    fontWeight: "900",
+    textDecorationLine: "underline",
+  },
   calloutBox: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -198,5 +334,36 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "800",
     lineHeight: 20,
+  },
+  refButtonsWrap: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    marginTop: 4,
+    gap: 8,
+  },
+  refLabel: {
+    fontSize: 10,
+    fontWeight: "900",
+    letterSpacing: 0.7,
+  },
+  refButtonRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  refButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 9,
+    borderWidth: 2,
+  },
+  refButtonText: {
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.4,
   },
 });

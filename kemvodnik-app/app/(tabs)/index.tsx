@@ -11,7 +11,6 @@ import {
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   Clock,
-  Database,
   Search,
   Trash2,
   X as XIcon,
@@ -22,7 +21,6 @@ import {
   SubstanceCardItem,
   SubstanceRowCard,
 } from "../../src/components/SubstanceRowCard";
-import { DatabaseStats, getDatabaseStats } from "../../src/db/database";
 import { getKemlerCode, searchSubstances } from "../../src/db/queries";
 import {
   addRecentLookup,
@@ -36,8 +34,8 @@ const QUICK_UN_PRESETS = [
   { un: "1202", label: "1202 · Dizel/Kurilno olje" },
   { un: "1203", label: "1203 · Bencin" },
   { un: "1075", label: "1075 · UNP / Plin" },
-  { un: "1005", label: "1005 · Amoniak (TIH)" },
-  { un: "1017", label: "1017 · Klor (TIH)" },
+  { un: "1005", label: "1005 · Amoniak" },
+  { un: "1017", label: "1017 · Klor" },
   { un: "1830", label: "1830 · Žveplova kislina" },
 ];
 
@@ -56,9 +54,7 @@ export default function HomeSearchScreen() {
   // Results & recents
   const [results, setResults] = useState<SubstanceSearchResult[]>([]);
   const [recents, setRecents] = useState<RecentLookup[]>([]);
-  const [searchLatencyMs, setSearchLatencyMs] = useState<number | null>(null);
   const [isSearching, setIsSearching] = useState(false);
-  const [dbStats, setDbStats] = useState<DatabaseStats | null>(null);
 
   const searchTokenRef = useRef(0);
 
@@ -66,13 +62,6 @@ export default function HomeSearchScreen() {
     unQuery.trim().length > 0 ||
     kemlerQuery.trim().length > 0 ||
     textQuery.trim().length > 0;
-
-  // Load offline DB statistics once
-  useEffect(() => {
-    getDatabaseStats()
-      .then(setDbStats)
-      .catch(() => {});
-  }, []);
 
   // Reload recent lookups whenever the Home tab regains focus
   useFocusEffect(
@@ -107,7 +96,6 @@ export default function HomeSearchScreen() {
   useEffect(() => {
     if (!hasActiveQuery) {
       setResults([]);
-      setSearchLatencyMs(null);
       setIsSearching(false);
       return;
     }
@@ -116,7 +104,6 @@ export default function HomeSearchScreen() {
     setIsSearching(true);
 
     const timer = setTimeout(async () => {
-      const started = Date.now();
       try {
         const rows = await searchSubstances({
           unQuery,
@@ -126,7 +113,6 @@ export default function HomeSearchScreen() {
         });
         if (searchTokenRef.current === token) {
           setResults(rows);
-          setSearchLatencyMs(Date.now() - started);
         }
       } catch (err) {
         console.warn("[KemVodnik Search] Query failed:", err);
@@ -199,21 +185,6 @@ export default function HomeSearchScreen() {
 
   const renderHeader = () => (
     <View style={styles.headerContainer}>
-      {/* Offline Status Pill */}
-      <View
-        style={[
-          styles.offlineBar,
-          { backgroundColor: palette.surface, borderColor: palette.border },
-        ]}
-      >
-        <Database size={14} color={palette.tihGreenBorder} strokeWidth={2.4} />
-        <Text style={[styles.offlineText, { color: palette.textSecondary }]}>
-          {dbStats
-            ? `Baza brez povezave · ${dbStats.substancesCount} vnosov (${dbStats.uniqueUnCount} UN) · ${dbStats.guidesCount} ERG vodičev`
-            : "Baza brez povezave pripravljena"}
-        </Text>
-      </View>
-
       {/* Interactive ADR Orange Plate Input */}
       <OrangePlateInput
         kemlerValue={kemlerQuery}
@@ -313,18 +284,11 @@ export default function HomeSearchScreen() {
       {/* Results / Recents Section Header */}
       <View style={styles.sectionHeaderRow}>
         {hasActiveQuery ? (
-          <>
-            <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
-              {isSearching
-                ? "ISKANJE..."
-                : `REZULTATI (${results.length}${results.length === 50 ? "+" : ""})`}
-            </Text>
-            {searchLatencyMs !== null && !isSearching && (
-              <Text style={[styles.latencyText, { color: palette.textMuted }]}>
-                {searchLatencyMs} ms · brez povezave
-              </Text>
-            )}
-          </>
+          <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
+            {isSearching
+              ? "ISKANJE..."
+              : `REZULTATI (${results.length}${results.length === 50 ? "+" : ""})`}
+          </Text>
         ) : (
           <>
             <View style={styles.sectionTitleWithIcon}>
@@ -447,20 +411,6 @@ const styles = StyleSheet.create({
     gap: 14,
     marginBottom: 10,
   },
-  offlineBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  offlineText: {
-    fontSize: 12,
-    fontWeight: "700",
-    flex: 1,
-  },
   searchSection: {
     gap: 6,
   },
@@ -522,10 +472,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-  },
-  latencyText: {
-    fontSize: 11,
-    fontWeight: "600",
   },
   clearRecentsBtn: {
     flexDirection: "row",

@@ -96,12 +96,33 @@ export function DistanceCard({ distances }: DistanceCardProps) {
         <ShieldAlert size={22} color={palette.tihGreenText} strokeWidth={2.5} />
         <View style={styles.headerTextWrap}>
           <Text style={[styles.title, { color: palette.tihGreenText }]}>
-            ZELENA TABELA (TIH) – VARNOSTNE RAZDALJE
+            ZELENA TABELA – STRUPENO PRI VDIHAVANJU (TIH)
           </Text>
           <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
             Začetna izolacija in zaščita prebivalstva v smeri vetra (metrične enote)
           </Text>
         </View>
+      </View>
+
+      {/* Clear Slovenian explanation of the TIH abbreviation */}
+      <View
+        style={[
+          styles.tihExplainBox,
+          { backgroundColor: palette.surface, borderColor: palette.tihGreenBorder },
+        ]}
+      >
+        <Text style={[styles.tihExplainText, { color: palette.textSecondary }]}>
+          <Text style={{ fontWeight: "900", color: palette.tihGreenText }}>
+            Kaj pomeni TIH?{" "}
+          </Text>
+          Angleška kratica za{" "}
+          <Text style={{ fontWeight: "700", color: palette.textPrimary }}>
+            Toxic Inhalation Hazard
+          </Text>{" "}
+          (nevarnost zastrupitve pri vdihavanju) — snov je izjemno strupen plin/hlap
+          ali ob stiku z vodo sprošča smrtno strupene pline. Vedno upoštevajte spodnje
+          razdalje namesto splošnih razdalj iz oranžnega vodnika.
+        </Text>
       </View>
 
       {/* Scenario Toggle (Only when both Land & Water-Reactive entries exist) */}
@@ -442,6 +463,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
     lineHeight: 17,
+  },
+  tihExplainBox: {
+    borderRadius: 9,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 9,
+  },
+  tihExplainText: {
+    fontSize: 12,
+    fontWeight: "500",
+    lineHeight: 18,
   },
   toggleGroup: {
     gap: 6,

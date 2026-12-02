@@ -31,7 +31,7 @@ import { KemlerCode, hasKemlerWaterX, pickLocalized } from "../../src/types/mode
 
 type ToolsTab = "kemler" | "adr" | "contacts";
 
-const KEYPAD_KEYS = ["X", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
+const KEYPAD_KEYS = ["X", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
 
 export default function ToolsScreen() {
   const { palette } = useTheme();
@@ -256,7 +256,7 @@ export default function ToolsScreen() {
               <Pressable
                 onPress={handleBackspace}
                 style={({ pressed }) => [
-                  styles.padActionKey,
+                  styles.padKey,
                   {
                     backgroundColor: pressed
                       ? palette.surfacePressed
@@ -267,31 +267,30 @@ export default function ToolsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Izbriši zadnji znak"
               >
-                <Delete size={20} color={palette.textPrimary} strokeWidth={2.4} />
-                <Text style={[styles.padActionText, { color: palette.textPrimary }]}>
-                  Briši
-                </Text>
+                <Delete size={22} color={palette.textPrimary} strokeWidth={2.4} />
               </Pressable>
 
-              <Pressable
-                onPress={handleClearKemler}
-                style={({ pressed }) => [
-                  styles.padActionKey,
-                  {
-                    backgroundColor: pressed
-                      ? palette.surfacePressed
-                      : palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                  },
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Počisti"
-              >
-                <RotateCcw size={18} color={palette.textPrimary} strokeWidth={2.4} />
-                <Text style={[styles.padActionText, { color: palette.textPrimary }]}>
-                  Počisti
-                </Text>
-              </Pressable>
+              {kemlerInput.length > 0 && (
+                <Pressable
+                  onPress={handleClearKemler}
+                  style={({ pressed }) => [
+                    styles.padClearBtn,
+                    {
+                      backgroundColor: pressed
+                        ? palette.surfacePressed
+                        : palette.surfaceElevated,
+                      borderColor: palette.borderStrong,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Počisti"
+                >
+                  <RotateCcw size={18} color={palette.textPrimary} strokeWidth={2.4} />
+                  <Text style={[styles.padActionText, { color: palette.textPrimary }]}>
+                    Počisti vnos
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
             {/* Exact Match + Live Digit Breakdown */}
@@ -744,9 +743,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   padKey: {
-    width: "18%",
+    width: "22%",
     flexGrow: 1,
-    minWidth: 56,
+    minWidth: 64,
     minHeight: 50,
     borderRadius: 10,
     borderWidth: 2.5,
@@ -757,10 +756,9 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontWeight: "900",
   },
-  padActionKey: {
-    flex: 1,
-    minWidth: "46%",
-    minHeight: 48,
+  padClearBtn: {
+    width: "100%",
+    minHeight: 46,
     borderRadius: 10,
     borderWidth: 1.5,
     flexDirection: "row",

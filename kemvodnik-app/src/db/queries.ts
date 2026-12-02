@@ -245,6 +245,18 @@ export async function getSubstanceDetailById(id: number): Promise<SubstanceDetai
 }
 
 /**
+ * Fetch a single ERG Orange Guide by its guide number (used for cross-guide pop-up modal).
+ */
+export async function getErgGuideByNumber(guideNumber: number): Promise<ErgGuide | null> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<ErgGuide>(
+    "SELECT * FROM erg_guides WHERE guide_number = ? LIMIT 1;",
+    [guideNumber]
+  );
+  return row ?? null;
+}
+
+/**
  * Fetch all ERG Orange Guides (for browsing/reference).
  */
 export async function getAllErgGuides(): Promise<ErgGuide[]> {

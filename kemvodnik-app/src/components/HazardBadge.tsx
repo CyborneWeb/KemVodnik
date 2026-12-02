@@ -9,9 +9,13 @@ interface HazardBadgeProps {
   variant: HazardBadgeVariant;
   compact?: boolean;
   labelOverride?: string;
+  subtitleOverride?: string;
 }
 
-const DEFAULT_LABELS: Record<HazardBadgeVariant, { full: string; compact: string }> = {
+const DEFAULT_LABELS: Record<
+  HazardBadgeVariant,
+  { full: string; compact: string; subtitle?: string }
+> = {
   water: {
     full: "NEVARNA REAKCIJA Z VODO!",
     compact: "X VODA",
@@ -22,7 +26,9 @@ const DEFAULT_LABELS: Record<HazardBadgeVariant, { full: string; compact: string
   },
   tih: {
     full: "STRUPENO PRI VDIHAVANJU (TIH) – Poglej razdalje!",
-    compact: "TIH",
+    compact: "STRUP. VDIH (TIH)",
+    subtitle:
+      "TIH (angl. Toxic Inhalation Hazard) = nevarnost zastrupitve pri vdihavanju. Veljajo strožje razdalje iz Zelene tabele.",
   },
 };
 
@@ -30,6 +36,7 @@ export function HazardBadge({
   variant,
   compact = false,
   labelOverride,
+  subtitleOverride,
 }: HazardBadgeProps) {
   const { palette } = useTheme();
 
@@ -45,6 +52,7 @@ export function HazardBadge({
     variant === "water" ? Droplets : variant === "polymerization" ? Flame : Skull;
 
   const text = labelOverride ?? (compact ? DEFAULT_LABELS[variant].compact : DEFAULT_LABELS[variant].full);
+  const subtitle = subtitleOverride ?? DEFAULT_LABELS[variant].subtitle;
 
   if (compact) {
     return (
@@ -77,7 +85,14 @@ export function HazardBadge({
           <IconComponent size={20} color={colors.text} strokeWidth={2.5} />
         )}
       </View>
-      <Text style={[styles.bannerText, { color: colors.text }]}>{text}</Text>
+      <View style={styles.bannerTextWrap}>
+        <Text style={[styles.bannerText, { color: colors.text }]}>{text}</Text>
+        {subtitle && (
+          <Text style={[styles.bannerSubtitle, { color: palette.textSecondary }]}>
+            {subtitle}
+          </Text>
+        )}
+      </View>
     </View>
   );
 }
@@ -99,7 +114,7 @@ const styles = StyleSheet.create({
   },
   banner: {
     flexDirection: "row",
-    alignItems: "center",
+    alignItems: "flex-start",
     gap: 10,
     paddingHorizontal: 14,
     paddingVertical: 12,
@@ -108,12 +123,21 @@ const styles = StyleSheet.create({
   },
   bannerIcon: {
     flexShrink: 0,
+    marginTop: 1,
+  },
+  bannerTextWrap: {
+    flex: 1,
+    gap: 3,
   },
   bannerText: {
-    flex: 1,
     fontSize: 14,
     fontWeight: "800",
     letterSpacing: 0.3,
     lineHeight: 19,
+  },
+  bannerSubtitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    lineHeight: 17,
   },
 });

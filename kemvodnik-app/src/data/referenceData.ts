@@ -21,6 +21,12 @@ export const KEMLER_DIGITS: KemlerDigitInfo[] = [
     isDanger: true,
   },
   {
+    symbol: "1",
+    shortLabel: "Eksplozivnost",
+    meaningSl:
+      "Eksplozivnost snovi (razred 1). Pri prevozu eksplozivov se namesto klasične Kemlerjeve kode uporablja oznaka podrazreda in združljivostne skupine (npr. 1.5D).",
+  },
+  {
     symbol: "2",
     shortLabel: "Plin",
     meaningSl: "Sproščanje plina zaradi tlaka ali kemične reakcije.",

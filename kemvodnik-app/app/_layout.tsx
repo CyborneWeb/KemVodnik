@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { AlertTriangle, Flame, RefreshCw } from "lucide-react-native";
+import { AlertTriangle, RefreshCw } from "lucide-react-native";
 import { getDatabase } from "../src/db/database";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
+
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const APP_LOGO = require("../assets/splash-icon.png");
+
+const MIN_SPLASH_MS = 450;
 
 function RootNavigator() {
   const { palette, isDark } = useTheme();
@@ -15,8 +20,13 @@ function RootNavigator() {
   const bootDatabase = useCallback(async () => {
     setInitError(null);
     setReady(false);
+    const started = Date.now();
     try {
       await getDatabase();
+      const elapsed = Date.now() - started;
+      if (elapsed < MIN_SPLASH_MS) {
+        await new Promise((resolve) => setTimeout(resolve, MIN_SPLASH_MS - elapsed));
+      }
       setReady(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
@@ -60,27 +70,27 @@ function RootNavigator() {
 
   if (!ready) {
     return (
-      <View style={[styles.centerScreen, { backgroundColor: palette.background }]}>
-        <StatusBar style={isDark ? "light" : "dark"} />
-        <View
-          style={[
-            styles.brandBadge,
-            { backgroundColor: palette.adrOrange, borderColor: palette.adrPlateBorder },
-          ]}
-        >
-          <Flame size={34} color={palette.adrPlateText} strokeWidth={2.5} />
+      <View style={[styles.bootScreen, { backgroundColor: "#0B1017" }]}>
+        <StatusBar style="light" />
+        <View style={styles.bootCenter}>
+          <Image
+            source={APP_LOGO}
+            style={styles.bootLogo}
+            resizeMode="contain"
+          />
+          <Text style={styles.bootTitle}>KemVodnik</Text>
+          <Text style={styles.bootTagline}>
+            Terenski vodnik za nevarne snovi
+          </Text>
+          <View style={styles.bootBadge}>
+            <Text style={styles.bootBadgeText}>ADR 2025 · ERG 2024</Text>
+          </View>
         </View>
-        <Text style={[styles.bootTitle, { color: palette.textPrimary }]}>
-          KemVodnik
-        </Text>
-        <ActivityIndicator
-          size="large"
-          color={palette.accent}
-          style={styles.spinner}
-        />
-        <Text style={[styles.bootSub, { color: palette.textMuted }]}>
-          Nalaganje baze nevarnih snovi brez povezave...
-        </Text>
+
+        <View style={styles.bootFooter}>
+          <ActivityIndicator size="small" color="#FF8200" />
+          <Text style={styles.bootSub}>Pripravljam podatkovno bazo...</Text>
+        </View>
       </View>
     );
   }
@@ -101,6 +111,13 @@ function RootNavigator() {
           name="substance/[id]"
           options={{
             title: "Podrobnosti snovi",
+            headerBackTitle: "Nazaj",
+          }}
+        />
+        <Stack.Screen
+          name="about"
+          options={{
+            title: "O aplikaciji",
             headerBackTitle: "Nazaj",
           }}
         />
@@ -126,28 +143,61 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 24,
   },
-  brandBadge: {
-    width: 72,
-    height: 72,
-    borderRadius: 16,
-    borderWidth: 4,
+  bootScreen: {
+    flex: 1,
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingTop: 80,
+    paddingBottom: 48,
+  },
+  bootCenter: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    marginBottom: 16,
+    gap: 8,
+  },
+  bootLogo: {
+    width: 148,
+    height: 148,
+    marginBottom: 8,
   },
   bootTitle: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: "900",
-    letterSpacing: 0.5,
+    color: "#F8FAFC",
+    letterSpacing: 0.6,
   },
-  spinner: {
-    marginTop: 20,
-    marginBottom: 12,
+  bootTagline: {
+    fontSize: 15,
+    fontWeight: "600",
+    color: "#CBD5E1",
+    textAlign: "center",
+  },
+  bootBadge: {
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    borderColor: "#FF8200",
+    backgroundColor: "rgba(255, 130, 0, 0.12)",
+  },
+  bootBadgeText: {
+    fontSize: 12,
+    fontWeight: "900",
+    color: "#FF8200",
+    letterSpacing: 1,
+  },
+  bootFooter: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
   },
   bootSub: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
-    textAlign: "center",
+    color: "#94A3B8",
   },
   errorBox: {
     width: "100%",

@@ -22,6 +22,7 @@ import {
 } from "lucide-react-native";
 import { AdrLabelList } from "../../src/components/AdrPlacardBadge";
 import { DistanceCard } from "../../src/components/DistanceCard";
+import { ErgGuideModal } from "../../src/components/ErgGuideModal";
 import { GuideSectionCard } from "../../src/components/GuideSectionCard";
 import { HazardBadge } from "../../src/components/HazardBadge";
 import {
@@ -46,6 +47,7 @@ export default function SubstanceDetailScreen() {
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<DetailTab>("hazards");
+  const [modalGuideNumber, setModalGuideNumber] = useState<number | null>(null);
 
   useEffect(() => {
     const numericId = Number(id);
@@ -428,6 +430,7 @@ export default function SubstanceDetailScreen() {
                     guide.hazards_fire_sl,
                     guide.hazards_fire_en
                   )}
+                  onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
                   title="Nevarnost za zdravje"
@@ -443,6 +446,7 @@ export default function SubstanceDetailScreen() {
                     guide.hazards_health_sl,
                     guide.hazards_health_en
                   )}
+                  onPressGuide={setModalGuideNumber}
                 />
               </>
             )}
@@ -470,6 +474,7 @@ export default function SubstanceDetailScreen() {
                     guide.protective_clothing_sl,
                     guide.protective_clothing_en
                   )}
+                  onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
                   title="Evakuacija in izolacija"
@@ -478,6 +483,7 @@ export default function SubstanceDetailScreen() {
                     <Wind size={18} color={palette.dangerBorder} strokeWidth={2.5} />
                   }
                   content={pickLocalized(guide.evacuation_sl, guide.evacuation_en)}
+                  onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
                   title="Varnost ljudi"
@@ -487,6 +493,7 @@ export default function SubstanceDetailScreen() {
                     guide.public_safety_sl,
                     guide.public_safety_en
                   )}
+                  onPressGuide={setModalGuideNumber}
                 />
               </>
             )}
@@ -510,6 +517,7 @@ export default function SubstanceDetailScreen() {
                     guide.response_fire_sl,
                     guide.response_fire_en
                   )}
+                  onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
                   title="Razlitje ali uhajanje"
@@ -525,6 +533,7 @@ export default function SubstanceDetailScreen() {
                     guide.response_spill_sl,
                     guide.response_spill_en
                   )}
+                  onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
                   title="Prva pomoč"
@@ -537,6 +546,7 @@ export default function SubstanceDetailScreen() {
                     />
                   }
                   content={pickLocalized(guide.first_aid_sl, guide.first_aid_en)}
+                  onPressGuide={setModalGuideNumber}
                 />
               </>
             )}
@@ -563,6 +573,12 @@ export default function SubstanceDetailScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Cross-referenced ERG Guide Pop-up Modal */}
+      <ErgGuideModal
+        guideNumber={modalGuideNumber}
+        onClose={() => setModalGuideNumber(null)}
+      />
     </>
   );
 }
