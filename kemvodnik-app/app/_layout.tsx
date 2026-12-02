@@ -1,11 +1,20 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AlertTriangle, RefreshCw } from "lucide-react-native";
 import { getDatabase } from "../src/db/database";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
+
+// Keep native splash visible until our first branded React frame renders
+SplashScreen.preventAutoHideAsync().catch(() => {});
+try {
+  SplashScreen.setOptions({ duration: 250, fade: true });
+} catch {
+  // Ignore on platforms where setOptions is not supported
+}
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const APP_LOGO = require("../assets/splash-icon.png");
@@ -16,6 +25,13 @@ function RootNavigator() {
   const { palette, isDark } = useTheme();
   const [ready, setReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
+  const nativeSplashHiddenRef = useRef(false);
+
+  const hideNativeSplash = useCallback(() => {
+    if (nativeSplashHiddenRef.current) return;
+    nativeSplashHiddenRef.current = true;
+    SplashScreen.hideAsync().catch(() => {});
+  }, []);
 
   const bootDatabase = useCallback(async () => {
     setInitError(null);
@@ -38,9 +54,18 @@ function RootNavigator() {
     bootDatabase();
   }, [bootDatabase]);
 
+  useEffect(() => {
+    if (ready || initError) {
+      hideNativeSplash();
+    }
+  }, [ready, initError, hideNativeSplash]);
+
   if (initError) {
     return (
-      <View style={[styles.centerScreen, { backgroundColor: palette.background }]}>
+      <View
+        style={[styles.centerScreen, { backgroundColor: palette.background }]}
+        onLayout={hideNativeSplash}
+      >
         <StatusBar style={isDark ? "light" : "dark"} />
         <View
           style={[
@@ -70,7 +95,10 @@ function RootNavigator() {
 
   if (!ready) {
     return (
-      <View style={[styles.bootScreen, { backgroundColor: "#0B1017" }]}>
+      <View
+        style={[styles.bootScreen, { backgroundColor: "#0B1017" }]}
+        onLayout={hideNativeSplash}
+      >
         <StatusBar style="light" />
         <View style={styles.bootCenter}>
           <Image
