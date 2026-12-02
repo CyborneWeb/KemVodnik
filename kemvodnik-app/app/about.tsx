@@ -43,7 +43,7 @@ export default function AboutScreen() {
             KemVodnik
           </Text>
           <Text style={[styles.version, { color: palette.accent }]}>
-            Različica 1.0.0 · Brez povezave (Offline-First)
+            Različica 1.1.0 · Brez povezave (Offline-First)
           </Text>
           <Text style={[styles.leadText, { color: palette.textSecondary }]}>
             Terenska mobilna aplikacija za slovenske gasilce in prve posredovalce za

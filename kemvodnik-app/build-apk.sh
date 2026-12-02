@@ -27,7 +27,7 @@ cd "$APP_DIR/android"
   -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
 
 SRC_APK="$APP_DIR/android/app/build/outputs/apk/release/app-release.apk"
-OUT_APK="$APP_DIR/kemvodnik-1.0.0.apk"
+OUT_APK="$APP_DIR/kemvodnik-1.1.0.apk"
 cp "$SRC_APK" "$OUT_APK"
 
 echo ""
