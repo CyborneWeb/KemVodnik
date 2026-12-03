@@ -6,21 +6,21 @@ export const RELEASE_CONFIG = {
   repoUrl: "https://github.com/CyborneWeb/KemVodnik",
   releasesPageUrl: "https://github.com/CyborneWeb/KemVodnik/releases",
   latestReleasePageUrl: "https://github.com/CyborneWeb/KemVodnik/releases/latest",
-  fallbackVersion: "1.1.0",
-  fallbackApkFilename: "kemvodnik-1.1.0.apk",
+  fallbackVersion: "1.2.0",
+  fallbackApkFilename: "kemvodnik-1.2.0.apk",
   /**
    * Direct GitHub Releases download fallback when the Releases API cannot be reached.
    * Uses GitHub's `/releases/latest/download/<asset>` redirect when an APK is uploaded
    * under the standard build-apk.sh filename, or falls back to the releases page.
    */
   fallbackDirectApkUrl:
-    "https://github.com/CyborneWeb/KemVodnik/releases/download/1.1.0/kemvodnik-1.1.0.apk",
+    "https://github.com/CyborneWeb/KemVodnik/releases/download/1.2.0/kemvodnik-1.2.0.apk",
   /**
    * Set to `true` and place your APK inside `website/public/downloads/`
    * if you want the Download button to serve the APK directly from GitHub Pages resources.
    */
   preferLocalResource: false,
-  localApkPath: "./downloads/kemvodnik-1.1.0.apk",
+  localApkPath: "./downloads/kemvodnik-1.2.0.apk",
 } as const;
 
 export interface ReleaseDownloadInfo {

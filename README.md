@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://cyborneweb.github.io/KemVodnik/"><strong>Predstavitvena spletna stran</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/CyborneWeb/KemVodnik/releases/latest"><strong>Prenesi Android APK (v1.1.0)</strong></a>
+  <a href="https://github.com/CyborneWeb/KemVodnik/releases/latest"><strong>Prenesi Android APK (v1.2.0)</strong></a>
   &nbsp;·&nbsp;
   <a href="#posnetki-zaslona"><strong>Posnetki zaslona</strong></a>
 </p>
@@ -29,12 +29,12 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
 <table>
   <tr>
     <td align="center"><img src="website/public/screenshots/home-dark.jpg" width="200" alt="Začetni zaslon – ADR oranžna tabla" /><br /><sub><b>Začetni zaslon &amp; ADR tabla</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/zones-map-dark.jpg" width="200" alt="Satelitska skica varnostnih con" /><br /><sub><b>Satelitska skica con (GPS)</b></sub></td>
     <td align="center"><img src="website/public/screenshots/detail-hazards-dark.jpg" width="200" alt="Podrobnosti snovi – Nevarnosti" /><br /><sub><b>Nevarnosti &amp; Kemler</b></sub></td>
     <td align="center"><img src="website/public/screenshots/detail-protection-dark.jpg" width="200" alt="Zaščita (OVO) in razdalje" /><br /><sub><b>OVO &amp; Evakuacija</b></sub></td>
-    <td align="center"><img src="website/public/screenshots/detail-actions-dark.jpg" width="200" alt="Ukrepi in gašenje požara" /><br /><sub><b>Ukrepi &amp; Gašenje</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="website/public/screenshots/search-dark.jpg" width="200" alt="Iskanje UN 1203" /><br /><sub><b>Takojšnje iskanje (UN 1203)</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/detail-actions-dark.jpg" width="200" alt="Ukrepi in gašenje požara" /><br /><sub><b>Ukrepi &amp; Gašenje</b></sub></td>
     <td align="center"><img src="website/public/screenshots/tools-kemler-dark.jpg" width="200" alt="Kemler dekodirnik" /><br /><sub><b>Kemler (HIN) dekodirnik</b></sub></td>
     <td align="center"><img src="website/public/screenshots/tools-placards-dark.jpg" width="200" alt="ADR nalepke nevarnosti" /><br /><sub><b>ADR razredi 1–9</b></sub></td>
     <td align="center"><img src="website/public/screenshots/tools-emergency-dark.jpg" width="200" alt="Slovenske nujne številke" /><br /><sub><b>Nujne številke (SI)</b></sub></td>
@@ -46,9 +46,9 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
 <table>
   <tr>
     <td align="center"><img src="website/public/screenshots/home-light.jpg" width="200" alt="Začetni zaslon – Dnevni način" /><br /><sub><b>Začetni zaslon (Dan)</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/zones-map-light.jpg" width="200" alt="Satelitska skica con – Dnevni način" /><br /><sub><b>Satelitska skica con (Dan)</b></sub></td>
     <td align="center"><img src="website/public/screenshots/detail-hazards-light.jpg" width="200" alt="Nevarnosti – Dnevni način" /><br /><sub><b>Podrobnosti snovi (Dan)</b></sub></td>
     <td align="center"><img src="website/public/screenshots/tools-kemler-light.jpg" width="200" alt="Kemler dekodirnik – Dnevni način" /><br /><sub><b>Kemler dekodirnik (Dan)</b></sub></td>
-    <td align="center"><img src="website/public/screenshots/tools-emergency-light.jpg" width="200" alt="Nujne številke – Dnevni način" /><br /><sub><b>Nujne številke (Dan)</b></sub></td>
   </tr>
 </table>
 
@@ -105,6 +105,10 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
     - Preklop **Na kopnem / Razlitje v vodo** pri snovih z obema scenarijema (npr. `UN 1746`, `UN 1836`).
     - Izpis **sproščenih strupenih plinov ob stiku z vodo (Tabela 2)** (npr. `H2S (Vodikov sulfid), SO2 (Žveplov dioksid)`).
     - Posebno opozorilo za **ERG Tabelo 3** pri velikem razlitju pogostih plinov TIH (`UN 1005`, `1017`, `1040`, `1050`, `1052`, `1079`, `2186`).
+  - **Satelitska skica varnostnih con (celozaslonski prikaz)**:
+    - Samodejno skicira **rdečo** (vročo / izolacijsko), **rumeno** (toplo / dekontaminacijsko), **zeleno** (hladno / varno) cono ter **cono priporočene evakuacije** v natančnem merilu na satelitski podlagi (Esri World Imagery) z avtomatskim preklopom na offline metrično mrežo brez interneta.
+    - Podpira tekoče **premikanje karte z enim prstom**, **približevanje/oddaljevanje s ščipom (pinch-to-zoom)** ter **tap za premik centra izliva**, ročne smerne puščice (`25–250 m`) in ročni vnos koordinat (npr. iz ReCO 112).
+    - Prikazuje oddaljenost in smer vašega GPS položaja glede na center izliva, omogoča izbiro **smeri vetra (zavetrja)** in preklop **Razlitje / Požar cisterne**.
   - **Osebna varovalna oprema (OVO)** (IDA, gasilska / kemična / termozaščitna obleka), **Evakuacija in izolacija** (izključno metrične enote: `m`, `km`) ter **Varnost ljudi**.
 - **Zavihek 3 – Ukrepi**:
   - **Gašenje požara**, **Razlitje ali uhajanje**, **Prva pomoč** in hiter gumb za klic **112**.
@@ -127,6 +131,7 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
 ### 5. Terensko prilagojen dizajn
 - **Visokokontrastni nočni način** (privzeto, zmanjša bleščanje pri nočnih intervencijah) z enim klikom na **dnevni način** (`Dan / Noč`) za dobro čitljivost na močnem soncu.
 - **Rokavicam prijazni gumbi** (najmanj `48 × 48 dp`), jasna tipografija in dosledna uporaba **metričnih enot** (`m`, `km`).
+- **Vgrajeno preverjanje posodobitev** na zaslonu *O aplikaciji* (`i`): ob vzpostavljeni povezavi preveri najnovejšo izdajo na GitHub Releases ter (na Androidu) neposredno prenese in zažene namestitev posodobitvenega `.apk`.
 
 ---
 
@@ -182,7 +187,7 @@ npx expo start -c
 cd kemvodnik-app
 ./build-apk.sh
 ```
-Končna namestitvena datoteka se ustvari v `kemvodnik-app/kemvodnik-1.1.0.apk`.
+Končna namestitvena datoteka se ustvari v `kemvodnik-app/kemvodnik-1.2.0.apk`.
 
 ### 4. Predstavitvena spletna stran (`website/` — GitHub Pages)
 ```bash

@@ -139,6 +139,37 @@ export const SCREENS: ScreenItem[] = [
     },
   },
   {
+    id: "zones-map",
+    category: "detail",
+    darkImg: "./screenshots/zones-map-dark.jpg",
+    lightImg: "./screenshots/zones-map-light.jpg",
+    badge: { sl: "NOVO v1.2 · Skica con", en: "NEW v1.2 · Zone Map" },
+    title: {
+      sl: "Satelitska skica varnostnih con (GPS)",
+      en: "Satellite Safety Zone Sketch (GPS)",
+    },
+    subtitle: {
+      sl: "Rdeča, rumena, zelena cona in evakuacija v pravem merilu",
+      en: "Red, Yellow, Green & Evacuation zones drawn to exact meter scale",
+    },
+    description: {
+      sl: "V celozaslonskem satelitskem pogledu samodejno skicira varnostne in evakuacijske cone iz ERG/TIH glede na vaš GPS položaj. Omogoča premikanje in približevanje s kretnjami, prestavitev centra izliva z dotikom, puščicami ali koordinatami (ReCO 112) ter usmerjanje smeri vetra.",
+      en: "Automatically draws Red, Yellow, Green, and Evacuation radii to scale on a full-screen satellite map from your GPS location. Supports touch pan & pinch-to-zoom, tap/nudge/coordinate spill center repositioning, wind direction cone, and automatic offline grid fallback.",
+    },
+    highlights: {
+      sl: [
+        "Premik karte z enim prstom, ščip za zoom in tap za premik centra izliva",
+        "Sprotna oddaljenost vašega GPS od izliva in opozorilo, v kateri coni ste",
+        "Preklop Razlitje / Požar cisterne, smer zavetrja in delovanje tudi brez GPS/interneta",
+      ],
+      en: [
+        "1-finger pan, 2-finger pinch-to-zoom & single tap to move spill center",
+        "Live GPS distance, bearing & active zone alert for the responder",
+        "Spill vs. Tank Fire toggle, downwind plume & offline grid fallback",
+      ],
+    },
+  },
+  {
     id: "detail-actions",
     category: "detail",
     darkImg: "./screenshots/detail-actions-dark.jpg",

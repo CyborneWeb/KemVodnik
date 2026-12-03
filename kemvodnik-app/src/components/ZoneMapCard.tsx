@@ -1,10 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  GestureResponderEvent,
   Image,
   LayoutChangeEvent,
   Modal,
+  PanResponder,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -14,28 +14,22 @@ import {
   View,
 } from "react-native";
 import * as Location from "expo-location";
-import Svg, {
-  Circle,
-  Line,
-  Path,
-  Text as SvgText,
-} from "react-native-svg";
+import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import {
   ArrowDown,
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  ChevronDown,
+  ChevronUp,
   Compass,
   Crosshair,
   Flame,
   LocateFixed,
   Map as MapIcon,
-  Maximize2,
-  Minimize2,
   Minus,
   Navigation,
   Plus,
-  Radar,
   SlidersHorizontal,
   Wind,
   X,
@@ -68,15 +62,22 @@ interface ZoneMapCardProps {
 }
 
 type GpsStatus = "idle" | "locating" | "ready" | "denied" | "unavailable";
-type MapVisualMode = "map" | "sketch";
 
 interface UserGpsFix extends GeoPoint {
   accuracyM: number | null;
 }
 
 const TILE_SIZE = 256;
-const OSM_USER_AGENT = "KemVodnik/1.1.0 (https://github.com/CyborneWeb/KemVodnik)";
+const MIN_ZOOM = 10;
+const MAX_ZOOM = 18.5;
 const NUDGE_STEPS = [25, 50, 100, 250] as const;
+
+/**
+ * Esri World Imagery satellite tile URL ({z}/{y}/{x} order, no API key required).
+ */
+function buildSatelliteTileUrl(z: number, x: number, y: number): string {
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+}
 
 /**
  * Generates an SVG wedge path for a downwind evacuation plume cone (±30° around downwindDeg).
@@ -97,57 +98,240 @@ function buildWindConePath(
   return `M ${cx} ${cy} L ${x1} ${y1} A ${radiusPx} ${radiusPx} 0 0 1 ${x2} ${y2} Z`;
 }
 
-interface InteractiveZoneCanvasProps {
-  height: number;
+interface SatelliteZoneCanvasProps {
   zones: ComputedZones;
   spillCenter: GeoPoint;
   viewCenter: GeoPoint;
   userGps: UserGpsFix | null;
   zoom: number;
-  visualMode: MapVisualMode;
-  downwindDeg: number | null;
   isDark: boolean;
+  downwindDeg: number | null;
+  onChangeView: (nextViewCenter: GeoPoint, nextZoom?: number) => void;
   onTapMoveSpill: (newCenter: GeoPoint) => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
-  onToggleVisualMode: () => void;
-  onToggleFullscreen?: () => void;
-  isFullscreen?: boolean;
+  onSnapToMyGps: () => void;
+  onCenterOnSpill: () => void;
+  gpsLoading: boolean;
 }
 
-function InteractiveZoneCanvas({
-  height,
+function SatelliteZoneCanvas({
   zones,
   spillCenter,
   viewCenter,
   userGps,
   zoom,
-  visualMode,
-  downwindDeg,
   isDark,
+  downwindDeg,
+  onChangeView,
   onTapMoveSpill,
   onZoomIn,
   onZoomOut,
-  onToggleVisualMode,
-  onToggleFullscreen,
-  isFullscreen = false,
-}: InteractiveZoneCanvasProps) {
+  onSnapToMyGps,
+  onCenterOnSpill,
+  gpsLoading,
+}: SatelliteZoneCanvasProps) {
   const { palette } = useTheme();
-  const [width, setWidth] = useState(320);
+  const [size, setSize] = useState({ width: 340, height: 380 });
   const [tileErrors, setTileErrors] = useState(0);
   const [tilesLoaded, setTilesLoaded] = useState(0);
+
+  const tileZoom = Math.min(18, Math.max(10, Math.round(zoom)));
+  const scaleFactor = Math.pow(2, zoom - tileZoom);
+  const effectiveTileSize = TILE_SIZE * scaleFactor;
 
   useEffect(() => {
     setTileErrors(0);
     setTilesLoaded(0);
-  }, [zoom, visualMode]);
+  }, [tileZoom]);
 
   const handleLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
-    if (w > 0 && w !== width) {
-      setWidth(w);
+    const h = Math.round(e.nativeEvent.layout.height);
+    if (w > 0 && h > 0 && (w !== size.width || h !== size.height)) {
+      setSize({ width: w, height: h });
     }
   };
+
+  // Latest state ref for smooth zero-stale-closure PanResponder gestures
+  const gestureStateRef = useRef({
+    viewCenter,
+    zoom,
+    width: size.width,
+    height: size.height,
+    onChangeView,
+    onTapMoveSpill,
+  });
+  gestureStateRef.current = {
+    viewCenter,
+    zoom,
+    width: size.width,
+    height: size.height,
+    onChangeView,
+    onTapMoveSpill,
+  };
+
+  const interactionRef = useRef<{
+    mode: "none" | "pan" | "pinch";
+    moved: boolean;
+    startViewWorldX: number;
+    startViewWorldY: number;
+    startZoom: number;
+    startTouchX: number;
+    startTouchY: number;
+    startPinchDist: number;
+    startPinchMidX: number;
+    startPinchMidY: number;
+    tapLocationX: number;
+    tapLocationY: number;
+  }>({
+    mode: "none",
+    moved: false,
+    startViewWorldX: 0,
+    startViewWorldY: 0,
+    startZoom: zoom,
+    startTouchX: 0,
+    startTouchY: 0,
+    startPinchDist: 1,
+    startPinchMidX: 0,
+    startPinchMidY: 0,
+    tapLocationX: 0,
+    tapLocationY: 0,
+  });
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (evt) => {
+          const st = gestureStateRef.current;
+          const touches = evt.nativeEvent.touches;
+          const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
+
+          if (touches.length >= 2) {
+            const dx = touches[1].pageX - touches[0].pageX;
+            const dy = touches[1].pageY - touches[0].pageY;
+            interactionRef.current = {
+              mode: "pinch",
+              moved: true,
+              startViewWorldX: world.x,
+              startViewWorldY: world.y,
+              startZoom: st.zoom,
+              startTouchX: 0,
+              startTouchY: 0,
+              startPinchDist: Math.max(10, Math.hypot(dx, dy)),
+              startPinchMidX: (touches[0].pageX + touches[1].pageX) / 2,
+              startPinchMidY: (touches[0].pageY + touches[1].pageY) / 2,
+              tapLocationX: evt.nativeEvent.locationX,
+              tapLocationY: evt.nativeEvent.locationY,
+            };
+          } else {
+            const t = touches[0];
+            interactionRef.current = {
+              mode: "pan",
+              moved: false,
+              startViewWorldX: world.x,
+              startViewWorldY: world.y,
+              startZoom: st.zoom,
+              startTouchX: t ? t.pageX : evt.nativeEvent.pageX,
+              startTouchY: t ? t.pageY : evt.nativeEvent.pageY,
+              startPinchDist: 1,
+              startPinchMidX: 0,
+              startPinchMidY: 0,
+              tapLocationX: evt.nativeEvent.locationX,
+              tapLocationY: evt.nativeEvent.locationY,
+            };
+          }
+        },
+        onPanResponderMove: (evt) => {
+          const st = gestureStateRef.current;
+          const touches = evt.nativeEvent.touches;
+          const cur = interactionRef.current;
+
+          if (touches.length >= 2) {
+            const dx = touches[1].pageX - touches[0].pageX;
+            const dy = touches[1].pageY - touches[0].pageY;
+            const dist = Math.max(10, Math.hypot(dx, dy));
+            const midX = (touches[0].pageX + touches[1].pageX) / 2;
+            const midY = (touches[0].pageY + touches[1].pageY) / 2;
+
+            // Transition smoothly from 1-finger pan into 2-finger pinch
+            if (cur.mode !== "pinch") {
+              const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
+              cur.mode = "pinch";
+              cur.moved = true;
+              cur.startViewWorldX = world.x;
+              cur.startViewWorldY = world.y;
+              cur.startZoom = st.zoom;
+              cur.startPinchDist = dist;
+              cur.startPinchMidX = midX;
+              cur.startPinchMidY = midY;
+              return;
+            }
+
+            const ratio = dist / cur.startPinchDist;
+            const nextZoom = Math.max(
+              MIN_ZOOM,
+              Math.min(MAX_ZOOM, cur.startZoom + Math.log2(ratio))
+            );
+            const panDx = midX - cur.startPinchMidX;
+            const panDy = midY - cur.startPinchMidY;
+            const nextCenter = worldPxToLatLon(
+              cur.startViewWorldX - panDx,
+              cur.startViewWorldY - panDy,
+              cur.startZoom
+            );
+            st.onChangeView(nextCenter, nextZoom);
+          } else if (touches.length === 1) {
+            const t = touches[0];
+            // If coming down from 2-finger pinch back to 1 finger, re-anchor pan origin
+            if (cur.mode === "pinch") {
+              const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
+              cur.mode = "pan";
+              cur.moved = true;
+              cur.startViewWorldX = world.x;
+              cur.startViewWorldY = world.y;
+              cur.startZoom = st.zoom;
+              cur.startTouchX = t.pageX;
+              cur.startTouchY = t.pageY;
+              return;
+            }
+
+            const dx = t.pageX - cur.startTouchX;
+            const dy = t.pageY - cur.startTouchY;
+            if (!cur.moved && Math.hypot(dx, dy) < 8) {
+              return;
+            }
+            cur.moved = true;
+            const nextCenter = worldPxToLatLon(
+              cur.startViewWorldX - dx,
+              cur.startViewWorldY - dy,
+              cur.startZoom
+            );
+            st.onChangeView(nextCenter);
+          }
+        },
+        onPanResponderRelease: () => {
+          const st = gestureStateRef.current;
+          const cur = interactionRef.current;
+          if (cur.mode === "pan" && !cur.moved) {
+            // Crisp single tap -> place spill center at tapped location
+            const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
+            const tappedWorldX = world.x + (cur.tapLocationX - st.width / 2);
+            const tappedWorldY = world.y + (cur.tapLocationY - st.height / 2);
+            const tappedPoint = worldPxToLatLon(tappedWorldX, tappedWorldY, st.zoom);
+            st.onTapMoveSpill(tappedPoint);
+          }
+          cur.mode = "none";
+        },
+        onPanResponderTerminate: () => {
+          interactionRef.current.mode = "none";
+        },
+      }),
+    []
+  );
 
   const mpp = useMemo(
     () => metersPerPixel(viewCenter.lat, zoom),
@@ -164,83 +348,74 @@ function InteractiveZoneCanvas({
     [spillCenter.lat, spillCenter.lon, zoom]
   );
 
-  const spillX = width / 2 + (spillWorld.x - viewWorld.x);
-  const spillY = height / 2 + (spillWorld.y - viewWorld.y);
+  const spillX = size.width / 2 + (spillWorld.x - viewWorld.x);
+  const spillY = size.height / 2 + (spillWorld.y - viewWorld.y);
 
   const userScreen = useMemo(() => {
     if (!userGps) return null;
     const uWorld = latLonToWorldPx(userGps.lat, userGps.lon, zoom);
     return {
-      x: width / 2 + (uWorld.x - viewWorld.x),
-      y: height / 2 + (uWorld.y - viewWorld.y),
+      x: size.width / 2 + (uWorld.x - viewWorld.x),
+      y: size.height / 2 + (uWorld.y - viewWorld.y),
       accPx: userGps.accuracyM ? userGps.accuracyM / mpp : 0,
     };
-  }, [userGps, zoom, width, height, viewWorld.x, viewWorld.y, mpp]);
+  }, [userGps, zoom, size.width, size.height, viewWorld.x, viewWorld.y, mpp]);
 
-  // Compute visible OSM tiles around viewCenter
+  // Compute visible Esri World Imagery satellite tiles aligned to fractional zoom
   const tiles = useMemo(() => {
-    if (visualMode !== "map") return [];
-    const maxTileIdx = Math.pow(2, zoom);
-    const leftWorld = viewWorld.x - width / 2;
-    const topWorld = viewWorld.y - height / 2;
-    const startTileX = Math.floor(leftWorld / TILE_SIZE);
-    const endTileX = Math.floor((leftWorld + width) / TILE_SIZE);
-    const startTileY = Math.floor(topWorld / TILE_SIZE);
-    const endTileY = Math.floor((topWorld + height) / TILE_SIZE);
+    const maxTileIdx = Math.pow(2, tileZoom);
+    const leftWorld = viewWorld.x - size.width / 2;
+    const topWorld = viewWorld.y - size.height / 2;
+    const startTileX = Math.floor(leftWorld / effectiveTileSize);
+    const endTileX = Math.floor((leftWorld + size.width) / effectiveTileSize);
+    const startTileY = Math.floor(topWorld / effectiveTileSize);
+    const endTileY = Math.floor((topWorld + size.height) / effectiveTileSize);
 
     const list: Array<{
       key: string;
       url: string;
       left: number;
       top: number;
+      tilePx: number;
     }> = [];
 
+    const tilePx = Math.ceil(effectiveTileSize) + 1;
     for (let tx = startTileX; tx <= endTileX; tx++) {
       for (let ty = startTileY; ty <= endTileY; ty++) {
         if (ty < 0 || ty >= maxTileIdx) continue;
         const wrappedX = ((tx % maxTileIdx) + maxTileIdx) % maxTileIdx;
         list.push({
-          key: `${zoom}-${wrappedX}-${ty}`,
-          url: `https://tile.openstreetmap.org/${zoom}/${wrappedX}/${ty}.png`,
-          left: Math.round(tx * TILE_SIZE - leftWorld),
-          top: Math.round(ty * TILE_SIZE - topWorld),
+          key: `sat-${tileZoom}-${wrappedX}-${ty}`,
+          url: buildSatelliteTileUrl(tileZoom, wrappedX, ty),
+          left: Math.floor(tx * effectiveTileSize - leftWorld),
+          top: Math.floor(ty * effectiveTileSize - topWorld),
+          tilePx,
         });
       }
     }
     return list;
-  }, [visualMode, zoom, viewWorld.x, viewWorld.y, width, height]);
+  }, [tileZoom, effectiveTileSize, viewWorld.x, viewWorld.y, size.width, size.height]);
 
-  // Zone radii in pixels
   const redPx = zones.redRadiusM / mpp;
   const yellowPx = zones.yellowRadiusM / mpp;
   const greenPx = zones.greenOuterM / mpp;
   const evacPx = zones.evacuationRadiusM ? zones.evacuationRadiusM / mpp : null;
 
-  const scaleBar = useMemo(() => pickScaleBar(mpp, 88), [mpp]);
-
-  // Tactical grid spacing in pixels (for offline sketch or fallback backdrop)
-  const gridStepPx = Math.max(32, scaleBar.widthPx);
-
-  const handlePressCanvas = (e: GestureResponderEvent) => {
-    const { locationX, locationY } = e.nativeEvent;
-    const tappedWorldX = viewWorld.x + (locationX - width / 2);
-    const tappedWorldY = viewWorld.y + (locationY - height / 2);
-    const newPoint = worldPxToLatLon(tappedWorldX, tappedWorldY, zoom);
-    onTapMoveSpill(newPoint);
-  };
+  const scaleBar = useMemo(() => pickScaleBar(mpp, 92), [mpp]);
+  const gridStepPx = Math.max(36, scaleBar.widthPx);
 
   const windArrowTip = useMemo(() => {
     if (downwindDeg === null || !evacPx) return null;
     const rad = ((downwindDeg - 90) * Math.PI) / 180;
-    const len = Math.min(evacPx * 0.85, Math.min(width, height) * 0.42);
+    const len = Math.min(evacPx * 0.86, Math.min(size.width, size.height) * 0.44);
     return {
       x: spillX + len * Math.cos(rad),
       y: spillY + len * Math.sin(rad),
     };
-  }, [downwindDeg, evacPx, width, height, spillX, spillY]);
+  }, [downwindDeg, evacPx, size.width, size.height, spillX, spillY]);
 
-  const showOfflineTileNotice =
-    visualMode === "map" && tiles.length > 0 && tileErrors >= tiles.length && tilesLoaded === 0;
+  const isOfflineFallback =
+    tiles.length > 0 && tileErrors >= tiles.length && tilesLoaded === 0;
 
   return (
     <View
@@ -248,129 +423,107 @@ function InteractiveZoneCanvas({
       style={[
         styles.canvasWrap,
         {
-          height,
-          backgroundColor: isDark ? "#0B111A" : "#E8EEF5",
+          backgroundColor: isDark ? "#0B111A" : "#1E293B",
           borderColor: palette.borderStrong,
         },
       ]}
     >
-      {/* Layer 1: Online OSM Map Tiles (silently falls back to tactical grid underneath if offline) */}
-      {visualMode === "map" && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          {tiles.map((tile) => (
-            <Image
-              key={tile.key}
-              source={{
-                uri: tile.url,
-                headers: { "User-Agent": OSM_USER_AGENT },
-              }}
-              onLoad={() => setTilesLoaded((c) => c + 1)}
-              onError={() => setTileErrors((c) => c + 1)}
-              style={{
-                position: "absolute",
-                left: tile.left,
-                top: tile.top,
-                width: TILE_SIZE + 1,
-                height: TILE_SIZE + 1,
-              }}
-              fadeDuration={120}
-            />
-          ))}
-          {isDark && tilesLoaded > 0 && (
-            <View
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: "rgba(9, 13, 18, 0.34)" },
-              ]}
-            />
-          )}
-        </View>
-      )}
+      {/* Layer 1: Satellite Tiles (Esri World Imagery) */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {tiles.map((tile) => (
+          <Image
+            key={tile.key}
+            source={{ uri: tile.url }}
+            onLoad={() => setTilesLoaded((c) => c + 1)}
+            onError={() => setTileErrors((c) => c + 1)}
+            style={{
+              position: "absolute",
+              left: tile.left,
+              top: tile.top,
+              width: tile.tilePx,
+              height: tile.tilePx,
+            }}
+            fadeDuration={80}
+          />
+        ))}
+      </View>
 
-      {/* Layer 2: Tappable SVG Tactical Zones Overlay */}
-      <Pressable
-        onPress={handlePressCanvas}
-        style={StyleSheet.absoluteFill}
-        accessibilityRole="button"
-        accessibilityLabel="Tapnite na karto za premik centra izliva"
-      >
-        <Svg width={width} height={height}>
-          {/* Tactical metric grid when in Sketch mode OR when OSM tiles are offline */}
-          {(visualMode === "sketch" || tilesLoaded === 0) && (
+      {/* Layer 2: Gesture-enabled SVG Safety Zones Overlay (1-finger pan, 2-finger pinch, tap to move spill) */}
+      <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers}>
+        <Svg width={size.width} height={size.height} pointerEvents="none">
+          {/* Automatic offline metric grid if satellite tiles cannot load */}
+          {tilesLoaded === 0 && (
             <>
-              {Array.from({ length: Math.ceil(width / gridStepPx) + 2 }).map((_, i) => {
-                const offset = (spillX % gridStepPx) + (i - 1) * gridStepPx;
+              {Array.from({ length: Math.ceil(size.width / gridStepPx) + 2 }).map((_, i) => {
+                const offset = (((spillX % gridStepPx) + gridStepPx) % gridStepPx) + (i - 1) * gridStepPx;
                 return (
                   <Line
                     key={`gv-${i}`}
                     x1={offset}
                     y1={0}
                     x2={offset}
-                    y2={height}
-                    stroke={isDark ? "rgba(148,163,184,0.14)" : "rgba(51,65,85,0.13)"}
+                    y2={size.height}
+                    stroke="rgba(148,163,184,0.16)"
                     strokeWidth={1}
                   />
                 );
               })}
-              {Array.from({ length: Math.ceil(height / gridStepPx) + 2 }).map((_, i) => {
-                const offset = (spillY % gridStepPx) + (i - 1) * gridStepPx;
+              {Array.from({ length: Math.ceil(size.height / gridStepPx) + 2 }).map((_, i) => {
+                const offset = (((spillY % gridStepPx) + gridStepPx) % gridStepPx) + (i - 1) * gridStepPx;
                 return (
                   <Line
                     key={`gh-${i}`}
                     x1={0}
                     y1={offset}
-                    x2={width}
+                    x2={size.width}
                     y2={offset}
-                    stroke={isDark ? "rgba(148,163,184,0.14)" : "rgba(51,65,85,0.13)"}
+                    stroke="rgba(148,163,184,0.16)"
                     strokeWidth={1}
                   />
                 );
               })}
-              {/* Cardinal axes through spill center */}
               <Line
                 x1={spillX}
                 y1={0}
                 x2={spillX}
-                y2={height}
-                stroke={isDark ? "rgba(148,163,184,0.28)" : "rgba(51,65,85,0.22)"}
+                y2={size.height}
+                stroke="rgba(148,163,184,0.3)"
                 strokeWidth={1}
                 strokeDasharray="4,4"
               />
               <Line
                 x1={0}
                 y1={spillY}
-                x2={width}
+                x2={size.width}
                 y2={spillY}
-                stroke={isDark ? "rgba(148,163,184,0.28)" : "rgba(51,65,85,0.22)"}
+                stroke="rgba(148,163,184,0.3)"
                 strokeWidth={1}
                 strokeDasharray="4,4"
               />
             </>
           )}
 
-          {/* 4. RECOMMENDED EVACUATION ZONE (outermost dashed amber/orange + optional wind plume) */}
+          {/* 4. RECOMMENDED EVACUATION ZONE */}
           {evacPx !== null && evacPx > 2 && (
             <>
               {downwindDeg !== null ? (
                 <>
-                  {/* Subtle full-circle reference */}
                   <Circle
                     cx={spillX}
                     cy={spillY}
                     r={evacPx}
                     fill="none"
                     stroke="#FF8200"
-                    strokeOpacity={0.5}
-                    strokeWidth={1.5}
+                    strokeOpacity={0.6}
+                    strokeWidth={1.6}
                     strokeDasharray="6,6"
                   />
-                  {/* Directional downwind evacuation sector */}
                   <Path
                     d={buildWindConePath(spillX, spillY, evacPx, downwindDeg, 30)}
                     fill="#FF8200"
-                    fillOpacity={0.22}
+                    fillOpacity={0.24}
                     stroke="#FF8200"
-                    strokeWidth={2.2}
+                    strokeWidth={2.4}
                   />
                   {windArrowTip && (
                     <Line
@@ -379,7 +532,7 @@ function InteractiveZoneCanvas({
                       x2={windArrowTip.x}
                       y2={windArrowTip.y}
                       stroke="#FF8200"
-                      strokeWidth={2}
+                      strokeWidth={2.2}
                       strokeDasharray="5,4"
                     />
                   )}
@@ -390,55 +543,55 @@ function InteractiveZoneCanvas({
                   cy={spillY}
                   r={evacPx}
                   fill="#FF8200"
-                  fillOpacity={0.1}
+                  fillOpacity={0.11}
                   stroke="#FF8200"
-                  strokeWidth={2.4}
+                  strokeWidth={2.5}
                   strokeDasharray="9,5"
                 />
               )}
             </>
           )}
 
-          {/* 3. GREEN ZONE (Cold / Safe outer zone outside yellow) */}
+          {/* 3. GREEN ZONE (Cold / Safe outer zone) */}
           {greenPx > 2 && (
             <Circle
               cx={spillX}
               cy={spillY}
               r={greenPx}
               fill="#22C55E"
-              fillOpacity={0.14}
+              fillOpacity={0.15}
               stroke="#22C55E"
-              strokeWidth={2}
+              strokeWidth={2.2}
             />
           )}
 
-          {/* 2. YELLOW ZONE (Warm / Decontamination corridor) */}
+          {/* 2. YELLOW ZONE (Warm / Decontamination) */}
           {yellowPx > 2 && (
             <Circle
               cx={spillX}
               cy={spillY}
               r={yellowPx}
               fill="#F59E0B"
-              fillOpacity={0.24}
+              fillOpacity={0.25}
               stroke="#F59E0B"
-              strokeWidth={2.2}
+              strokeWidth={2.4}
             />
           )}
 
-          {/* 1. RED ZONE (Hot / Danger / Initial Isolation) */}
+          {/* 1. RED ZONE (Hot / Initial Isolation) */}
           {redPx > 2 && (
             <Circle
               cx={spillX}
               cy={spillY}
               r={redPx}
               fill="#EF4444"
-              fillOpacity={0.34}
+              fillOpacity={0.35}
               stroke="#EF4444"
-              strokeWidth={2.6}
+              strokeWidth={2.8}
             />
           )}
 
-          {/* Zone radius inline labels (when rings are wide enough to read cleanly) */}
+          {/* Zone Radius Labels */}
           {redPx >= 26 && (
             <>
               <SvgText
@@ -446,7 +599,7 @@ function InteractiveZoneCanvas({
                 y={spillY - redPx + 14}
                 fill="none"
                 stroke="#7F1D1D"
-                strokeWidth={3}
+                strokeWidth={3.2}
                 fontSize={10}
                 fontWeight="900"
                 textAnchor="middle"
@@ -472,7 +625,7 @@ function InteractiveZoneCanvas({
                 y={spillY - yellowPx + 13}
                 fill="none"
                 stroke="#78350F"
-                strokeWidth={3}
+                strokeWidth={3.2}
                 fontSize={10}
                 fontWeight="900"
                 textAnchor="middle"
@@ -491,34 +644,36 @@ function InteractiveZoneCanvas({
               </SvgText>
             </>
           )}
-          {evacPx !== null && evacPx > greenPx + 16 && evacPx < Math.min(width, height) * 0.48 && (
-            <>
-              <SvgText
-                x={spillX}
-                y={spillY - evacPx + 13}
-                fill="none"
-                stroke="#7C2D12"
-                strokeWidth={3}
-                fontSize={10}
-                fontWeight="900"
-                textAnchor="middle"
-              >
-                {`EVAK ${formatDistanceMetric(zones.evacuationRadiusM)}`}
-              </SvgText>
-              <SvgText
-                x={spillX}
-                y={spillY - evacPx + 13}
-                fill="#FFFFFF"
-                fontSize={10}
-                fontWeight="900"
-                textAnchor="middle"
-              >
-                {`EVAK ${formatDistanceMetric(zones.evacuationRadiusM)}`}
-              </SvgText>
-            </>
-          )}
+          {evacPx !== null &&
+            evacPx > greenPx + 16 &&
+            evacPx < Math.min(size.width, size.height) * 0.48 && (
+              <>
+                <SvgText
+                  x={spillX}
+                  y={spillY - evacPx + 13}
+                  fill="none"
+                  stroke="#7C2D12"
+                  strokeWidth={3.2}
+                  fontSize={10}
+                  fontWeight="900"
+                  textAnchor="middle"
+                >
+                  {`EVAK ${formatDistanceMetric(zones.evacuationRadiusM)}`}
+                </SvgText>
+                <SvgText
+                  x={spillX}
+                  y={spillY - evacPx + 13}
+                  fill="#FFFFFF"
+                  fontSize={10}
+                  fontWeight="900"
+                  textAnchor="middle"
+                >
+                  {`EVAK ${formatDistanceMetric(zones.evacuationRadiusM)}`}
+                </SvgText>
+              </>
+            )}
 
-          {/* Firefighter GPS Dot + connector line to spill center */}
+          {/* Firefighter GPS Dot + dashed connector to spill center */}
           {userScreen && (
             <>
               {Math.hypot(userScreen.x - spillX, userScreen.y - spillY) > 10 && (
@@ -528,7 +683,7 @@ function InteractiveZoneCanvas({
                   x2={spillX}
                   y2={spillY}
                   stroke="#38BDF8"
-                  strokeWidth={1.8}
+                  strokeWidth={2}
                   strokeDasharray="4,4"
                 />
               )}
@@ -538,16 +693,16 @@ function InteractiveZoneCanvas({
                   cy={userScreen.y}
                   r={userScreen.accPx}
                   fill="#38BDF8"
-                  fillOpacity={0.14}
+                  fillOpacity={0.16}
                   stroke="#38BDF8"
-                  strokeOpacity={0.45}
-                  strokeWidth={1}
+                  strokeOpacity={0.55}
+                  strokeWidth={1.2}
                 />
               )}
               <Circle
                 cx={userScreen.x}
                 cy={userScreen.y}
-                r={7}
+                r={7.5}
                 fill="#0284C7"
                 stroke="#FFFFFF"
                 strokeWidth={2.5}
@@ -560,7 +715,7 @@ function InteractiveZoneCanvas({
             cx={spillX}
             cy={spillY}
             r={11}
-            fill="rgba(220, 38, 38, 0.25)"
+            fill="rgba(220, 38, 38, 0.28)"
             stroke="#FFFFFF"
             strokeWidth={2}
           />
@@ -589,41 +744,24 @@ function InteractiveZoneCanvas({
             strokeWidth={1.5}
           />
         </Svg>
-      </Pressable>
-
-      {/* Top-Left: Map / Offline Sketch Mode Toggle */}
-      <View style={styles.overlayTopLeft}>
-        <Pressable
-          onPress={onToggleVisualMode}
-          style={[
-            styles.overlayPill,
-            {
-              backgroundColor: "rgba(9, 13, 18, 0.84)",
-              borderColor: palette.borderStrong,
-            },
-          ]}
-        >
-          {visualMode === "map" ? (
-            <>
-              <Radar size={14} color="#FF8200" strokeWidth={2.4} />
-              <Text style={styles.overlayPillText}>Skica</Text>
-            </>
-          ) : (
-            <>
-              <MapIcon size={14} color="#38BDF8" strokeWidth={2.4} />
-              <Text style={styles.overlayPillText}>Zemljevid</Text>
-            </>
-          )}
-        </Pressable>
       </View>
 
-      {/* Top-Right: Compass N badge + Fullscreen toggle */}
-      <View style={styles.overlayTopRight}>
+      {/* Top-Left: Gesture usage hint pill */}
+      <View style={styles.overlayTopLeft} pointerEvents="none">
+        <View style={styles.hintPill}>
+          <Text style={styles.hintPillText}>
+            Povleci: premik · Ščip: zoom · Tap: center izliva
+          </Text>
+        </View>
+      </View>
+
+      {/* Top-Right: North Compass Badge */}
+      <View style={styles.overlayTopRight} pointerEvents="none">
         <View
           style={[
             styles.compassBadge,
             {
-              backgroundColor: "rgba(9, 13, 18, 0.84)",
+              backgroundColor: "rgba(9, 13, 18, 0.82)",
               borderColor: palette.borderStrong,
             },
           ]}
@@ -631,47 +769,57 @@ function InteractiveZoneCanvas({
           <Compass size={13} color="#FF8200" strokeWidth={2.4} />
           <Text style={styles.compassText}>S</Text>
         </View>
-        {onToggleFullscreen && (
-          <Pressable
-            onPress={onToggleFullscreen}
-            style={[
-              styles.overlayIconBtn,
-              {
-                backgroundColor: "rgba(9, 13, 18, 0.84)",
-                borderColor: palette.borderStrong,
-              },
-            ]}
-            accessibilityLabel={isFullscreen ? "Zapri celozaslonski prikaz" : "Celozaslonski prikaz"}
-          >
-            {isFullscreen ? (
-              <Minimize2 size={16} color="#F8FAFC" strokeWidth={2.4} />
-            ) : (
-              <Maximize2 size={16} color="#F8FAFC" strokeWidth={2.4} />
-            )}
-          </Pressable>
-        )}
       </View>
 
-      {/* Bottom-Left: Metric Scale Bar + Tap hint */}
+      {/* Bottom-Left: Metric Scale Bar + Attribution / Offline Notice */}
       <View style={styles.overlayBottomLeft} pointerEvents="none">
         <View style={styles.scaleBox}>
-          <View
-            style={[
-              styles.scaleBarLine,
-              { width: scaleBar.widthPx },
-            ]}
-          />
+          <View style={[styles.scaleBarLine, { width: scaleBar.widthPx }]} />
           <Text style={styles.scaleLabel}>{scaleBar.label}</Text>
         </View>
-        {showOfflineTileNotice && (
+        {isOfflineFallback ? (
           <View style={styles.offlineBadge}>
-            <Text style={styles.offlineBadgeText}>Offline skica (brez karte)</Text>
+            <Text style={styles.offlineBadgeText}>Brez interneta (offline mreža)</Text>
           </View>
-        )}
+        ) : tilesLoaded > 0 ? (
+          <View style={styles.attributionBadge}>
+            <Text style={styles.attributionText}>© Esri, Maxar</Text>
+          </View>
+        ) : null}
       </View>
 
-      {/* Bottom-Right: Glove-Friendly Zoom Controls */}
+      {/* Bottom-Right: Glove-Friendly Quick Map Controls (Center on Spill, GPS, +, -) */}
       <View style={styles.overlayBottomRight}>
+        <Pressable
+          onPress={onCenterOnSpill}
+          style={[
+            styles.zoomBtn,
+            {
+              backgroundColor: "rgba(9, 13, 18, 0.86)",
+              borderColor: palette.borderStrong,
+            },
+          ]}
+          accessibilityLabel="Centriraj na izliv"
+        >
+          <Crosshair size={18} color="#EF4444" strokeWidth={2.5} />
+        </Pressable>
+        <Pressable
+          onPress={onSnapToMyGps}
+          style={[
+            styles.zoomBtn,
+            {
+              backgroundColor: "rgba(9, 13, 18, 0.86)",
+              borderColor: palette.infoBorder,
+            },
+          ]}
+          accessibilityLabel="Center na moj GPS"
+        >
+          {gpsLoading ? (
+            <ActivityIndicator size="small" color="#38BDF8" />
+          ) : (
+            <LocateFixed size={18} color="#38BDF8" strokeWidth={2.5} />
+          )}
+        </Pressable>
         <Pressable
           onPress={onZoomIn}
           style={[
@@ -683,7 +831,7 @@ function InteractiveZoneCanvas({
           ]}
           accessibilityLabel="Približaj"
         >
-          <Plus size={18} color="#F8FAFC" strokeWidth={2.6} />
+          <Plus size={19} color="#F8FAFC" strokeWidth={2.6} />
         </Pressable>
         <Pressable
           onPress={onZoomOut}
@@ -696,7 +844,7 @@ function InteractiveZoneCanvas({
           ]}
           accessibilityLabel="Oddalji"
         >
-          <Minus size={18} color="#F8FAFC" strokeWidth={2.6} />
+          <Minus size={19} color="#F8FAFC" strokeWidth={2.6} />
         </Pressable>
       </View>
     </View>
@@ -704,8 +852,8 @@ function InteractiveZoneCanvas({
 }
 
 /**
- * Interactive Tactical Safety & Evacuation Zone Sketch Card
- * Placed inside Tab 2 ("Zaščita & Razdalje") of SubstanceDetailScreen.
+ * Compact Safety Zone Launcher Card inside Tab 2 ("Zaščita & Razdalje")
+ * that opens the Full-Screen Satellite Zone Map Modal on tap.
  */
 export function ZoneMapCard({
   substanceLabel,
@@ -716,19 +864,19 @@ export function ZoneMapCard({
   const { palette, mode } = useTheme();
   const isDark = mode === "dark";
 
+  const [modalOpen, setModalOpen] = useState(false);
   const [scenario, setScenario] = useState<IncidentScenario>("spill");
-  const [visualMode, setVisualMode] = useState<MapVisualMode>("map");
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>("idle");
   const [userGps, setUserGps] = useState<UserGpsFix | null>(null);
   const [spillCenter, setSpillCenter] = useState<GeoPoint>(DEFAULT_SLOVENIA_CENTER);
+  const [viewCenter, setViewCenter] = useState<GeoPoint>(DEFAULT_SLOVENIA_CENTER);
   const [isManualCenter, setIsManualCenter] = useState(false);
   const [windId, setWindId] = useState<string>("none");
   const [nudgeStepM, setNudgeStepM] = useState<number>(50);
-  const [showCoordEditor, setShowCoordEditor] = useState(false);
+  const [toolsExpanded, setToolsExpanded] = useState(false);
   const [latInput, setLatInput] = useState(DEFAULT_SLOVENIA_CENTER.lat.toFixed(5));
   const [lonInput, setLonInput] = useState(DEFAULT_SLOVENIA_CENTER.lon.toFixed(5));
   const [coordError, setCoordError] = useState<string | null>(null);
-  const [fullscreenOpen, setFullscreenOpen] = useState(false);
 
   const zones = useMemo(
     () => computeSafetyZones(guide, greenDistances, scenario, tihSelection),
@@ -747,12 +895,11 @@ export function ZoneMapCard({
   );
 
   const [zoom, setZoom] = useState<number>(() =>
-    pickInitialZoom(maxZoneM, DEFAULT_SLOVENIA_CENTER.lat, 300)
+    pickInitialZoom(maxZoneM, DEFAULT_SLOVENIA_CENTER.lat, 360)
   );
 
-  // Re-fit zoom cleanly whenever scenario or TIH distances change dramatically
   useEffect(() => {
-    setZoom(pickInitialZoom(maxZoneM, spillCenter.lat, fullscreenOpen ? 440 : 300));
+    setZoom(pickInitialZoom(maxZoneM, spillCenter.lat, 360));
   }, [maxZoneM]);
 
   const selectedWind = useMemo(
@@ -773,13 +920,9 @@ export function ZoneMapCard({
         const perm = await Location.requestForegroundPermissionsAsync();
         if (perm.status !== "granted") {
           setGpsStatus("denied");
-          if (!isManualCenter) {
-            setVisualMode("sketch");
-          }
           return;
         }
 
-        // Fast initial fix from last known position
         const lastKnown = await Location.getLastKnownPositionAsync({
           maxAge: 180_000,
         }).catch(() => null);
@@ -793,13 +936,13 @@ export function ZoneMapCard({
           setUserGps(quickFix);
           if (forceSnapSpillCenter || !isManualCenter) {
             setSpillCenter({ lat: quickFix.lat, lon: quickFix.lon });
+            setViewCenter({ lat: quickFix.lat, lon: quickFix.lon });
             setIsManualCenter(false);
             syncCoordInputs(quickFix);
           }
           setGpsStatus("ready");
         }
 
-        // Fresh GPS fix with 8s safety timeout so poor indoor GPS doesn't spin forever
         const freshFix = await Promise.race([
           Location.getCurrentPositionAsync({
             accuracy: Location.Accuracy.Balanced,
@@ -816,26 +959,38 @@ export function ZoneMapCard({
           setUserGps(fix);
           if (forceSnapSpillCenter || !isManualCenter) {
             setSpillCenter({ lat: fix.lat, lon: fix.lon });
+            setViewCenter({ lat: fix.lat, lon: fix.lon });
             setIsManualCenter(false);
             syncCoordInputs(fix);
           }
           setGpsStatus("ready");
         } else if (!lastKnown) {
           setGpsStatus("unavailable");
-          setVisualMode("sketch");
         }
       } catch {
         setGpsStatus("unavailable");
-        setVisualMode("sketch");
       }
     },
     [isManualCenter]
   );
 
-  // Automatically attempt GPS fix when opening the Protection & Distances tab
-  useEffect(() => {
-    requestGpsFix(false);
-  }, []);
+  // Acquire GPS only when user opens the full-screen zone sketch
+  const handleOpenModal = () => {
+    setModalOpen(true);
+    if (gpsStatus === "idle") {
+      requestGpsFix(false);
+    }
+  };
+
+  const handleChangeView = useCallback(
+    (nextViewCenter: GeoPoint, nextZoom?: number) => {
+      setViewCenter(nextViewCenter);
+      if (nextZoom !== undefined) {
+        setZoom(nextZoom);
+      }
+    },
+    []
+  );
 
   const handleTapMoveSpill = useCallback((newPoint: GeoPoint) => {
     setSpillCenter(newPoint);
@@ -846,6 +1001,7 @@ export function ZoneMapCard({
   const handleNudge = (eastM: number, northM: number) => {
     setSpillCenter((prev) => {
       const next = offsetGeoPoint(prev, eastM, northM);
+      setViewCenter(next);
       syncCoordInputs(next);
       return next;
     });
@@ -855,6 +1011,7 @@ export function ZoneMapCard({
   const handleSnapToMyGps = () => {
     if (userGps) {
       setSpillCenter({ lat: userGps.lat, lon: userGps.lon });
+      setViewCenter({ lat: userGps.lat, lon: userGps.lon });
       setIsManualCenter(false);
       syncCoordInputs(userGps);
       requestGpsFix(true);
@@ -864,7 +1021,6 @@ export function ZoneMapCard({
   };
 
   const handleApplyManualCoords = () => {
-    // Allow pasting "46.0569, 14.5058" into latInput for speed
     const combined = latInput.trim();
     let parsedLat: number;
     let parsedLon: number;
@@ -892,12 +1048,12 @@ export function ZoneMapCard({
 
     const pt: GeoPoint = { lat: parsedLat, lon: parsedLon };
     setSpillCenter(pt);
+    setViewCenter(pt);
     setIsManualCenter(true);
     syncCoordInputs(pt);
-    setShowCoordEditor(false);
+    setToolsExpanded(false);
   };
 
-  // Firefighter distance & active safety zone relative to spill center
   const responderStatus = useMemo(() => {
     if (!userGps) return null;
     const { distanceM, cardinalSl } = distanceAndBearing(spillCenter, userGps);
@@ -920,7 +1076,7 @@ export function ZoneMapCard({
       zones.evacuationRadiusM &&
       distanceM <= zones.evacuationRadiusM
     ) {
-      zoneName = "OBMOČJE PRIPOROČENE EVAKUACIJE";
+      zoneName = "OBMOČJE EVAKUACIJE";
       zoneColor = palette.warningText;
       zoneBg = palette.warningBg;
       zoneBorder = palette.accent;
@@ -943,557 +1099,109 @@ export function ZoneMapCard({
         ? "Ročni center"
         : gpsStatus === "ready" && userGps
           ? `GPS${userGps.accuracyM ? ` ±${Math.round(userGps.accuracyM)} m` : ""}`
-          : "Brez GPS (Skica)";
-
-  const renderControlsAndLegend = (compact: boolean) => (
-    <View style={styles.controlsWrap}>
-      {/* Firefighter live position vs spill center banner */}
-      {responderStatus && (
-        <View
-          style={[
-            styles.statusBanner,
-            {
-              backgroundColor: responderStatus.zoneBg,
-              borderColor: responderStatus.zoneBorder,
-            },
-          ]}
-        >
-          <Navigation
-            size={15}
-            color={responderStatus.zoneColor}
-            strokeWidth={2.5}
-          />
-          <Text style={[styles.statusBannerText, { color: responderStatus.zoneColor }]}>
-            Vaš GPS: {formatDistanceMetric(responderStatus.distanceM)} (
-            {responderStatus.cardinalSl}) od centra · {responderStatus.zoneName}
-          </Text>
-        </View>
-      )}
-
-      {/* GPS unavailable notice (still 100% usable!) */}
-      {(gpsStatus === "denied" || gpsStatus === "unavailable") && (
-        <View
-          style={[
-            styles.infoHintBox,
-            {
-              backgroundColor: palette.surfaceElevated,
-              borderColor: palette.border,
-            },
-          ]}
-        >
-          <Text style={[styles.infoHintText, { color: palette.textSecondary }]}>
-            {gpsStatus === "denied"
-              ? "Dostop do GPS ni dovoljen — skica deluje ročno. Tapnite na skico ali uporabite puščice za premik centra izliva."
-              : "GPS signal trenutno ni na voljo — skica deluje brez GPS in brez interneta. Center izliva lahko prosto premikate."}
-          </Text>
-        </View>
-      )}
-
-      {/* Center Adjustment Row */}
-      <View style={styles.centerToolsSection}>
-        <View style={styles.sectionSubHeader}>
-          <Crosshair size={14} color={palette.accent} strokeWidth={2.4} />
-          <Text style={[styles.subLabel, { color: palette.textSecondary }]}>
-            POPRAVEK CENTRA IZLIVA (TAP NA KARTO ALI PUŠČICE)
-          </Text>
-        </View>
-
-        <View style={styles.centerActionRow}>
-          <Pressable
-            onPress={handleSnapToMyGps}
-            style={({ pressed }) => [
-              styles.toolBtn,
-              {
-                backgroundColor: palette.surfaceElevated,
-                borderColor: palette.infoBorder,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            {gpsStatus === "locating" ? (
-              <ActivityIndicator size="small" color={palette.infoBorder} />
-            ) : (
-              <LocateFixed size={15} color={palette.infoBorder} strokeWidth={2.4} />
-            )}
-            <Text style={[styles.toolBtnText, { color: palette.textPrimary }]}>
-              Center na moj GPS
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => setShowCoordEditor((v) => !v)}
-            style={({ pressed }) => [
-              styles.toolBtn,
-              {
-                backgroundColor: showCoordEditor
-                  ? palette.accent
-                  : palette.surfaceElevated,
-                borderColor: showCoordEditor ? palette.accent : palette.borderStrong,
-                opacity: pressed ? 0.8 : 1,
-              },
-            ]}
-          >
-            <SlidersHorizontal
-              size={15}
-              color={showCoordEditor ? palette.accentText : palette.textPrimary}
-              strokeWidth={2.4}
-            />
-            <Text
-              style={[
-                styles.toolBtnText,
-                {
-                  color: showCoordEditor
-                    ? palette.accentText
-                    : palette.textPrimary,
-                },
-              ]}
-            >
-              Koordinate
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* Directional Nudge Pad (Glove-friendly) */}
-        <View style={styles.nudgeRow}>
-          <View style={styles.nudgeButtons}>
-            <Pressable
-              onPress={() => handleNudge(0, nudgeStepM)}
-              style={({ pressed }) => [
-                styles.nudgeBtn,
-                {
-                  backgroundColor: pressed
-                    ? palette.surfacePressed
-                    : palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                },
-              ]}
-              accessibilityLabel="Premakni center severno"
-            >
-              <ArrowUp size={16} color={palette.textPrimary} strokeWidth={2.5} />
-              <Text style={[styles.nudgeBtnText, { color: palette.textPrimary }]}>S</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => handleNudge(0, -nudgeStepM)}
-              style={({ pressed }) => [
-                styles.nudgeBtn,
-                {
-                  backgroundColor: pressed
-                    ? palette.surfacePressed
-                    : palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                },
-              ]}
-              accessibilityLabel="Premakni center južno"
-            >
-              <ArrowDown size={16} color={palette.textPrimary} strokeWidth={2.5} />
-              <Text style={[styles.nudgeBtnText, { color: palette.textPrimary }]}>J</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => handleNudge(-nudgeStepM, 0)}
-              style={({ pressed }) => [
-                styles.nudgeBtn,
-                {
-                  backgroundColor: pressed
-                    ? palette.surfacePressed
-                    : palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                },
-              ]}
-              accessibilityLabel="Premakni center zahodno"
-            >
-              <ArrowLeft size={16} color={palette.textPrimary} strokeWidth={2.5} />
-              <Text style={[styles.nudgeBtnText, { color: palette.textPrimary }]}>Z</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => handleNudge(nudgeStepM, 0)}
-              style={({ pressed }) => [
-                styles.nudgeBtn,
-                {
-                  backgroundColor: pressed
-                    ? palette.surfacePressed
-                    : palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                },
-              ]}
-              accessibilityLabel="Premakni center vzhodno"
-            >
-              <ArrowRight size={16} color={palette.textPrimary} strokeWidth={2.5} />
-              <Text style={[styles.nudgeBtnText, { color: palette.textPrimary }]}>V</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.stepRow}>
-            {NUDGE_STEPS.map((step) => {
-              const active = nudgeStepM === step;
-              return (
-                <Pressable
-                  key={step}
-                  onPress={() => setNudgeStepM(step)}
-                  style={[
-                    styles.stepChip,
-                    {
-                      backgroundColor: active
-                        ? palette.accent
-                        : palette.surfaceElevated,
-                      borderColor: active ? palette.accent : palette.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.stepChipText,
-                      { color: active ? palette.accentText : palette.textSecondary },
-                    ]}
-                  >
-                    {step}m
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        {/* Optional Manual Coordinate Entry (e.g. from ReCO 112) */}
-        {showCoordEditor && (
-          <View
-            style={[
-              styles.coordBox,
-              {
-                backgroundColor: palette.surfaceElevated,
-                borderColor: palette.borderStrong,
-              },
-            ]}
-          >
-            <Text style={[styles.coordHelp, { color: palette.textMuted }]}>
-              Vnesite koordinate izliva (npr. iz ReCO 112) ali prilepite »lat, lon«:
-            </Text>
-            <View style={styles.coordInputsRow}>
-              <TextInput
-                value={latInput}
-                onChangeText={setLatInput}
-                placeholder="Širina (46.0569)"
-                placeholderTextColor={palette.textMuted}
-                keyboardType="numbers-and-punctuation"
-                style={[
-                  styles.coordInput,
-                  {
-                    backgroundColor: palette.surface,
-                    borderColor: palette.borderStrong,
-                    color: palette.textPrimary,
-                  },
-                ]}
-              />
-              <TextInput
-                value={lonInput}
-                onChangeText={setLonInput}
-                placeholder="Dolžina (14.5058)"
-                placeholderTextColor={palette.textMuted}
-                keyboardType="numbers-and-punctuation"
-                style={[
-                  styles.coordInput,
-                  {
-                    backgroundColor: palette.surface,
-                    borderColor: palette.borderStrong,
-                    color: palette.textPrimary,
-                  },
-                ]}
-              />
-            </View>
-            {coordError && (
-              <Text style={[styles.coordErrText, { color: palette.dangerText }]}>
-                {coordError}
-              </Text>
-            )}
-            <Pressable
-              onPress={handleApplyManualCoords}
-              style={[
-                styles.applyCoordBtn,
-                { backgroundColor: palette.accent },
-              ]}
-            >
-              <Text style={[styles.applyCoordText, { color: palette.accentText }]}>
-                Nastavi center izliva
-              </Text>
-            </Pressable>
-          </View>
-        )}
-      </View>
-
-      {/* Wind Direction Selector (Downwind Evacuation Cone) */}
-      {zones.evacuationRadiusM !== null && (
-        <View style={styles.windSection}>
-          <View style={styles.sectionSubHeader}>
-            <Wind size={14} color={palette.accent} strokeWidth={2.4} />
-            <Text style={[styles.subLabel, { color: palette.textSecondary }]}>
-              SMER ZAVETRJA (KAM PIHA VETER)
-            </Text>
-          </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.windChipsRow}
-          >
-            {WIND_OPTIONS.map((opt) => {
-              const active = opt.id === windId;
-              return (
-                <Pressable
-                  key={opt.id}
-                  onPress={() => setWindId(opt.id)}
-                  style={[
-                    styles.windChip,
-                    {
-                      backgroundColor: active
-                        ? palette.accent
-                        : palette.surfaceElevated,
-                      borderColor: active ? palette.accent : palette.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.windChipText,
-                      { color: active ? palette.accentText : palette.textPrimary },
-                    ]}
-                  >
-                    {opt.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        </View>
-      )}
-
-      {/* Color-Coded Zone Legend with Exact Distances */}
-      <View
-        style={[
-          styles.legendBox,
-          {
-            backgroundColor: palette.surfaceElevated,
-            borderColor: palette.border,
-          },
-        ]}
-      >
-        <View style={styles.legendRow}>
-          <View style={[styles.legendDot, { backgroundColor: "#EF4444" }]} />
-          <Text style={[styles.legendName, { color: palette.textPrimary }]}>
-            Rdeča cona (vroča / izolacija)
-          </Text>
-          <Text style={[styles.legendVal, { color: palette.dangerText }]}>
-            0 – {formatDistanceMetric(zones.redRadiusM)}
-          </Text>
-        </View>
-
-        <View style={styles.legendRow}>
-          <View style={[styles.legendDot, { backgroundColor: "#F59E0B" }]} />
-          <Text style={[styles.legendName, { color: palette.textPrimary }]}>
-            Rumena cona (topla / dekontamin.)
-          </Text>
-          <Text style={[styles.legendVal, { color: palette.warningText }]}>
-            {formatDistanceMetric(zones.redRadiusM)} –{" "}
-            {formatDistanceMetric(zones.yellowRadiusM)}
-          </Text>
-        </View>
-
-        <View style={styles.legendRow}>
-          <View style={[styles.legendDot, { backgroundColor: "#22C55E" }]} />
-          <Text style={[styles.legendName, { color: palette.textPrimary }]}>
-            Zelena cona (hladna / varna)
-          </Text>
-          <Text style={[styles.legendVal, { color: palette.tihGreenText }]}>
-            &gt; {formatDistanceMetric(zones.yellowRadiusM)}
-          </Text>
-        </View>
-
-        {zones.evacuationRadiusM !== null && (
-          <View
-            style={[
-              styles.legendRow,
-              styles.legendRowEvac,
-              { borderTopColor: palette.border },
-            ]}
-          >
-            <View
-              style={[
-                styles.legendDot,
-                {
-                  backgroundColor: "transparent",
-                  borderWidth: 2,
-                  borderColor: "#FF8200",
-                },
-              ]}
-            />
-            <Text style={[styles.legendName, { color: palette.textPrimary }]}>
-              Priporočena evakuacija
-              {selectedWind.downwindDeg !== null
-                ? ` (v smer ${selectedWind.label})`
-                : zones.evacuationDownwind
-                  ? " (v smeri vetra)"
-                  : " (360°)"}
-            </Text>
-            <Text style={[styles.legendVal, { color: palette.accent }]}>
-              {formatDistanceMetric(zones.evacuationRadiusM)}
-            </Text>
-          </View>
-        )}
-
-        {!compact && (
-          <Text style={[styles.legendFootnote, { color: palette.textMuted }]}>
-            Vir: {zones.sourceLabel} · Center: {spillCenter.lat.toFixed(5)},{" "}
-            {spillCenter.lon.toFixed(5)}. Rumena/zelena cona sta informativni taktični
-            okvir; na terenu upoštevajte veter, konfiguracijo terena in meritve.
-          </Text>
-        )}
-      </View>
-    </View>
-  );
+          : "Brez GPS";
 
   return (
     <>
+      {/* Compact Launcher Card inside Tab 2 ("Zaščita & Razdalje") */}
       <View
         style={[
-          styles.card,
+          styles.launcherCard,
           { backgroundColor: palette.surface, borderColor: palette.borderStrong },
         ]}
       >
-        {/* Header */}
-        <View style={styles.headerRow}>
+        <View style={styles.launcherHeader}>
           <View style={styles.headerTitleWrap}>
             <MapIcon size={18} color={palette.accent} strokeWidth={2.5} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: palette.accent }]}>
-                SKICA VARNOSTNIH CON
+                SATELITSKA SKICA VARNOSTNIH CON
               </Text>
               <Text style={[styles.subtitle, { color: palette.textMuted }]}>
                 {zones.sourceLabel}
               </Text>
             </View>
           </View>
-
-          <View
-            style={[
-              styles.gpsChip,
-              {
-                backgroundColor:
-                  gpsStatus === "ready" && !isManualCenter
-                    ? palette.tihGreenBg
-                    : palette.surfaceElevated,
-                borderColor:
-                  gpsStatus === "ready" && !isManualCenter
-                    ? palette.tihGreenBorder
-                    : palette.borderStrong,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                styles.gpsChipText,
-                {
-                  color:
-                    gpsStatus === "ready" && !isManualCenter
-                      ? palette.tihGreenText
-                      : palette.textSecondary,
-                },
-              ]}
-            >
-              {gpsChipLabel}
-            </Text>
-          </View>
         </View>
 
-        {/* Spill vs Tank Fire Toggle (when ERG specifies tank fire radius) */}
-        {zones.hasFireScenario && (
-          <View style={styles.scenarioRow}>
-            <Pressable
-              onPress={() => setScenario("spill")}
-              style={[
-                styles.scenarioBtn,
-                {
-                  backgroundColor:
-                    scenario === "spill" ? palette.accent : palette.surfaceElevated,
-                  borderColor:
-                    scenario === "spill" ? palette.accent : palette.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.scenarioText,
-                  {
-                    color:
-                      scenario === "spill"
-                        ? palette.accentText
-                        : palette.textPrimary,
-                  },
-                ]}
-              >
-                {greenDistances.length > 0 ? "Razlitje (TIH)" : "Razlitje / Uhajanje"}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={() => setScenario("fire")}
-              style={[
-                styles.scenarioBtn,
-                {
-                  backgroundColor:
-                    scenario === "fire" ? palette.dangerSolid : palette.surfaceElevated,
-                  borderColor:
-                    scenario === "fire" ? palette.dangerBorder : palette.border,
-                },
-              ]}
-            >
-              <Flame
-                size={15}
-                color={scenario === "fire" ? "#FFFFFF" : palette.dangerText}
-                strokeWidth={2.5}
-              />
-              <Text
-                style={[
-                  styles.scenarioText,
-                  {
-                    color:
-                      scenario === "fire" ? "#FFFFFF" : palette.textPrimary,
-                  },
-                ]}
-              >
-                Požar cisterne
-              </Text>
-            </Pressable>
+        {/* Compact 4-Zone Metric Preview Chips */}
+        <View style={styles.previewChipsRow}>
+          <View
+            style={[
+              styles.previewChip,
+              { backgroundColor: palette.dangerBg, borderColor: palette.dangerBorder },
+            ]}
+          >
+            <View style={[styles.dotSm, { backgroundColor: "#EF4444" }]} />
+            <Text style={[styles.previewChipText, { color: palette.dangerText }]}>
+              {formatDistanceMetric(zones.redRadiusM)}
+            </Text>
           </View>
-        )}
+          <View
+            style={[
+              styles.previewChip,
+              { backgroundColor: palette.warningBg, borderColor: palette.warningBorder },
+            ]}
+          >
+            <View style={[styles.dotSm, { backgroundColor: "#F59E0B" }]} />
+            <Text style={[styles.previewChipText, { color: palette.warningText }]}>
+              {formatDistanceMetric(zones.yellowRadiusM)}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.previewChip,
+              { backgroundColor: palette.tihGreenBg, borderColor: palette.tihGreenBorder },
+            ]}
+          >
+            <View style={[styles.dotSm, { backgroundColor: "#22C55E" }]} />
+            <Text style={[styles.previewChipText, { color: palette.tihGreenText }]}>
+              &gt;{formatDistanceMetric(zones.yellowRadiusM)}
+            </Text>
+          </View>
+          {zones.evacuationRadiusM !== null && (
+            <View
+              style={[
+                styles.previewChip,
+                { backgroundColor: palette.surfaceElevated, borderColor: palette.accent },
+              ]}
+            >
+              <Text style={[styles.previewChipText, { color: palette.accent }]}>
+                Evak {formatDistanceMetric(zones.evacuationRadiusM)}
+              </Text>
+            </View>
+          )}
+        </View>
 
-        {/* Inline Interactive Map / Offline Sketch */}
-        <InteractiveZoneCanvas
-          height={290}
-          zones={zones}
-          spillCenter={spillCenter}
-          viewCenter={spillCenter}
-          userGps={userGps}
-          zoom={zoom}
-          visualMode={visualMode}
-          downwindDeg={selectedWind.downwindDeg}
-          isDark={isDark}
-          onTapMoveSpill={handleTapMoveSpill}
-          onZoomIn={() => setZoom((z) => Math.min(18, z + 1))}
-          onZoomOut={() => setZoom((z) => Math.max(10, z - 1))}
-          onToggleVisualMode={() =>
-            setVisualMode((m) => (m === "map" ? "sketch" : "map"))
-          }
-          onToggleFullscreen={() => setFullscreenOpen(true)}
-        />
-
-        {renderControlsAndLegend(false)}
+        <Pressable
+          onPress={handleOpenModal}
+          style={({ pressed }) => [
+            styles.openMapBtn,
+            {
+              backgroundColor: palette.accent,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Odpri satelitsko skico varnostnih con"
+        >
+          <MapIcon size={18} color={palette.accentText} strokeWidth={2.5} />
+          <Text style={[styles.openMapBtnText, { color: palette.accentText }]}>
+            Odpri satelitsko skico con
+          </Text>
+        </Pressable>
       </View>
 
-      {/* Full-Screen Tactical Map Modal */}
+      {/* Full-Screen Interactive Satellite Zone Map Modal */}
       <Modal
-        visible={fullscreenOpen}
+        visible={modalOpen}
         animationType="slide"
-        onRequestClose={() => setFullscreenOpen(false)}
+        onRequestClose={() => setModalOpen(false)}
       >
         <SafeAreaView
           style={[styles.modalRoot, { backgroundColor: palette.background }]}
         >
+          {/* Top Modal Header */}
           <View
             style={[
               styles.modalHeader,
@@ -1508,7 +1216,7 @@ export function ZoneMapCard({
                 style={[styles.modalTitle, { color: palette.textPrimary }]}
                 numberOfLines={1}
               >
-                Skica con · {substanceLabel}
+                {substanceLabel}
               </Text>
               <Text
                 style={[styles.modalSubtitle, { color: palette.accent }]}
@@ -1518,7 +1226,7 @@ export function ZoneMapCard({
               </Text>
             </View>
             <Pressable
-              onPress={() => setFullscreenOpen(false)}
+              onPress={() => setModalOpen(false)}
               style={[
                 styles.modalCloseBtn,
                 {
@@ -1526,34 +1234,505 @@ export function ZoneMapCard({
                   borderColor: palette.borderStrong,
                 },
               ]}
-              accessibilityLabel="Zapri"
+              accessibilityLabel="Zapri skico con"
             >
               <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
             </Pressable>
           </View>
 
-          <ScrollView contentContainerStyle={styles.modalContent}>
-            <InteractiveZoneCanvas
-              height={430}
+          {/* Main Full-Height Interactive Satellite Canvas (Gesture-first, zero ScrollView conflict!) */}
+          <View style={styles.mapFlexContainer}>
+            <SatelliteZoneCanvas
               zones={zones}
               spillCenter={spillCenter}
-              viewCenter={spillCenter}
+              viewCenter={viewCenter}
               userGps={userGps}
               zoom={zoom}
-              visualMode={visualMode}
-              downwindDeg={selectedWind.downwindDeg}
               isDark={isDark}
+              downwindDeg={selectedWind.downwindDeg}
+              onChangeView={handleChangeView}
               onTapMoveSpill={handleTapMoveSpill}
-              onZoomIn={() => setZoom((z) => Math.min(18, z + 1))}
-              onZoomOut={() => setZoom((z) => Math.max(10, z - 1))}
-              onToggleVisualMode={() =>
-                setVisualMode((m) => (m === "map" ? "sketch" : "map"))
-              }
-              onToggleFullscreen={() => setFullscreenOpen(false)}
-              isFullscreen
+              onZoomIn={() => setZoom((z) => Math.min(MAX_ZOOM, Math.round(z) + 1))}
+              onZoomOut={() => setZoom((z) => Math.max(MIN_ZOOM, Math.round(z) - 1))}
+              onSnapToMyGps={handleSnapToMyGps}
+              onCenterOnSpill={() => setViewCenter(spillCenter)}
+              gpsLoading={gpsStatus === "locating"}
             />
-            {renderControlsAndLegend(false)}
-          </ScrollView>
+          </View>
+
+          {/* Compact Bottom Tactical Panel */}
+          <View
+            style={[
+              styles.bottomPanel,
+              {
+                backgroundColor: palette.surface,
+                borderTopColor: palette.borderStrong,
+              },
+            ]}
+          >
+            <ScrollView
+              style={styles.bottomPanelScroll}
+              contentContainerStyle={styles.bottomPanelContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              {/* Firefighter Live GPS Status vs Spill Center */}
+              {responderStatus ? (
+                <View
+                  style={[
+                    styles.statusBanner,
+                    {
+                      backgroundColor: responderStatus.zoneBg,
+                      borderColor: responderStatus.zoneBorder,
+                    },
+                  ]}
+                >
+                  <Navigation
+                    size={15}
+                    color={responderStatus.zoneColor}
+                    strokeWidth={2.5}
+                  />
+                  <Text
+                    style={[
+                      styles.statusBannerText,
+                      { color: responderStatus.zoneColor },
+                    ]}
+                  >
+                    Vaš GPS: {formatDistanceMetric(responderStatus.distanceM)} (
+                    {responderStatus.cardinalSl}) · {responderStatus.zoneName}
+                  </Text>
+                </View>
+              ) : gpsStatus === "denied" || gpsStatus === "unavailable" ? (
+                <View
+                  style={[
+                    styles.infoHintBox,
+                    {
+                      backgroundColor: palette.surfaceElevated,
+                      borderColor: palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[styles.infoHintText, { color: palette.textSecondary }]}
+                  >
+                    GPS ni na voljo — povlecite karto in tapnite za postavitev centra
+                    izliva ali vnesite koordinate spodaj.
+                  </Text>
+                </View>
+              ) : null}
+
+              {/* Compact 4-Zone Legend */}
+              <View style={styles.compactLegendGrid}>
+                <View style={styles.compactLegendItem}>
+                  <View style={[styles.dotSm, { backgroundColor: "#EF4444" }]} />
+                  <Text
+                    style={[styles.compactLegendLabel, { color: palette.textMuted }]}
+                  >
+                    Rdeča:
+                  </Text>
+                  <Text
+                    style={[styles.compactLegendVal, { color: palette.dangerText }]}
+                  >
+                    {formatDistanceMetric(zones.redRadiusM)}
+                  </Text>
+                </View>
+                <View style={styles.compactLegendItem}>
+                  <View style={[styles.dotSm, { backgroundColor: "#F59E0B" }]} />
+                  <Text
+                    style={[styles.compactLegendLabel, { color: palette.textMuted }]}
+                  >
+                    Rumena:
+                  </Text>
+                  <Text
+                    style={[styles.compactLegendVal, { color: palette.warningText }]}
+                  >
+                    {formatDistanceMetric(zones.yellowRadiusM)}
+                  </Text>
+                </View>
+                <View style={styles.compactLegendItem}>
+                  <View style={[styles.dotSm, { backgroundColor: "#22C55E" }]} />
+                  <Text
+                    style={[styles.compactLegendLabel, { color: palette.textMuted }]}
+                  >
+                    Zelena:
+                  </Text>
+                  <Text
+                    style={[styles.compactLegendVal, { color: palette.tihGreenText }]}
+                  >
+                    &gt;{formatDistanceMetric(zones.yellowRadiusM)}
+                  </Text>
+                </View>
+                {zones.evacuationRadiusM !== null && (
+                  <View style={styles.compactLegendItem}>
+                    <View
+                      style={[
+                        styles.dotSm,
+                        {
+                          backgroundColor: "transparent",
+                          borderWidth: 2,
+                          borderColor: "#FF8200",
+                        },
+                      ]}
+                    />
+                    <Text
+                      style={[styles.compactLegendLabel, { color: palette.textMuted }]}
+                    >
+                      Evak:
+                    </Text>
+                    <Text
+                      style={[styles.compactLegendVal, { color: palette.accent }]}
+                    >
+                      {formatDistanceMetric(zones.evacuationRadiusM)}
+                    </Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Spill vs Tank Fire Toggle */}
+              {zones.hasFireScenario && (
+                <View style={styles.scenarioRow}>
+                  <Pressable
+                    onPress={() => setScenario("spill")}
+                    style={[
+                      styles.scenarioBtn,
+                      {
+                        backgroundColor:
+                          scenario === "spill"
+                            ? palette.accent
+                            : palette.surfaceElevated,
+                        borderColor:
+                          scenario === "spill" ? palette.accent : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.scenarioText,
+                        {
+                          color:
+                            scenario === "spill"
+                              ? palette.accentText
+                              : palette.textPrimary,
+                        },
+                      ]}
+                    >
+                      {greenDistances.length > 0
+                        ? "Razlitje (TIH)"
+                        : "Razlitje / Uhajanje"}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setScenario("fire")}
+                    style={[
+                      styles.scenarioBtn,
+                      {
+                        backgroundColor:
+                          scenario === "fire"
+                            ? palette.dangerSolid
+                            : palette.surfaceElevated,
+                        borderColor:
+                          scenario === "fire"
+                            ? palette.dangerBorder
+                            : palette.border,
+                      },
+                    ]}
+                  >
+                    <Flame
+                      size={14}
+                      color={scenario === "fire" ? "#FFFFFF" : palette.dangerText}
+                      strokeWidth={2.5}
+                    />
+                    <Text
+                      style={[
+                        styles.scenarioText,
+                        {
+                          color:
+                            scenario === "fire" ? "#FFFFFF" : palette.textPrimary,
+                        },
+                      ]}
+                    >
+                      Požar cisterne
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+
+              {/* Wind Direction Bar */}
+              {zones.evacuationRadiusM !== null && (
+                <View style={styles.windRow}>
+                  <Wind size={14} color={palette.accent} strokeWidth={2.4} />
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={styles.windChipsRow}
+                  >
+                    {WIND_OPTIONS.map((opt) => {
+                      const active = opt.id === windId;
+                      return (
+                        <Pressable
+                          key={opt.id}
+                          onPress={() => setWindId(opt.id)}
+                          style={[
+                            styles.windChip,
+                            {
+                              backgroundColor: active
+                                ? palette.accent
+                                : palette.surfaceElevated,
+                              borderColor: active ? palette.accent : palette.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.windChipText,
+                              {
+                                color: active
+                                  ? palette.accentText
+                                  : palette.textPrimary,
+                              },
+                            ]}
+                          >
+                            {opt.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </ScrollView>
+                </View>
+              )}
+
+              {/* Collapsible Precision Center Controls (Directional Nudges + Manual Lat/Lon) */}
+              <Pressable
+                onPress={() => setToolsExpanded((v) => !v)}
+                style={[
+                  styles.toolsToggleBtn,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <View style={styles.toolsToggleLeft}>
+                  <SlidersHorizontal
+                    size={14}
+                    color={palette.accent}
+                    strokeWidth={2.4}
+                  />
+                  <Text
+                    style={[
+                      styles.toolsToggleText,
+                      { color: palette.textPrimary },
+                    ]}
+                  >
+                    Natančen premik centra / Koordinate
+                  </Text>
+                </View>
+                {toolsExpanded ? (
+                  <ChevronDown size={16} color={palette.textSecondary} />
+                ) : (
+                  <ChevronUp size={16} color={palette.textSecondary} />
+                )}
+              </Pressable>
+
+              {toolsExpanded && (
+                <View style={styles.expandedToolsWrap}>
+                  {/* Directional Nudge Pad */}
+                  <View style={styles.nudgeRow}>
+                    <View style={styles.nudgeButtons}>
+                      <Pressable
+                        onPress={() => handleNudge(0, nudgeStepM)}
+                        style={[
+                          styles.nudgeBtn,
+                          {
+                            backgroundColor: palette.surfaceElevated,
+                            borderColor: palette.borderStrong,
+                          },
+                        ]}
+                      >
+                        <ArrowUp
+                          size={15}
+                          color={palette.textPrimary}
+                          strokeWidth={2.5}
+                        />
+                        <Text
+                          style={[
+                            styles.nudgeBtnText,
+                            { color: palette.textPrimary },
+                          ]}
+                        >
+                          S
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => handleNudge(0, -nudgeStepM)}
+                        style={[
+                          styles.nudgeBtn,
+                          {
+                            backgroundColor: palette.surfaceElevated,
+                            borderColor: palette.borderStrong,
+                          },
+                        ]}
+                      >
+                        <ArrowDown
+                          size={15}
+                          color={palette.textPrimary}
+                          strokeWidth={2.5}
+                        />
+                        <Text
+                          style={[
+                            styles.nudgeBtnText,
+                            { color: palette.textPrimary },
+                          ]}
+                        >
+                          J
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => handleNudge(-nudgeStepM, 0)}
+                        style={[
+                          styles.nudgeBtn,
+                          {
+                            backgroundColor: palette.surfaceElevated,
+                            borderColor: palette.borderStrong,
+                          },
+                        ]}
+                      >
+                        <ArrowLeft
+                          size={15}
+                          color={palette.textPrimary}
+                          strokeWidth={2.5}
+                        />
+                        <Text
+                          style={[
+                            styles.nudgeBtnText,
+                            { color: palette.textPrimary },
+                          ]}
+                        >
+                          Z
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => handleNudge(nudgeStepM, 0)}
+                        style={[
+                          styles.nudgeBtn,
+                          {
+                            backgroundColor: palette.surfaceElevated,
+                            borderColor: palette.borderStrong,
+                          },
+                        ]}
+                      >
+                        <ArrowRight
+                          size={15}
+                          color={palette.textPrimary}
+                          strokeWidth={2.5}
+                        />
+                        <Text
+                          style={[
+                            styles.nudgeBtnText,
+                            { color: palette.textPrimary },
+                          ]}
+                        >
+                          V
+                        </Text>
+                      </Pressable>
+                    </View>
+
+                    <View style={styles.stepRow}>
+                      {NUDGE_STEPS.map((step) => {
+                        const active = nudgeStepM === step;
+                        return (
+                          <Pressable
+                            key={step}
+                            onPress={() => setNudgeStepM(step)}
+                            style={[
+                              styles.stepChip,
+                              {
+                                backgroundColor: active
+                                  ? palette.accent
+                                  : palette.surfaceElevated,
+                                borderColor: active
+                                  ? palette.accent
+                                  : palette.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.stepChipText,
+                                {
+                                  color: active
+                                    ? palette.accentText
+                                    : palette.textSecondary,
+                                },
+                              ]}
+                            >
+                              {step}m
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+
+                  {/* Manual Coordinate Inputs (e.g. from ReCO 112) */}
+                  <View style={styles.coordInputsRow}>
+                    <TextInput
+                      value={latInput}
+                      onChangeText={setLatInput}
+                      placeholder="Širina (46.0569)"
+                      placeholderTextColor={palette.textMuted}
+                      keyboardType="numbers-and-punctuation"
+                      style={[
+                        styles.coordInput,
+                        {
+                          backgroundColor: palette.background,
+                          borderColor: palette.borderStrong,
+                          color: palette.textPrimary,
+                        },
+                      ]}
+                    />
+                    <TextInput
+                      value={lonInput}
+                      onChangeText={setLonInput}
+                      placeholder="Dolžina (14.5058)"
+                      placeholderTextColor={palette.textMuted}
+                      keyboardType="numbers-and-punctuation"
+                      style={[
+                        styles.coordInput,
+                        {
+                          backgroundColor: palette.background,
+                          borderColor: palette.borderStrong,
+                          color: palette.textPrimary,
+                        },
+                      ]}
+                    />
+                  </View>
+                  {coordError && (
+                    <Text
+                      style={[styles.coordErrText, { color: palette.dangerText }]}
+                    >
+                      {coordError}
+                    </Text>
+                  )}
+                  <Pressable
+                    onPress={handleApplyManualCoords}
+                    style={[
+                      styles.applyCoordBtn,
+                      { backgroundColor: palette.accent },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.applyCoordText,
+                        { color: palette.accentText },
+                      ]}
+                    >
+                      Nastavi center na koordinate
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+            </ScrollView>
+          </View>
         </SafeAreaView>
       </Modal>
     </>
@@ -1561,17 +1740,16 @@ export function ZoneMapCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
+  launcherCard: {
     borderRadius: 14,
     borderWidth: 1.5,
-    padding: 14,
-    gap: 11,
+    padding: 13,
+    gap: 10,
   },
-  headerRow: {
+  launcherHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
   },
   headerTitleWrap: {
     flexDirection: "row",
@@ -1580,7 +1758,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: "900",
     letterSpacing: 0.7,
   },
@@ -1588,80 +1766,103 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "700",
   },
-  gpsChip: {
+  previewChipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  previewChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
   },
-  gpsChipText: {
-    fontSize: 11,
-    fontWeight: "800",
+  previewChipText: {
+    fontSize: 12,
+    fontWeight: "900",
   },
-  scenarioRow: {
-    flexDirection: "row",
-    gap: 8,
+  dotSm: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
   },
-  scenarioBtn: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1.5,
+  openMapBtn: {
+    minHeight: 48,
+    borderRadius: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 10,
+    gap: 8,
+    paddingHorizontal: 14,
   },
-  scenarioText: {
-    fontSize: 13,
+  openMapBtnText: {
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.2,
+  },
+  modalRoot: {
+    flex: 1,
+  },
+  modalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderBottomWidth: 1.5,
+    gap: 10,
+  },
+  modalTitle: {
+    fontSize: 15,
+    fontWeight: "900",
+  },
+  modalSubtitle: {
+    fontSize: 11,
     fontWeight: "800",
   },
-  canvasWrap: {
-    width: "100%",
-    borderRadius: 12,
+  modalCloseBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
     borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  mapFlexContainer: {
+    flex: 1,
+    minHeight: 280,
+  },
+  canvasWrap: {
+    flex: 1,
+    width: "100%",
     overflow: "hidden",
     position: "relative",
   },
   overlayTopLeft: {
     position: "absolute",
-    top: 8,
-    left: 8,
+    top: 10,
+    left: 10,
+    right: 60,
+  },
+  hintPill: {
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(9, 13, 18, 0.78)",
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+  },
+  hintPillText: {
+    color: "#F8FAFC",
+    fontSize: 11,
+    fontWeight: "700",
   },
   overlayTopRight: {
     position: "absolute",
-    top: 8,
-    right: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  overlayBottomLeft: {
-    position: "absolute",
-    bottom: 8,
-    left: 8,
-    gap: 4,
-  },
-  overlayBottomRight: {
-    position: "absolute",
-    bottom: 8,
-    right: 8,
-    gap: 6,
-  },
-  overlayPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 9,
-    borderWidth: 1,
-  },
-  overlayPillText: {
-    color: "#F8FAFC",
-    fontSize: 12,
-    fontWeight: "800",
+    top: 10,
+    right: 10,
   },
   compassBadge: {
     flexDirection: "row",
@@ -1677,19 +1878,23 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "900",
   },
-  overlayIconBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
+  overlayBottomLeft: {
+    position: "absolute",
+    bottom: 10,
+    left: 10,
+    gap: 4,
+  },
+  overlayBottomRight: {
+    position: "absolute",
+    bottom: 10,
+    right: 10,
+    gap: 7,
   },
   zoomBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    borderWidth: 1,
+    width: 44,
+    height: 44,
+    borderRadius: 11,
+    borderWidth: 1.2,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1722,66 +1927,133 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: "800",
   },
-  controlsWrap: {
-    gap: 10,
+  attributionBadge: {
+    backgroundColor: "rgba(9, 13, 18, 0.72)",
+    borderRadius: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  attributionText: {
+    color: "#CBD5E1",
+    fontSize: 9,
+    fontWeight: "700",
+  },
+  bottomPanel: {
+    borderTopWidth: 1.5,
+    maxHeight: "42%",
+  },
+  bottomPanelScroll: {
+    width: "100%",
+  },
+  bottomPanelContent: {
+    padding: 12,
+    gap: 9,
   },
   statusBanner: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    borderRadius: 10,
+    gap: 7,
+    borderRadius: 9,
     borderWidth: 1.5,
     paddingHorizontal: 10,
-    paddingVertical: 9,
+    paddingVertical: 7,
   },
   statusBannerText: {
     flex: 1,
     fontSize: 12,
     fontWeight: "800",
-    lineHeight: 17,
   },
   infoHintBox: {
     borderRadius: 9,
     borderWidth: 1,
     paddingHorizontal: 10,
-    paddingVertical: 8,
+    paddingVertical: 7,
   },
   infoHintText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: "600",
-    lineHeight: 17,
+    lineHeight: 16,
   },
-  centerToolsSection: {
-    gap: 8,
+  compactLegendGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 10,
+    rowGap: 6,
   },
-  sectionSubHeader: {
+  compactLegendItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 4,
   },
-  subLabel: {
-    fontSize: 10,
+  compactLegendLabel: {
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  compactLegendVal: {
+    fontSize: 12,
     fontWeight: "900",
-    letterSpacing: 0.7,
   },
-  centerActionRow: {
+  scenarioRow: {
     flexDirection: "row",
     gap: 8,
   },
-  toolBtn: {
+  scenarioBtn: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 10,
+    minHeight: 40,
+    borderRadius: 9,
     borderWidth: 1.5,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    paddingHorizontal: 10,
+    gap: 5,
+    paddingHorizontal: 8,
   },
-  toolBtnText: {
+  scenarioText: {
     fontSize: 12,
     fontWeight: "800",
+  },
+  windRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  windChipsRow: {
+    gap: 6,
+  },
+  windChip: {
+    minWidth: 38,
+    minHeight: 34,
+    borderRadius: 8,
+    borderWidth: 1.2,
+    paddingHorizontal: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  windChipText: {
+    fontSize: 11,
+    fontWeight: "900",
+  },
+  toolsToggleBtn: {
+    minHeight: 40,
+    borderRadius: 9,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  toolsToggleLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  toolsToggleText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  expandedToolsWrap: {
+    gap: 8,
+    paddingTop: 2,
   },
   nudgeRow: {
     flexDirection: "row",
@@ -1795,15 +2067,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   nudgeBtn: {
-    minWidth: 46,
-    minHeight: 44,
-    borderRadius: 10,
-    borderWidth: 1.5,
+    minWidth: 44,
+    minHeight: 40,
+    borderRadius: 9,
+    borderWidth: 1.2,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
-    paddingHorizontal: 8,
+    paddingHorizontal: 7,
   },
   nudgeBtnText: {
     fontSize: 12,
@@ -1811,13 +2083,13 @@ const styles = StyleSheet.create({
   },
   stepRow: {
     flexDirection: "row",
-    gap: 5,
+    gap: 4,
   },
   stepChip: {
-    minHeight: 36,
-    borderRadius: 8,
+    minHeight: 34,
+    borderRadius: 7,
     borderWidth: 1,
-    paddingHorizontal: 9,
+    paddingHorizontal: 8,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1825,25 +2097,15 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "800",
   },
-  coordBox: {
-    borderRadius: 10,
-    borderWidth: 1.5,
-    padding: 10,
-    gap: 8,
-  },
-  coordHelp: {
-    fontSize: 11,
-    fontWeight: "600",
-  },
   coordInputsRow: {
     flexDirection: "row",
     gap: 8,
   },
   coordInput: {
     flex: 1,
-    minHeight: 44,
+    minHeight: 42,
     borderRadius: 8,
-    borderWidth: 1.5,
+    borderWidth: 1.2,
     paddingHorizontal: 10,
     fontSize: 13,
     fontWeight: "700",
@@ -1853,7 +2115,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   applyCoordBtn: {
-    minHeight: 44,
+    minHeight: 42,
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
@@ -1861,94 +2123,5 @@ const styles = StyleSheet.create({
   applyCoordText: {
     fontSize: 13,
     fontWeight: "900",
-  },
-  windSection: {
-    gap: 6,
-  },
-  windChipsRow: {
-    gap: 6,
-    paddingVertical: 2,
-  },
-  windChip: {
-    minWidth: 42,
-    minHeight: 38,
-    borderRadius: 8,
-    borderWidth: 1.5,
-    paddingHorizontal: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  windChipText: {
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  legendBox: {
-    borderRadius: 10,
-    borderWidth: 1,
-    padding: 10,
-    gap: 7,
-  },
-  legendRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  legendRowEvac: {
-    borderTopWidth: 1,
-    paddingTop: 7,
-    marginTop: 2,
-  },
-  legendDot: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-  },
-  legendName: {
-    flex: 1,
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  legendVal: {
-    fontSize: 12,
-    fontWeight: "900",
-  },
-  legendFootnote: {
-    fontSize: 11,
-    fontWeight: "500",
-    lineHeight: 16,
-    marginTop: 4,
-  },
-  modalRoot: {
-    flex: 1,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderBottomWidth: 1.5,
-    gap: 10,
-  },
-  modalTitle: {
-    fontSize: 16,
-    fontWeight: "900",
-  },
-  modalSubtitle: {
-    fontSize: 12,
-    fontWeight: "800",
-  },
-  modalCloseBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 10,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalContent: {
-    padding: 14,
-    gap: 12,
-    paddingBottom: 32,
   },
 });

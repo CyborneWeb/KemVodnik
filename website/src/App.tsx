@@ -13,6 +13,7 @@ import {
   Hand,
   Info,
   Layers,
+  Map as MapIcon,
   Moon,
   PhoneCall,
   Search,
@@ -123,6 +124,18 @@ export default function App() {
           : "537 metric entries across all 272 Toxic Inhalation Hazard materials with Small/Large spill, Day/Night, and Land/Water toggles plus evolved toxic gases.",
     },
     {
+      icon: MapIcon,
+      color: "text-[#EF4444]",
+      title:
+        lang === "sl"
+          ? "Satelitska skica varnostnih con (GPS)"
+          : "Satellite Safety Zone Sketch (GPS)",
+      desc:
+        lang === "sl"
+          ? "Samodejni izris rdeče, rumene, zelene in evakuacijske cone na satelitski karti s kretnjami premika/zooma, premikom centra izliva, smerjo vetra in offline mrežo."
+          : "Automatically draws Red, Yellow, Green, and Evacuation zones to scale on satellite imagery with pan/pinch gestures, movable spill center, wind cone, and offline grid fallback.",
+    },
+    {
       icon: Shield,
       color: "text-[#38BDF8]",
       title:
@@ -139,16 +152,16 @@ export default function App() {
       color: "text-[#F59E0B]",
       title:
         lang === "sl"
-          ? "Rokavicam in terenu prilagojen vmesnik"
-          : "Glove-Friendly Field Ergonomics",
+          ? "Rokavicam prijazno & sprotne posodobitve"
+          : "Glove-Friendly UX & In-App Updates",
       desc:
         lang === "sl"
-          ? "Velike tipke (≥ 48 dp), privzet visokokontrastni nočni način za manj bleščanja in takojšen preklop v dnevni način za berljivost na močnem soncu."
-          : "Oversized touch targets (≥ 48 dp), OLED-friendly high-contrast night mode by default, and one-tap daylight mode for direct sunlight legibility.",
+          ? "Velike tipke (≥ 48 dp), visokokontrastni nočni in dnevni način ter vgrajen gumb v O aplikaciji za preverjanje in namestitev nove različice APK iz GitHub Releases."
+          : "Oversized touch targets (≥ 48 dp), high-contrast Night/Day themes, plus a built-in update checker in About to download and install new APKs directly from GitHub Releases.",
     },
     {
       icon: PhoneCall,
-      color: "text-[#EF4444]",
+      color: "text-[#22C55E]",
       title:
         lang === "sl"
           ? "Terenska orodja in slovenske nujne št."
@@ -177,7 +190,7 @@ export default function App() {
           : "Allow installation from this source",
       desc:
         lang === "sl"
-          ? "Odprite preneseno datoteko kemvodnik-1.1.0.apk. Če vas Android vpraša, v nastavitvah brskalnika dovolite namestitev iz tega vira."
+          ? `Odprite preneseno datoteko ${release.assetName}. Če vas Android vpraša, v nastavitvah brskalnika dovolite namestitev iz tega vira.`
           : "Open the downloaded APK file. If prompted by Android, toggle “Allow from this source” for your browser or file manager.",
     },
     {
@@ -465,15 +478,15 @@ export default function App() {
               <div className="pointer-events-none absolute top-1/2 left-1/2 -z-0 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FF8200]/16 blur-3xl" />
 
               <div className="relative z-10 flex w-full items-center justify-center py-2">
-                {/* Left angled companion phone (Detail UN 1202) */}
+                {/* Left angled companion phone (Satellite Safety Zones) */}
                 <div className="hidden -mr-12 -rotate-5 translate-y-5 opacity-85 transition duration-500 hover:z-30 hover:rotate-0 hover:opacity-100 sm:block xl:-mr-11">
                   <PhoneMockup
                     src={
                       isDark
-                        ? "./screenshots/detail-hazards-dark.jpg"
-                        : "./screenshots/detail-hazards-light.jpg"
+                        ? "./screenshots/zones-map-dark.jpg"
+                        : "./screenshots/zones-map-light.jpg"
                     }
-                    alt="KemVodnik UN 1202 Detail"
+                    alt="KemVodnik Satelitska skica varnostnih con"
                     theme={theme}
                     size="xs"
                   />
