@@ -12,6 +12,7 @@ import {
   Globe,
   Hand,
   Info,
+  Layers,
   Moon,
   PhoneCall,
   Search,
@@ -230,38 +231,50 @@ export default function App() {
           </a>
 
           {/* Center nav links */}
-          <nav className="hidden items-center gap-6 text-sm font-semibold md:flex">
+          <nav className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
             <a
               href="#zasloni"
-              className={`transition hover:text-[#FF8200] ${
-                isDark ? "text-[#CBD5E1]" : "text-[#334155]"
+              className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:text-[#FF8200] ${
+                isDark
+                  ? "text-[#CBD5E1] hover:bg-[#121923]"
+                  : "text-[#334155] hover:bg-slate-200/70"
               }`}
             >
-              {lang === "sl" ? "Zasloni" : "Screens"}
+              <Smartphone className="h-4 w-4 text-[#FF8200]/80 transition group-hover:text-[#FF8200]" />
+              <span>{lang === "sl" ? "Zasloni" : "Screens"}</span>
             </a>
             <a
               href="#demo"
-              className={`transition hover:text-[#FF8200] ${
-                isDark ? "text-[#CBD5E1]" : "text-[#334155]"
+              className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:text-[#FF8200] ${
+                isDark
+                  ? "text-[#CBD5E1] hover:bg-[#121923]"
+                  : "text-[#334155] hover:bg-slate-200/70"
               }`}
             >
-              {lang === "sl" ? "ADR Demo" : "ADR Demo"}
+              <Flame className="h-4 w-4 text-[#FF8200]/80 transition group-hover:text-[#FF8200]" />
+              <span>{lang === "sl" ? "ADR Demo" : "ADR Demo"}</span>
             </a>
             <a
               href="#funkcionalnosti"
-              className={`transition hover:text-[#FF8200] ${
-                isDark ? "text-[#CBD5E1]" : "text-[#334155]"
+              className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:text-[#FF8200] ${
+                isDark
+                  ? "text-[#CBD5E1] hover:bg-[#121923]"
+                  : "text-[#334155] hover:bg-slate-200/70"
               }`}
             >
-              {lang === "sl" ? "Funkcionalnosti" : "Features"}
+              <Layers className="h-4 w-4 text-[#FF8200]/80 transition group-hover:text-[#FF8200]" />
+              <span>{lang === "sl" ? "Funkcionalnosti" : "Features"}</span>
             </a>
             <a
               href="#prenos"
-              className={`transition hover:text-[#FF8200] ${
-                isDark ? "text-[#CBD5E1]" : "text-[#334155]"
+              className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:text-[#FF8200] ${
+                isDark
+                  ? "text-[#CBD5E1] hover:bg-[#121923]"
+                  : "text-[#334155] hover:bg-slate-200/70"
               }`}
             >
-              {lang === "sl" ? "Prenos" : "Download"}
+              <Download className="h-4 w-4 text-[#FF8200]/80 transition group-hover:text-[#FF8200]" />
+              <span>{lang === "sl" ? "Prenos" : "Download"}</span>
             </a>
           </nav>
 
