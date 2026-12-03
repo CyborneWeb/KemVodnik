@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-adr-orange: #ff8200;
+  --color-adr-orange-dark: #d96b00;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+}
+
+/* Subtle tactical grid backdrop matching KemVodnik field instrumentation */
+.bg-tactical-grid-dark {
+  background-image:
+    radial-gradient(circle at 75% 18%, rgba(255, 130, 0, 0.14) 0%, transparent 45%),
+    radial-gradient(circle at 18% 72%, rgba(56, 189, 248, 0.08) 0%, transparent 40%),
+    linear-gradient(to right, rgba(38, 52, 71, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(38, 52, 71, 0.28) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+.bg-tactical-grid-light {
+  background-image:
+    radial-gradient(circle at 75% 18%, rgba(255, 130, 0, 0.16) 0%, transparent 46%),
+    radial-gradient(circle at 15% 70%, rgba(3, 105, 161, 0.08) 0%, transparent 42%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.24) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.24) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* Hazard stripe subtle accent */
+.hazard-stripe {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #ff8200,
+    #ff8200 10px,
+    #090d12 10px,
+    #090d12 20px
+  );
+}
+
+/* Smooth horizontal scrollbar hiding for screenshot filmstrip */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

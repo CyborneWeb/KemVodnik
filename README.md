@@ -1,8 +1,56 @@
-# KemVodnik
+<p align="center">
+  <img src="website/public/assets/icon.png" alt="KemVodnik" width="110" />
+</p>
+
+<h1 align="center">KemVodnik</h1>
+
+<p align="center">
+  <strong>Odprtokodni offline vodnik za nevarne snovi (ADR 2025 &amp; ERG 2024) za slovenske gasilce in prve posredovalce.</strong>
+</p>
+
+<p align="center">
+  <a href="https://cyborneweb.github.io/KemVodnik/"><strong>Predstavitvena spletna stran</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/CyborneWeb/KemVodnik/releases/latest"><strong>Prenesi Android APK (v1.1.0)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#posnetki-zaslona"><strong>Posnetki zaslona</strong></a>
+</p>
 
 **KemVodnik** je odprtokodna mobilna aplikacija (Android / iOS), zasnovana za slovenske gasilce in prve posredovalce. Omogoča hitro iskanje nevarnih snovi po **UN številki**, **Kemlerjevi (HIN) kodi** ali **imenu snovi** (v slovenščini ali angleščini) ter takojšen pregled nevarnosti, osebne varovalne opreme (OVO), izolacijskih/evakuacijskih razdalj in ukrepov posredovanja — **popolnoma brez internetne povezave**.
 
 Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, vendar gre za popolnoma samostojen, neodvisen in na novo zasnovan projekt, ki ni povezan z avtorji ali vzdrževalci aplikacije NevSnov oziroma URSZR.
+
+---
+
+## Posnetki zaslona
+
+### Nočni način (privzeto za nočne intervencije)
+
+<table>
+  <tr>
+    <td align="center"><img src="website/public/screenshots/home-dark.jpg" width="200" alt="Začetni zaslon – ADR oranžna tabla" /><br /><sub><b>Začetni zaslon &amp; ADR tabla</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/detail-hazards-dark.jpg" width="200" alt="Podrobnosti snovi – Nevarnosti" /><br /><sub><b>Nevarnosti &amp; Kemler</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/detail-protection-dark.jpg" width="200" alt="Zaščita (OVO) in razdalje" /><br /><sub><b>OVO &amp; Evakuacija</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/detail-actions-dark.jpg" width="200" alt="Ukrepi in gašenje požara" /><br /><sub><b>Ukrepi &amp; Gašenje</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="website/public/screenshots/search-dark.jpg" width="200" alt="Iskanje UN 1203" /><br /><sub><b>Takojšnje iskanje (UN 1203)</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/tools-kemler-dark.jpg" width="200" alt="Kemler dekodirnik" /><br /><sub><b>Kemler (HIN) dekodirnik</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/tools-placards-dark.jpg" width="200" alt="ADR nalepke nevarnosti" /><br /><sub><b>ADR razredi 1–9</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/tools-emergency-dark.jpg" width="200" alt="Slovenske nujne številke" /><br /><sub><b>Nujne številke (SI)</b></sub></td>
+  </tr>
+</table>
+
+### Dnevni način (visok kontrast za močno sonce)
+
+<table>
+  <tr>
+    <td align="center"><img src="website/public/screenshots/home-light.jpg" width="200" alt="Začetni zaslon – Dnevni način" /><br /><sub><b>Začetni zaslon (Dan)</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/detail-hazards-light.jpg" width="200" alt="Nevarnosti – Dnevni način" /><br /><sub><b>Podrobnosti snovi (Dan)</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/tools-kemler-light.jpg" width="200" alt="Kemler dekodirnik – Dnevni način" /><br /><sub><b>Kemler dekodirnik (Dan)</b></sub></td>
+    <td align="center"><img src="website/public/screenshots/tools-emergency-light.jpg" width="200" alt="Nujne številke – Dnevni način" /><br /><sub><b>Nujne številke (Dan)</b></sub></td>
+  </tr>
+</table>
 
 ---
 
@@ -95,11 +143,14 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
 │   │   ├── schema.sql        # Normalizirana SQLite shema + FTS5 + sprožilci
 │   │   └── kemvodnik.db      # Generirana offline podatkovna baza
 │   └── scripts/              # Parserji (ADR, ERG, Kemler), prevodi, gradnja in validacija baze
-└── kemvodnik-app/            # Mobilna aplikacija (React Native + Expo Router + TypeScript)
-    ├── app/                  # Zasloni (Iskanje, Orodja, Podrobnosti snovi)
-    ├── assets/db/            # Vgrajena podatkovna baza kemvodnik.db
-    ├── src/                  # Komponente, podatkovna plast (expo-sqlite), teme in tipi
-    └── build-apk.sh          # Skripta za lokalno gradnjo Android APK
+├── kemvodnik-app/            # Mobilna aplikacija (React Native + Expo Router + TypeScript)
+│   ├── app/                  # Zasloni (Iskanje, Orodja, Podrobnosti snovi)
+│   ├── assets/db/            # Vgrajena podatkovna baza kemvodnik.db
+│   ├── src/                  # Komponente, podatkovna plast (expo-sqlite), teme in tipi
+│   └── build-apk.sh          # Skripta za lokalno gradnjo Android APK
+└── website/                  # Statična predstavitvena spletna stran (React + Vite + Tailwind, GitHub Pages)
+    ├── public/               # Optimizirani posnetki zaslona, ADR nalepke in opcijska mapa downloads/
+    └── src/                  # Komponente, interaktivni ADR demo in samodejni prenos iz GitHub Releases
 ```
 
 ---
@@ -131,4 +182,13 @@ npx expo start -c
 cd kemvodnik-app
 ./build-apk.sh
 ```
-Končna namestitvena datoteka se ustvari v `kemvodnik-app/kemvodnik-1.0.0.apk`.
+Končna namestitvena datoteka se ustvari v `kemvodnik-app/kemvodnik-1.1.0.apk`.
+
+### 4. Predstavitvena spletna stran (`website/` — GitHub Pages)
+```bash
+cd website
+npm install
+npm run dev      # lokalni predogled
+npm run build    # statična gradnja v website/dist/
+```
+Ob potisku v vejo `main` delovni tok `.github/workflows/deploy-pages.yml` samodejno zgradi in objavi statično spletno stran na GitHub Pages (v nastavitvah repozitorija **Settings → Pages → Source** izberite **GitHub Actions**). Gumb za prenos samodejno pridobi najnovejšo `.apk` datoteko iz **GitHub Releases** (po želji pa lahko v `website/src/config/release.ts` preklopite na lokalno datoteko v `website/public/downloads/`).
