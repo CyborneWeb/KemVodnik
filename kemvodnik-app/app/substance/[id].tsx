@@ -25,6 +25,7 @@ import { DistanceCard } from "../../src/components/DistanceCard";
 import { ErgGuideModal } from "../../src/components/ErgGuideModal";
 import { GuideSectionCard } from "../../src/components/GuideSectionCard";
 import { HazardBadge } from "../../src/components/HazardBadge";
+import { ZoneMapCard } from "../../src/components/ZoneMapCard";
 import {
   decodeKemlerDigits,
   describeTunnelCode,
@@ -36,6 +37,7 @@ import {
   hasKemlerWaterX,
   pickLocalized,
 } from "../../src/types/models";
+import type { TihSelection } from "../../src/utils/zoneCalculator";
 
 type DetailTab = "hazards" | "ppe" | "response";
 
@@ -48,6 +50,11 @@ export default function SubstanceDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<DetailTab>("hazards");
   const [modalGuideNumber, setModalGuideNumber] = useState<number | null>(null);
+  const [tihSelection, setTihSelection] = useState<TihSelection>({
+    spillSize: "small",
+    timeOfDay: "day",
+    inWater: false,
+  });
 
   useEffect(() => {
     const numericId = Number(id);
@@ -459,8 +466,18 @@ export default function SubstanceDetailScreen() {
         {activeTab === "ppe" && (
           <View style={styles.tabContent}>
             {greenDistances.length > 0 && (
-              <DistanceCard distances={greenDistances} />
+              <DistanceCard
+                distances={greenDistances}
+                onSelectionChange={setTihSelection}
+              />
             )}
+
+            <ZoneMapCard
+              substanceLabel={`UN ${substance.un_number} · ${displayName}`}
+              guide={guide}
+              greenDistances={greenDistances}
+              tihSelection={tihSelection}
+            />
 
             {guide && (
               <>

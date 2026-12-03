@@ -1,0 +1,259 @@
+import Constants from "expo-constants";
+import { File, Paths } from "expo-file-system";
+import * as IntentLauncher from "expo-intent-launcher";
+import { Linking, Platform } from "react-native";
+
+export const GITHUB_REPO_OWNER = "CyborneWeb";
+export const GITHUB_REPO_NAME = "KemVodnik";
+export const GITHUB_LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases/latest`;
+export const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases`;
+
+const REQUEST_TIMEOUT_MS = 8000;
+const APK_MIME_TYPE = "application/vnd.android.package-archive";
+// Intent.FLAG_GRANT_READ_URI_PERMISSION
+const FLAG_GRANT_READ_URI_PERMISSION = 1;
+
+export interface ReleaseInfo {
+  tagName: string;
+  version: string;
+  releaseName: string;
+  notes: string;
+  publishedAt: string | null;
+  htmlUrl: string;
+  apkUrl: string | null;
+  apkName: string | null;
+  apkSizeBytes: number | null;
+}
+
+export type UpdateCheckResult =
+  | { status: "up-to-date"; currentVersion: string; release: ReleaseInfo }
+  | { status: "update-available"; currentVersion: string; release: ReleaseInfo }
+  | { status: "offline"; currentVersion: string }
+  | { status: "error"; currentVersion: string; message: string };
+
+export interface DownloadProgressInfo {
+  bytesWritten: number;
+  totalBytes: number;
+  ratio: number; // 0..1, or -1 if indeterminate
+}
+
+interface GithubAssetResponse {
+  name?: string;
+  browser_download_url?: string;
+  size?: number;
+}
+
+interface GithubLatestReleaseResponse {
+  tag_name?: string;
+  name?: string;
+  body?: string;
+  published_at?: string;
+  html_url?: string;
+  assets?: GithubAssetResponse[];
+}
+
+export function getCurrentAppVersion(): string {
+  return Constants.expoConfig?.version ?? "1.1.0";
+}
+
+function normalizeVersion(raw: string): string {
+  return raw.trim().replace(/^v/i, "");
+}
+
+/**
+ * Compares two semantic version strings (e.g. "1.2.0" vs "1.1.0").
+ * Returns > 0 if `a > b`, < 0 if `a < b`, 0 if equal.
+ */
+export function compareVersions(a: string, b: string): number {
+  const cleanA = normalizeVersion(a).split("-")[0];
+  const cleanB = normalizeVersion(b).split("-")[0];
+  const partsA = cleanA.split(".").map((n) => parseInt(n, 10) || 0);
+  const partsB = cleanB.split(".").map((n) => parseInt(n, 10) || 0);
+  const maxLen = Math.max(partsA.length, partsB.length);
+
+  for (let i = 0; i < maxLen; i++) {
+    const numA = partsA[i] ?? 0;
+    const numB = partsB[i] ?? 0;
+    if (numA !== numB) {
+      return numA - numB;
+    }
+  }
+  return 0;
+}
+
+export function formatMegabytes(bytes: number | null | undefined): string {
+  if (!bytes || bytes <= 0) return "";
+  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+}
+
+export function formatReleaseDate(iso: string | null): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}`;
+}
+
+/**
+ * Checks GitHub Releases for a newer version of KemVodnik.
+ * Only called on explicit user action so the app remains 100% offline-first.
+ */
+export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
+  const currentVersion = getCurrentAppVersion();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(GITHUB_LATEST_RELEASE_API, {
+      method: "GET",
+      signal: controller.signal,
+      headers: {
+        Accept: "application/vnd.github+json",
+        "Cache-Control": "no-cache",
+      },
+    });
+
+    clearTimeout(timeout);
+
+    if (response.status === 404) {
+      return {
+        status: "error",
+        currentVersion,
+        message: "Na GitHub Releases še ni objavljene izdaje.",
+      };
+    }
+
+    if (response.status === 403) {
+      return {
+        status: "error",
+        currentVersion,
+        message: "GitHub API je začasno omejil zahteve. Poskusite znova čez nekaj minut.",
+      };
+    }
+
+    if (!response.ok) {
+      return {
+        status: "error",
+        currentVersion,
+        message: `Napaka strežnika GitHub (HTTP ${response.status}).`,
+      };
+    }
+
+    const payload = (await response.json()) as GithubLatestReleaseResponse;
+    const tagName = payload.tag_name ?? currentVersion;
+    const latestVersion = normalizeVersion(tagName);
+    const apkAsset = payload.assets?.find(
+      (asset) =>
+        typeof asset.name === "string" &&
+        asset.name.toLowerCase().endsWith(".apk") &&
+        typeof asset.browser_download_url === "string"
+    );
+
+    const release: ReleaseInfo = {
+      tagName,
+      version: latestVersion,
+      releaseName: payload.name?.trim() || `Različica ${latestVersion}`,
+      notes: payload.body?.trim() ?? "",
+      publishedAt: payload.published_at ?? null,
+      htmlUrl: payload.html_url ?? GITHUB_RELEASES_PAGE,
+      apkUrl: apkAsset?.browser_download_url ?? null,
+      apkName: apkAsset?.name ?? `kemvodnik-${latestVersion}.apk`,
+      apkSizeBytes: apkAsset?.size ?? null,
+    };
+
+    if (compareVersions(latestVersion, currentVersion) > 0) {
+      return { status: "update-available", currentVersion, release };
+    }
+
+    return { status: "up-to-date", currentVersion, release };
+  } catch (err) {
+    clearTimeout(timeout);
+    const msg = err instanceof Error ? err.message : String(err);
+    const isNetworkOrTimeout =
+      (err instanceof Error && err.name === "AbortError") ||
+      /network request failed|failed to fetch|offline|timed out|internet/i.test(msg);
+
+    if (isNetworkOrTimeout) {
+      return { status: "offline", currentVersion };
+    }
+
+    return {
+      status: "error",
+      currentVersion,
+      message: "Preverjanje posodobitev ni uspelo. Poskusite znova kasneje.",
+    };
+  }
+}
+
+function sanitizeFilename(name: string): string {
+  const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, "_");
+  return cleaned.endsWith(".apk") ? cleaned : `${cleaned}.apk`;
+}
+
+/**
+ * Downloads the APK into the app's cache directory with live progress reporting.
+ * Returns the downloaded File reference (with `.contentUri` ready for Android installer).
+ */
+export async function downloadUpdateApk(
+  release: ReleaseInfo,
+  options?: {
+    onProgress?: (progress: DownloadProgressInfo) => void;
+    signal?: AbortSignal;
+  }
+): Promise<File> {
+  if (!release.apkUrl) {
+    throw new Error("Ta izdaja na GitHubu ne vsebuje namestitvene datoteke APK.");
+  }
+
+  const fileName = sanitizeFilename(
+    release.apkName ?? `kemvodnik-${release.version}.apk`
+  );
+  const targetFile = new File(Paths.cache, fileName);
+
+  const expectedTotal = release.apkSizeBytes ?? -1;
+
+  const downloaded = await File.downloadFileAsync(release.apkUrl, targetFile, {
+    idempotent: true,
+    signal: options?.signal,
+    onProgress: ({ bytesWritten, totalBytes }) => {
+      const effectiveTotal = totalBytes > 0 ? totalBytes : expectedTotal;
+      const ratio =
+        effectiveTotal > 0 ? Math.min(1, Math.max(0, bytesWritten / effectiveTotal)) : -1;
+      options?.onProgress?.({
+        bytesWritten,
+        totalBytes: effectiveTotal,
+        ratio,
+      });
+    },
+  });
+
+  return downloaded;
+}
+
+/**
+ * Opens Android's native Package Installer for a downloaded APK File.
+ * Requires `REQUEST_INSTALL_PACKAGES` in app.json (AndroidManifest.xml).
+ */
+export async function launchAndroidApkInstaller(apkFile: File): Promise<void> {
+  if (Platform.OS !== "android") {
+    throw new Error("Neposredna namestitev APK je na voljo le v sistemu Android.");
+  }
+
+  const contentUri = apkFile.contentUri;
+  if (!contentUri) {
+    throw new Error("Ni bilo mogoče pripraviti URI-ja za namestitev datoteke APK.");
+  }
+
+  await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+    data: contentUri,
+    type: APK_MIME_TYPE,
+    flags: FLAG_GRANT_READ_URI_PERMISSION,
+  });
+}
+
+/**
+ * Fallback helper that opens the APK link or GitHub Releases page in the device browser.
+ */
+export async function openReleaseInBrowser(release: ReleaseInfo): Promise<void> {
+  const url = release.apkUrl ?? release.htmlUrl ?? GITHUB_RELEASES_PAGE;
+  await Linking.openURL(url);
+}

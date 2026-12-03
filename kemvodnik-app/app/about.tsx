@@ -1,28 +1,178 @@
-import React, { useEffect, useState } from "react";
-import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { Stack } from "expo-router";
+import type { File as ExpoFile } from "expo-file-system";
 import {
   AlertTriangle,
   BookOpen,
+  CheckCircle2,
   Database,
+  Download,
+  ExternalLink,
   Info,
+  RefreshCw,
   ShieldCheck,
+  WifiOff,
+  X,
 } from "lucide-react-native";
 import { DatabaseStats, getDatabaseStats } from "../src/db/database";
+import {
+  checkForAppUpdate,
+  DownloadProgressInfo,
+  downloadUpdateApk,
+  formatMegabytes,
+  formatReleaseDate,
+  getCurrentAppVersion,
+  GITHUB_RELEASES_PAGE,
+  launchAndroidApkInstaller,
+  openReleaseInBrowser,
+  ReleaseInfo,
+} from "../src/services/appUpdater";
 import { useTheme } from "../src/theme/ThemeContext";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const APP_LOGO = require("../assets/splash-icon.png");
 
+type UpdateUiState =
+  | { phase: "idle" }
+  | { phase: "checking" }
+  | { phase: "up-to-date"; release: ReleaseInfo }
+  | { phase: "update-available"; release: ReleaseInfo }
+  | { phase: "downloading"; release: ReleaseInfo; progress: DownloadProgressInfo }
+  | {
+      phase: "downloaded";
+      release: ReleaseInfo;
+      file: ExpoFile;
+      launching: boolean;
+      installError?: string;
+    }
+  | { phase: "offline" }
+  | { phase: "error"; message: string };
+
 export default function AboutScreen() {
   const { palette } = useTheme();
   const [stats, setStats] = useState<DatabaseStats | null>(null);
+  const [updateState, setUpdateState] = useState<UpdateUiState>({ phase: "idle" });
+  const downloadAbortRef = useRef<AbortController | null>(null);
+  const currentVersion = getCurrentAppVersion();
 
   useEffect(() => {
     getDatabaseStats()
       .then(setStats)
       .catch(() => {});
+
+    return () => {
+      downloadAbortRef.current?.abort();
+    };
   }, []);
+
+  const handleCheckUpdate = async () => {
+    setUpdateState({ phase: "checking" });
+    const result = await checkForAppUpdate();
+
+    if (result.status === "up-to-date") {
+      setUpdateState({ phase: "up-to-date", release: result.release });
+    } else if (result.status === "update-available") {
+      setUpdateState({ phase: "update-available", release: result.release });
+    } else if (result.status === "offline") {
+      setUpdateState({ phase: "offline" });
+    } else {
+      setUpdateState({ phase: "error", message: result.message });
+    }
+  };
+
+  const handleInstallApkFile = async (release: ReleaseInfo, file: ExpoFile) => {
+    setUpdateState({ phase: "downloaded", release, file, launching: true });
+    try {
+      await launchAndroidApkInstaller(file);
+      setUpdateState({ phase: "downloaded", release, file, launching: false });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Ni bilo mogoče zagnati namestitvenega programa Android.";
+      setUpdateState({
+        phase: "downloaded",
+        release,
+        file,
+        launching: false,
+        installError: msg,
+      });
+    }
+  };
+
+  const handleDownloadAndInstall = async (release: ReleaseInfo) => {
+    if (Platform.OS !== "android" || !release.apkUrl) {
+      await openReleaseInBrowser(release).catch(() => {
+        Alert.alert("Napaka", "Povezave ni bilo mogoče odpreti v brskalniku.");
+      });
+      return;
+    }
+
+    const abortController = new AbortController();
+    downloadAbortRef.current = abortController;
+
+    setUpdateState({
+      phase: "downloading",
+      release,
+      progress: {
+        bytesWritten: 0,
+        totalBytes: release.apkSizeBytes ?? -1,
+        ratio: release.apkSizeBytes ? 0 : -1,
+      },
+    });
+
+    try {
+      const downloadedFile = await downloadUpdateApk(release, {
+        signal: abortController.signal,
+        onProgress: (progress) => {
+          setUpdateState((prev) =>
+            prev.phase === "downloading" ? { ...prev, progress } : prev
+          );
+        },
+      });
+
+      downloadAbortRef.current = null;
+      await handleInstallApkFile(release, downloadedFile);
+    } catch (err) {
+      downloadAbortRef.current = null;
+      if (abortController.signal.aborted) {
+        setUpdateState({ phase: "update-available", release });
+        return;
+      }
+
+      const message = err instanceof Error ? err.message : String(err);
+      const isOffline = /network|offline|timed out|failed to connect|abort/i.test(message);
+      if (isOffline) {
+        setUpdateState({ phase: "offline" });
+      } else {
+        setUpdateState({
+          phase: "error",
+          message: `Prenos posodobitve ni uspel: ${message}`,
+        });
+      }
+    }
+  };
+
+  const handleCancelDownload = () => {
+    downloadAbortRef.current?.abort();
+  };
+
+  const isBusy =
+    updateState.phase === "checking" ||
+    updateState.phase === "downloading" ||
+    (updateState.phase === "downloaded" && updateState.launching);
 
   return (
     <>
@@ -43,7 +193,7 @@ export default function AboutScreen() {
             KemVodnik
           </Text>
           <Text style={[styles.version, { color: palette.accent }]}>
-            Različica 1.1.0 · Brez povezave (Offline-First)
+            Različica {currentVersion} · Brez povezave (Offline-First)
           </Text>
           <Text style={[styles.leadText, { color: palette.textSecondary }]}>
             Terenska mobilna aplikacija za slovenske gasilce in prve posredovalce za
@@ -51,6 +201,455 @@ export default function AboutScreen() {
             pregled nevarnosti, osebne varovalne opreme (OVO), varnostnih razdalj in
             ukrepov posredovanja brez internetne povezave.
           </Text>
+        </View>
+
+        {/* App Update Check Card (Online on-demand via GitHub Releases) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.updateHeaderRow}>
+            <View style={styles.cardHeaderRow}>
+              <RefreshCw size={18} color={palette.accent} strokeWidth={2.4} />
+              <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+                POSODOBITVE APLIKACIJE
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.versionChip,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <Text style={[styles.versionChipText, { color: palette.textSecondary }]}>
+                v{currentVersion}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
+            Ob vzpostavljeni internetni povezavi lahko preverite, ali je na GitHub
+            Releases na voljo novejša različica in jo neposredno prenesete ter
+            namestite.
+          </Text>
+
+          {/* Primary Check Button (hidden while actively downloading) */}
+          {updateState.phase !== "downloading" && (
+            <Pressable
+              onPress={handleCheckUpdate}
+              disabled={isBusy}
+              style={({ pressed }) => [
+                styles.actionButton,
+                {
+                  backgroundColor:
+                    updateState.phase === "update-available" ||
+                    updateState.phase === "downloaded"
+                      ? palette.surfaceElevated
+                      : palette.accent,
+                  borderColor:
+                    updateState.phase === "update-available" ||
+                    updateState.phase === "downloaded"
+                      ? palette.borderStrong
+                      : palette.accent,
+                  opacity: isBusy ? 0.7 : pressed ? 0.85 : 1,
+                },
+              ]}
+            >
+              {updateState.phase === "checking" ? (
+                <ActivityIndicator size="small" color={palette.accentText} />
+              ) : (
+                <RefreshCw
+                  size={18}
+                  color={
+                    updateState.phase === "update-available" ||
+                    updateState.phase === "downloaded"
+                      ? palette.textPrimary
+                      : palette.accentText
+                  }
+                  strokeWidth={2.5}
+                />
+              )}
+              <Text
+                style={[
+                  styles.actionButtonText,
+                  {
+                    color:
+                      updateState.phase === "update-available" ||
+                      updateState.phase === "downloaded"
+                        ? palette.textPrimary
+                        : palette.accentText,
+                  },
+                ]}
+              >
+                {updateState.phase === "checking"
+                  ? "Preverjam GitHub Releases …"
+                  : "Preveri posodobitve"}
+              </Text>
+            </Pressable>
+          )}
+
+          {/* State: Up to date */}
+          {updateState.phase === "up-to-date" && (
+            <View
+              style={[
+                styles.statusBox,
+                {
+                  backgroundColor: palette.tihGreenBg,
+                  borderColor: palette.tihGreenBorder,
+                },
+              ]}
+            >
+              <View style={styles.cardHeaderRow}>
+                <CheckCircle2
+                  size={18}
+                  color={palette.tihGreenText}
+                  strokeWidth={2.5}
+                />
+                <Text
+                  style={[styles.statusTitle, { color: palette.tihGreenText }]}
+                >
+                  Aplikacija je posodobljena
+                </Text>
+              </View>
+              <Text style={[styles.statusText, { color: palette.textPrimary }]}>
+                Nameščena je najnovejša različica (v{currentVersion}). Najnovejša
+                objavljena izdaja na GitHubu je v{updateState.release.version}.
+              </Text>
+            </View>
+          )}
+
+          {/* State: Offline */}
+          {updateState.phase === "offline" && (
+            <View
+              style={[
+                styles.statusBox,
+                {
+                  backgroundColor: palette.warningBg,
+                  borderColor: palette.warningBorder,
+                },
+              ]}
+            >
+              <View style={styles.cardHeaderRow}>
+                <WifiOff
+                  size={18}
+                  color={palette.warningText}
+                  strokeWidth={2.5}
+                />
+                <Text
+                  style={[styles.statusTitle, { color: palette.warningText }]}
+                >
+                  Ni internetne povezave
+                </Text>
+              </View>
+              <Text style={[styles.statusText, { color: palette.textPrimary }]}>
+                Strežnik GitHub ni dosegljiv. Aplikacija deluje normalno brez
+                povezave — posodobitev preverite, ko bo internet na voljo.
+              </Text>
+            </View>
+          )}
+
+          {/* State: Error */}
+          {updateState.phase === "error" && (
+            <View
+              style={[
+                styles.statusBox,
+                {
+                  backgroundColor: palette.dangerBg,
+                  borderColor: palette.dangerBorder,
+                },
+              ]}
+            >
+              <View style={styles.cardHeaderRow}>
+                <AlertTriangle
+                  size={18}
+                  color={palette.dangerText}
+                  strokeWidth={2.5}
+                />
+                <Text
+                  style={[styles.statusTitle, { color: palette.dangerText }]}
+                >
+                  Posodobitve ni bilo mogoče preveriti
+                </Text>
+              </View>
+              <Text style={[styles.statusText, { color: palette.textPrimary }]}>
+                {updateState.message}
+              </Text>
+              <Pressable
+                onPress={() => Linking.openURL(GITHUB_RELEASES_PAGE).catch(() => {})}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.borderStrong,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <ExternalLink size={16} color={palette.textPrimary} strokeWidth={2.3} />
+                <Text
+                  style={[styles.secondaryButtonText, { color: palette.textPrimary }]}
+                >
+                  Odpri GitHub Releases v brskalniku
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* State: Update Available */}
+          {updateState.phase === "update-available" && (
+            <View
+              style={[
+                styles.statusBox,
+                {
+                  backgroundColor: palette.infoBg,
+                  borderColor: palette.infoBorder,
+                },
+              ]}
+            >
+              <View style={styles.cardHeaderRow}>
+                <Download size={18} color={palette.infoText} strokeWidth={2.5} />
+                <Text style={[styles.statusTitle, { color: palette.infoText }]}>
+                  Na voljo je nova različica: v{updateState.release.version}
+                </Text>
+              </View>
+
+              <Text style={[styles.statusMeta, { color: palette.textSecondary }]}>
+                {[
+                  updateState.release.apkName,
+                  formatMegabytes(updateState.release.apkSizeBytes),
+                  formatReleaseDate(updateState.release.publishedAt),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+
+              {Boolean(updateState.release.notes) && (
+                <Text
+                  numberOfLines={6}
+                  style={[styles.releaseNotes, { color: palette.textPrimary }]}
+                >
+                  {updateState.release.notes}
+                </Text>
+              )}
+
+              <Pressable
+                onPress={() => handleDownloadAndInstall(updateState.release)}
+                style={({ pressed }) => [
+                  styles.actionButton,
+                  {
+                    backgroundColor: palette.accent,
+                    borderColor: palette.accent,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                <Download size={18} color={palette.accentText} strokeWidth={2.6} />
+                <Text
+                  style={[styles.actionButtonText, { color: palette.accentText }]}
+                >
+                  {Platform.OS === "android" && updateState.release.apkUrl
+                    ? "Prenesi in namesti posodobitev (APK)"
+                    : "Odpri izdajo na GitHubu"}
+                </Text>
+              </Pressable>
+
+              {Platform.OS === "android" && (
+                <Pressable
+                  onPress={() =>
+                    openReleaseInBrowser(updateState.release).catch(() => {})
+                  }
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.borderStrong,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                >
+                  <ExternalLink
+                    size={16}
+                    color={palette.textPrimary}
+                    strokeWidth={2.3}
+                  />
+                  <Text
+                    style={[
+                      styles.secondaryButtonText,
+                      { color: palette.textPrimary },
+                    ]}
+                  >
+                    Odpri na GitHubu
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {/* State: Downloading APK with progress bar */}
+          {updateState.phase === "downloading" && (
+            <View
+              style={[
+                styles.statusBox,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.accent,
+                },
+              ]}
+            >
+              <View style={styles.updateHeaderRow}>
+                <View style={styles.cardHeaderRow}>
+                  <ActivityIndicator size="small" color={palette.accent} />
+                  <Text style={[styles.statusTitle, { color: palette.textPrimary }]}>
+                    Prenašam posodobitev v{updateState.release.version} …
+                  </Text>
+                </View>
+                {updateState.progress.ratio >= 0 && (
+                  <Text style={[styles.progressPercent, { color: palette.accent }]}>
+                    {Math.round(updateState.progress.ratio * 100)} %
+                  </Text>
+                )}
+              </View>
+
+              <View
+                style={[
+                  styles.progressTrack,
+                  { backgroundColor: palette.border },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.progressFill,
+                    {
+                      backgroundColor: palette.accent,
+                      width:
+                        updateState.progress.ratio >= 0
+                          ? `${Math.round(updateState.progress.ratio * 100)}%`
+                          : "35%",
+                    },
+                  ]}
+                />
+              </View>
+
+              <Text style={[styles.statusMeta, { color: palette.textMuted }]}>
+                {formatMegabytes(updateState.progress.bytesWritten) || "0,0 MB"}
+                {updateState.progress.totalBytes > 0
+                  ? ` / ${formatMegabytes(updateState.progress.totalBytes)}`
+                  : ""}
+              </Text>
+
+              <Pressable
+                onPress={handleCancelDownload}
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.dangerBorder,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <X size={16} color={palette.dangerText} strokeWidth={2.5} />
+                <Text
+                  style={[styles.secondaryButtonText, { color: palette.dangerText }]}
+                >
+                  Prekliči prenos
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* State: Downloaded & Ready to Install / Re-trigger Installer */}
+          {updateState.phase === "downloaded" && (
+            <View
+              style={[
+                styles.statusBox,
+                {
+                  backgroundColor: palette.tihGreenBg,
+                  borderColor: palette.tihGreenBorder,
+                },
+              ]}
+            >
+              <View style={styles.cardHeaderRow}>
+                <CheckCircle2
+                  size={18}
+                  color={palette.tihGreenText}
+                  strokeWidth={2.5}
+                />
+                <Text
+                  style={[styles.statusTitle, { color: palette.tihGreenText }]}
+                >
+                  Posodobitev v{updateState.release.version} je prenesena
+                </Text>
+              </View>
+
+              <Text style={[styles.statusText, { color: palette.textPrimary }]}>
+                {updateState.installError
+                  ? `Neposredni zagon namestitve ni uspel (${updateState.installError}). Posodobitev lahko odprete v brskalniku.`
+                  : "Če vas je Android preusmeril v nastavitve za dovoljenje namestitve iz tega vira, po vrnitvi znova tapnite gumb za namestitev."}
+              </Text>
+
+              <Pressable
+                onPress={() =>
+                  handleInstallApkFile(updateState.release, updateState.file)
+                }
+                disabled={updateState.launching}
+                style={({ pressed }) => [
+                  styles.actionButton,
+                  {
+                    backgroundColor: palette.accent,
+                    borderColor: palette.accent,
+                    opacity: updateState.launching ? 0.7 : pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                {updateState.launching ? (
+                  <ActivityIndicator size="small" color={palette.accentText} />
+                ) : (
+                  <Download size={18} color={palette.accentText} strokeWidth={2.6} />
+                )}
+                <Text
+                  style={[styles.actionButtonText, { color: palette.accentText }]}
+                >
+                  {updateState.launching
+                    ? "Odpiram namestitveni program …"
+                    : "Namesti posodobitev (APK)"}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() =>
+                  openReleaseInBrowser(updateState.release).catch(() => {})
+                }
+                style={({ pressed }) => [
+                  styles.secondaryButton,
+                  {
+                    backgroundColor: palette.surface,
+                    borderColor: palette.borderStrong,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <ExternalLink
+                  size={16}
+                  color={palette.textPrimary}
+                  strokeWidth={2.3}
+                />
+                <Text
+                  style={[
+                    styles.secondaryButtonText,
+                    { color: palette.textPrimary },
+                  ]}
+                >
+                  Prenesi prek brskalnika
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {/* Critical AI / Safety Disclaimer */}
@@ -278,6 +877,91 @@ const styles = StyleSheet.create({
     fontWeight: "500",
     lineHeight: 20,
     textAlign: "center",
+  },
+  updateHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+  },
+  versionChip: {
+    borderRadius: 8,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+  },
+  versionChipText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  actionButton: {
+    minHeight: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  actionButtonText: {
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.2,
+  },
+  secondaryButton: {
+    minHeight: 44,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+  },
+  secondaryButtonText: {
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  statusBox: {
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 12,
+    gap: 8,
+  },
+  statusTitle: {
+    fontSize: 14,
+    fontWeight: "900",
+    flexShrink: 1,
+  },
+  statusText: {
+    fontSize: 13,
+    fontWeight: "500",
+    lineHeight: 19,
+  },
+  statusMeta: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  releaseNotes: {
+    fontSize: 13,
+    fontWeight: "500",
+    lineHeight: 19,
+  },
+  progressPercent: {
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  progressTrack: {
+    height: 10,
+    borderRadius: 6,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 6,
   },
   disclaimerCard: {
     borderRadius: 12,

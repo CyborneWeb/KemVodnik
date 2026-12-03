@@ -20,6 +20,11 @@
     "android": {
       "package": "si.kemvodnik.app",
       "versionCode": 2,
+      "permissions": [
+        "REQUEST_INSTALL_PACKAGES",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#0B1017",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -35,6 +40,12 @@
     "plugins": [
       "expo-router",
       "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "KemVodnik uporablja vašo lokacijo za samodejno skiciranje varnostnih in evakuacijskih con okoli mesta intervencije."
+        }
+      ],
       [
         "expo-splash-screen",
         {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import {
   AlertTriangle,
@@ -10,9 +10,11 @@ import {
 } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeContext";
 import { ErgGreenDistance, pickLocalized } from "../types/models";
+import type { TihSelection } from "../utils/zoneCalculator";
 
 interface DistanceCardProps {
   distances: ErgGreenDistance[];
+  onSelectionChange?: (selection: TihSelection) => void;
 }
 
 type SpillSize = "small" | "large";
@@ -35,7 +37,7 @@ function formatMeters(val: number | null): string {
  *  - Day (Dan) / Night (Noč)
  *  - On Land (Na kopnem) / Spilled in Water (V vodi), when both entries exist
  */
-export function DistanceCard({ distances }: DistanceCardProps) {
+export function DistanceCard({ distances, onSelectionChange }: DistanceCardProps) {
   const { palette } = useTheme();
   const [spillSize, setSpillSize] = useState<SpillSize>("small");
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("day");
@@ -51,6 +53,10 @@ export function DistanceCard({ distances }: DistanceCardProps) {
   const hasBothScenarios = hasLandEntries && hasWaterEntries;
 
   const [inWater, setInWater] = useState<boolean>(!hasLandEntries && hasWaterEntries);
+
+  useEffect(() => {
+    onSelectionChange?.({ spillSize, timeOfDay, inWater });
+  }, [spillSize, timeOfDay, inWater, onSelectionChange]);
 
   const visibleEntries = useMemo(() => {
     const filtered = hasBothScenarios
