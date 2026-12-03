@@ -5,14 +5,16 @@ interface PhoneMockupProps {
   src: string;
   alt: string;
   theme: ThemeMode;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "hero" | "md" | "lg";
   className?: string;
   onClick?: () => void;
   interactiveHint?: string;
 }
 
-const SIZE_CLASSES: Record<"sm" | "md" | "lg", string> = {
-  sm: "w-[210px] sm:w-[228px]",
+const SIZE_CLASSES: Record<"xs" | "sm" | "hero" | "md" | "lg", string> = {
+  xs: "w-[152px] xl:w-[172px]",
+  sm: "w-[196px] sm:w-[212px]",
+  hero: "w-[224px] sm:w-[236px] xl:w-[248px]",
   md: "w-[258px] sm:w-[276px]",
   lg: "w-[275px] sm:w-[304px]",
 };
@@ -27,6 +29,7 @@ export const PhoneMockup: React.FC<PhoneMockupProps> = ({
   interactiveHint,
 }) => {
   const isDark = theme === "dark";
+  const isCompact = size === "xs";
 
   return (
     <div
@@ -59,7 +62,9 @@ export const PhoneMockup: React.FC<PhoneMockupProps> = ({
 
       {/* Outer metallic frame */}
       <div
-        className={`relative overflow-hidden rounded-[2.6rem] p-[9px] transition-all duration-300 ${
+        className={`relative overflow-hidden transition-all duration-300 ${
+          isCompact ? "rounded-[2.05rem] p-[7px]" : "rounded-[2.5rem] p-[9px]"
+        } ${
           onClick ? "cursor-zoom-in group" : ""
         } ${
           isDark
@@ -68,7 +73,11 @@ export const PhoneMockup: React.FC<PhoneMockupProps> = ({
         }`}
       >
         {/* Inner black glass bezel */}
-        <div className="relative overflow-hidden rounded-[2.05rem] bg-[#070A0F] ring-1 ring-black/80">
+        <div
+          className={`relative overflow-hidden bg-[#070A0F] ring-1 ring-black/80 ${
+            isCompact ? "rounded-[1.65rem]" : "rounded-[2rem]"
+          }`}
+        >
           {/* Subtle top punch-hole camera */}
           <div className="pointer-events-none absolute left-1/2 top-2.5 z-20 flex -translate-x-1/2 items-center justify-center">
             <div className="h-2.5 w-2.5 rounded-full bg-[#090D12] ring-1 ring-slate-700/80 shadow-inner" />

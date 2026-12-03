@@ -344,9 +344,9 @@ export default function App() {
         }`}
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-8">
+          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10 xl:gap-12">
             {/* Hero Left Copy */}
-            <div className="lg:col-span-6">
+            <div className="min-w-0 lg:col-span-6">
               <div className="mb-5 flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF8200]/50 bg-[#FF8200]/15 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#FF8200]">
                   <Flame className="h-3.5 w-3.5" />
@@ -447,13 +447,13 @@ export default function App() {
             </div>
 
             {/* Hero Right: Layered Multi-Phone Hardware Mockup */}
-            <div className="relative flex flex-col items-center lg:col-span-6">
+            <div className="relative flex min-w-0 flex-col items-center lg:col-span-6">
               {/* Soft ambient glow */}
-              <div className="pointer-events-none absolute top-1/2 left-1/2 -z-0 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FF8200]/18 blur-3xl" />
+              <div className="pointer-events-none absolute top-1/2 left-1/2 -z-0 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FF8200]/16 blur-3xl" />
 
-              <div className="relative z-10 flex items-center justify-center py-2">
+              <div className="relative z-10 flex w-full items-center justify-center py-2">
                 {/* Left angled companion phone (Detail UN 1202) */}
-                <div className="hidden -mr-14 -rotate-6 translate-y-6 opacity-90 transition duration-500 hover:z-30 hover:rotate-0 hover:opacity-100 sm:block">
+                <div className="hidden -mr-12 -rotate-5 translate-y-5 opacity-85 transition duration-500 hover:z-30 hover:rotate-0 hover:opacity-100 sm:block xl:-mr-11">
                   <PhoneMockup
                     src={
                       isDark
@@ -462,12 +462,12 @@ export default function App() {
                     }
                     alt="KemVodnik UN 1202 Detail"
                     theme={theme}
-                    size="sm"
+                    size="xs"
                   />
                 </div>
 
                 {/* Primary Hero Phone (Home ADR Orange Plate) */}
-                <div className="relative z-20">
+                <div className="relative z-20 shrink-0">
                   <PhoneMockup
                     src={
                       isDark
@@ -476,58 +476,12 @@ export default function App() {
                     }
                     alt="KemVodnik Home ADR Orange Plate"
                     theme={theme}
-                    size="md"
+                    size="hero"
                   />
-
-                  {/* Floating authentic ADR placard badge top-left */}
-                  <div
-                    className={`pointer-events-none absolute -left-6 top-10 hidden items-center gap-2 rounded-xl border px-2.5 py-2 shadow-xl backdrop-blur-md md:flex ${
-                      isDark
-                        ? "border-[#3B506B] bg-[#121923]/95"
-                        : "border-slate-300 bg-white/95"
-                    }`}
-                  >
-                    <img
-                      src="./assets/placards/adr_3.png"
-                      alt="ADR Class 3"
-                      className="h-9 w-9 object-contain"
-                    />
-                    <div className="pr-1 leading-tight">
-                      <div className="font-mono text-xs font-extrabold text-[#FF8200]">
-                        UN 1203 · 33
-                      </div>
-                      <div
-                        className={`text-[10px] font-bold ${
-                          isDark ? "text-[#CBD5E1]" : "text-[#334155]"
-                        }`}
-                      >
-                        ERG 128 · PG II
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Floating TIH badge bottom-right */}
-                  <div
-                    className={`pointer-events-none absolute -right-7 bottom-14 hidden items-center gap-2 rounded-xl border px-3 py-2 shadow-xl backdrop-blur-md md:flex ${
-                      isDark
-                        ? "border-[#22C55E]/60 bg-[#0B321B]/95 text-[#86EFAC]"
-                        : "border-[#15803D]/50 bg-[#DCFCE7]/95 text-[#14532D]"
-                    }`}
-                  >
-                    <Wind className="h-4 w-4 shrink-0" />
-                    <div className="leading-tight">
-                      <div className="text-[11px] font-extrabold">
-                        {lang === "sl" ? "Zelena tabela (TIH)" : "Green Table (TIH)"}
-                      </div>
-                      <div className="font-mono text-[10px] font-bold opacity-85">
-                        537 {lang === "sl" ? "metričnih zapisov" : "metric entries"}
-                      </div>
-                    </div>
-                  </div>
                 </div>
 
                 {/* Right angled companion phone (Kemler Keypad) */}
-                <div className="hidden -ml-14 rotate-6 translate-y-6 opacity-90 transition duration-500 hover:z-30 hover:rotate-0 hover:opacity-100 sm:block">
+                <div className="hidden -ml-12 rotate-5 translate-y-5 opacity-85 transition duration-500 hover:z-30 hover:rotate-0 hover:opacity-100 sm:block xl:-ml-11">
                   <PhoneMockup
                     src={
                       isDark
@@ -536,7 +490,7 @@ export default function App() {
                     }
                     alt="KemVodnik Kemler Keypad"
                     theme={theme}
-                    size="sm"
+                    size="xs"
                   />
                 </div>
               </div>
