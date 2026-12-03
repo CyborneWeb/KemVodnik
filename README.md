@@ -197,3 +197,10 @@ npm run dev      # lokalni predogled
 npm run build    # statična gradnja v website/dist/
 ```
 Ob potisku v vejo `main` delovni tok `.github/workflows/deploy-pages.yml` samodejno zgradi in objavi statično spletno stran na GitHub Pages (v nastavitvah repozitorija **Settings → Pages → Source** izberite **GitHub Actions**). Gumb za prenos samodejno pridobi najnovejšo `.apk` datoteko iz **GitHub Releases** (po želji pa lahko v `website/src/config/release.ts` preklopite na lokalno datoteko v `website/public/downloads/`).
+
+---
+
+## Avtor in licenca
+
+Avtor: **Matic Štucin** ([@CyborneWeb](https://github.com/CyborneWeb))  
+Projekt je objavljen pod licenco **MIT** — podrobnosti so v datoteki [LICENSE](LICENSE).

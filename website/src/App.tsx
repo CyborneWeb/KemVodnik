@@ -1005,7 +1005,7 @@ export default function App() {
         }`}
       >
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs font-semibold sm:flex-row sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 sm:justify-start">
             <img
               src="./assets/icon.png"
               alt="KemVodnik"
@@ -1015,9 +1015,28 @@ export default function App() {
               KemVodnik
             </span>
             <span>·</span>
-            <span>ADR 2025 &amp; ERG 2024</span>
+            <span>
+              © 2026{" "}
+              <a
+                href="https://github.com/CyborneWeb"
+                target="_blank"
+                rel="noreferrer"
+                className={`transition hover:text-[#FF8200] ${
+                  isDark ? "text-[#E2E8F0]" : "text-[#090D12]"
+                }`}
+              >
+                Matic Štucin (@CyborneWeb)
+              </a>
+            </span>
             <span>·</span>
-            <span>MIT License</span>
+            <a
+              href={`${RELEASE_CONFIG.repoUrl}/blob/main/LICENSE`}
+              target="_blank"
+              rel="noreferrer"
+              className="transition hover:text-[#FF8200]"
+            >
+              MIT License
+            </a>
           </div>
           <div className="flex items-center gap-5">
             <a
