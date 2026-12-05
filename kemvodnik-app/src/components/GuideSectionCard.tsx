@@ -2,12 +2,14 @@ import React, { useMemo } from "react";
 import { Pressable, StyleSheet, Text, TextStyle, View } from "react-native";
 import { AlertTriangle, BookOpen } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeContext";
+import type { ContentLanguage } from "../types/models";
 
 interface GuideSectionCardProps {
   title: string;
   accentColor?: string;
   icon?: React.ReactNode;
   content: string;
+  language?: ContentLanguage;
   onPressGuide?: (guideNumber: number) => void;
 }
 
@@ -118,6 +120,7 @@ export function GuideSectionCard({
   accentColor,
   icon,
   content,
+  language = "sl",
   onPressGuide,
 }: GuideSectionCardProps) {
   const { palette } = useTheme();
@@ -226,7 +229,9 @@ export function GuideSectionCard({
         {onPressGuide && referencedGuides.length > 0 && (
           <View style={[styles.refButtonsWrap, { borderTopColor: palette.border }]}>
             <Text style={[styles.refLabel, { color: palette.textMuted }]}>
-              POVEZANI ERG VODNIKI (TAPNI ZA OGLED):
+              {language === "en"
+                ? "REFERENCED ERG GUIDES (TAP TO VIEW):"
+                : "POVEZANI ERG VODNIKI (TAPNI ZA OGLED):"}
             </Text>
             <View style={styles.refButtonRow}>
               {referencedGuides.map((gnum) => (
@@ -243,13 +248,17 @@ export function GuideSectionCard({
                     },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel={`Odpri povezani ERG vodnik ${gnum}`}
+                  accessibilityLabel={
+                    language === "en"
+                      ? `Open referenced ERG guide ${gnum}`
+                      : `Odpri povezani ERG vodnik ${gnum}`
+                  }
                 >
                   <BookOpen size={16} color={palette.adrPlateText} strokeWidth={2.5} />
                   <Text
                     style={[styles.refButtonText, { color: palette.adrPlateText }]}
                   >
-                    VODNIK {gnum}
+                    {language === "en" ? `GUIDE ${gnum}` : `VODNIK ${gnum}`}
                   </Text>
                 </Pressable>
               ))}

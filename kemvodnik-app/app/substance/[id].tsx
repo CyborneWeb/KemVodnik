@@ -25,14 +25,18 @@ import { DistanceCard } from "../../src/components/DistanceCard";
 import { ErgGuideModal } from "../../src/components/ErgGuideModal";
 import { GuideSectionCard } from "../../src/components/GuideSectionCard";
 import { HazardBadge } from "../../src/components/HazardBadge";
+import { LanguageToggle } from "../../src/components/LanguageToggle";
 import { ZoneMapCard } from "../../src/components/ZoneMapCard";
 import {
   decodeKemlerDigits,
   describeTunnelCode,
+  getPrimaryEmergencyContact,
 } from "../../src/data/referenceData";
 import { getSubstanceDetailById } from "../../src/db/queries";
+import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 import {
+  ContentLanguage,
   SubstanceDetail,
   hasKemlerWaterX,
   pickLocalized,
@@ -44,11 +48,13 @@ type DetailTab = "hazards" | "ppe" | "response";
 export default function SubstanceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { palette } = useTheme();
+  const { country } = useAppPreferences();
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<DetailTab>("hazards");
+  const [contentLang, setContentLang] = useState<ContentLanguage>("sl");
   const [modalGuideNumber, setModalGuideNumber] = useState<number | null>(null);
   const [tihSelection, setTihSelection] = useState<TihSelection>({
     spillSize: "small",
@@ -111,17 +117,19 @@ export default function SubstanceDetailScreen() {
   const isPoly = substance.has_polymerization === 1;
   const isTih = substance.is_tih_green === 1;
 
+  const isEn = contentLang === "en";
   const kemlerBreakdown = substance.kemler_hin
-    ? decodeKemlerDigits(substance.kemler_hin)
+    ? decodeKemlerDigits(substance.kemler_hin, contentLang)
     : [];
   const tunnelDesc = describeTunnelCode(substance.tunnel_code);
+  const primaryEmergency = getPrimaryEmergencyContact(country);
 
   const handleJumpToTih = () => {
     setActiveTab("ppe");
   };
 
-  const handleCall112 = () => {
-    Linking.openURL("tel:112").catch(() => {});
+  const handleCallPrimaryEmergency = () => {
+    Linking.openURL(`tel:${primaryEmergency.dialNumber}`).catch(() => {});
   };
 
   return (
@@ -199,10 +207,10 @@ export default function SubstanceDetailScreen() {
                 ]}
               >
                 <Text style={[styles.ergGuideText, { color: palette.accent }]}>
-                  ERG Vodič {substance.erg_guide_id}
+                  {isEn ? "ERG Guide" : "ERG Vodič"} {substance.erg_guide_id}
                   {isPoly ? "P" : ""}
                   {guide
-                    ? ` · ${pickLocalized(guide.title_sl, guide.title_en)}`
+                    ? ` · ${pickLocalized(guide.title_sl, guide.title_en, contentLang)}`
                     : ""}
                 </Text>
               </View>
@@ -288,6 +296,11 @@ export default function SubstanceDetailScreen() {
         )}
 
         {/* ================================================================
+            GLOVE-FRIENDLY SL / EN CONTENT LANGUAGE SWITCH (NO DB RE-QUERY)
+           ================================================================ */}
+        <LanguageToggle language={contentLang} onChange={setContentLang} />
+
+        {/* ================================================================
             GLOVE-FRIENDLY 3-TAB SEGMENTED VIEW
            ================================================================ */}
         <View
@@ -367,13 +380,19 @@ export default function SubstanceDetailScreen() {
                 ]}
               >
                 <Text style={[styles.kemlerHeading, { color: palette.accent }]}>
-                  RAZLAGA KEMLERJEVE KODE ({substance.kemler_hin})
+                  {isEn
+                    ? `KEMLER / HIN CODE (${substance.kemler_hin})`
+                    : `RAZLAGA KEMLERJEVE KODE (${substance.kemler_hin})`}
                 </Text>
                 {kemler && (
                   <Text
                     style={[styles.kemlerPrimaryDesc, { color: palette.textPrimary }]}
                   >
-                    {pickLocalized(kemler.description_sl, kemler.description_en)}
+                    {pickLocalized(
+                      kemler.description_sl,
+                      kemler.description_en,
+                      contentLang
+                    )}
                   </Text>
                 )}
                 {kemlerBreakdown.length > 0 && (
@@ -428,19 +447,21 @@ export default function SubstanceDetailScreen() {
             {guide && (
               <>
                 <GuideSectionCard
-                  title="Požar ali eksplozija"
+                  title={isEn ? "Fire or Explosion" : "Požar ali eksplozija"}
                   accentColor={palette.dangerBorder}
                   icon={
                     <Flame size={18} color={palette.dangerBorder} strokeWidth={2.5} />
                   }
                   content={pickLocalized(
                     guide.hazards_fire_sl,
-                    guide.hazards_fire_en
+                    guide.hazards_fire_en,
+                    contentLang
                   )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
-                  title="Nevarnost za zdravje"
+                  title={isEn ? "Health" : "Nevarnost za zdravje"}
                   accentColor={palette.warningBorder}
                   icon={
                     <HeartPulse
@@ -451,8 +472,10 @@ export default function SubstanceDetailScreen() {
                   }
                   content={pickLocalized(
                     guide.hazards_health_sl,
-                    guide.hazards_health_en
+                    guide.hazards_health_en,
+                    contentLang
                   )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
               </>
@@ -468,6 +491,7 @@ export default function SubstanceDetailScreen() {
             {greenDistances.length > 0 && (
               <DistanceCard
                 distances={greenDistances}
+                language={contentLang}
                 onSelectionChange={setTihSelection}
               />
             )}
@@ -482,34 +506,47 @@ export default function SubstanceDetailScreen() {
             {guide && (
               <>
                 <GuideSectionCard
-                  title="Osebna varovalna oprema (OVO)"
+                  title={
+                    isEn
+                      ? "Protective Clothing (PPE)"
+                      : "Osebna varovalna oprema (OVO)"
+                  }
                   accentColor={palette.infoBorder}
                   icon={
                     <Shield size={18} color={palette.infoBorder} strokeWidth={2.5} />
                   }
                   content={pickLocalized(
                     guide.protective_clothing_sl,
-                    guide.protective_clothing_en
+                    guide.protective_clothing_en,
+                    contentLang
                   )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
-                  title="Evakuacija in izolacija"
+                  title={isEn ? "Evacuation" : "Evakuacija in izolacija"}
                   accentColor={palette.dangerBorder}
                   icon={
                     <Wind size={18} color={palette.dangerBorder} strokeWidth={2.5} />
                   }
-                  content={pickLocalized(guide.evacuation_sl, guide.evacuation_en)}
+                  content={pickLocalized(
+                    guide.evacuation_sl,
+                    guide.evacuation_en,
+                    contentLang
+                  )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
-                  title="Varnost ljudi"
+                  title={isEn ? "Public Safety" : "Varnost ljudi"}
                   accentColor={palette.accent}
                   icon={<Users size={18} color={palette.accent} strokeWidth={2.5} />}
                   content={pickLocalized(
                     guide.public_safety_sl,
-                    guide.public_safety_en
+                    guide.public_safety_en,
+                    contentLang
                   )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
               </>
@@ -518,26 +555,28 @@ export default function SubstanceDetailScreen() {
         )}
 
         {/* ================================================================
-            TAB 3: UKREPI (Fire + Spill/Leak + First Aid + Quick 112 Call)
+            TAB 3: UKREPI (Fire + Spill/Leak + First Aid + Country Emergency Call)
            ================================================================ */}
         {activeTab === "response" && (
           <View style={styles.tabContent}>
             {guide && (
               <>
                 <GuideSectionCard
-                  title="Gašenje požara"
+                  title={isEn ? "Fire" : "Gašenje požara"}
                   accentColor={palette.dangerBorder}
                   icon={
                     <Flame size={18} color={palette.dangerBorder} strokeWidth={2.5} />
                   }
                   content={pickLocalized(
                     guide.response_fire_sl,
-                    guide.response_fire_en
+                    guide.response_fire_en,
+                    contentLang
                   )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
-                  title="Razlitje ali uhajanje"
+                  title={isEn ? "Spill or Leak" : "Razlitje ali uhajanje"}
                   accentColor={palette.warningBorder}
                   icon={
                     <Droplets
@@ -548,12 +587,14 @@ export default function SubstanceDetailScreen() {
                   }
                   content={pickLocalized(
                     guide.response_spill_sl,
-                    guide.response_spill_en
+                    guide.response_spill_en,
+                    contentLang
                   )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
-                  title="Prva pomoč"
+                  title={isEn ? "First Aid" : "Prva pomoč"}
                   accentColor={palette.tihGreenBorder}
                   icon={
                     <HeartPulse
@@ -562,15 +603,20 @@ export default function SubstanceDetailScreen() {
                       strokeWidth={2.5}
                     />
                   }
-                  content={pickLocalized(guide.first_aid_sl, guide.first_aid_en)}
+                  content={pickLocalized(
+                    guide.first_aid_sl,
+                    guide.first_aid_en,
+                    contentLang
+                  )}
+                  language={contentLang}
                   onPressGuide={setModalGuideNumber}
                 />
               </>
             )}
 
-            {/* Quick Emergency 112 Call CTA */}
+            {/* Quick Country Primary Emergency Call CTA (independent of SL/EN toggle) */}
             <Pressable
-              onPress={handleCall112}
+              onPress={handleCallPrimaryEmergency}
               style={({ pressed }) => [
                 styles.call112Btn,
                 {
@@ -580,11 +626,11 @@ export default function SubstanceDetailScreen() {
                 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Pokliči 112 Center za obveščanje"
+              accessibilityLabel={`Pokliči ${primaryEmergency.number} ${primaryEmergency.nameSl}`}
             >
               <PhoneCall size={22} color="#FFFFFF" strokeWidth={2.5} />
               <Text style={styles.call112Text}>
-                POKLIČI 112 (Center za obveščanje)
+                POKLIČI {primaryEmergency.number} ({primaryEmergency.nameSl})
               </Text>
             </Pressable>
           </View>
@@ -594,6 +640,8 @@ export default function SubstanceDetailScreen() {
       {/* Cross-referenced ERG Guide Pop-up Modal */}
       <ErgGuideModal
         guideNumber={modalGuideNumber}
+        language={contentLang}
+        onChangeLanguage={setContentLang}
         onClose={() => setModalGuideNumber(null)}
       />
     </>

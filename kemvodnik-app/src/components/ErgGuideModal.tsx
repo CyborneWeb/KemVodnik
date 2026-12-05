@@ -22,13 +22,16 @@ import {
 } from "lucide-react-native";
 import { getErgGuideByNumber } from "../db/queries";
 import { useTheme } from "../theme/ThemeContext";
-import { ErgGuide, pickLocalized } from "../types/models";
+import { ContentLanguage, ErgGuide, pickLocalized } from "../types/models";
 import { GuideSectionCard } from "./GuideSectionCard";
+import { LanguageToggle } from "./LanguageToggle";
 
 type ModalTab = "hazards" | "ppe" | "response";
 
 interface ErgGuideModalProps {
   guideNumber: number | null;
+  language?: ContentLanguage;
+  onChangeLanguage?: (lang: ContentLanguage) => void;
   onClose: () => void;
 }
 
@@ -36,12 +39,28 @@ interface ErgGuideModalProps {
  * Offline pop-up modal displaying a cross-referenced ERG Orange Guide (e.g. VODNIK 169)
  * without leaving the current substance detail screen. Supports nested guide jumps with back history.
  */
-export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
+export function ErgGuideModal({
+  guideNumber,
+  language,
+  onChangeLanguage,
+  onClose,
+}: ErgGuideModalProps) {
   const { palette } = useTheme();
   const [history, setHistory] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState<ModalTab>("hazards");
   const [guide, setGuide] = useState<ErgGuide | null>(null);
   const [loading, setLoading] = useState(false);
+  const [localLanguage, setLocalLanguage] = useState<ContentLanguage>("sl");
+
+  const activeLanguage: ContentLanguage = language ?? localLanguage;
+  const isEn = activeLanguage === "en";
+  const handleChangeLanguage = (next: ContentLanguage) => {
+    if (onChangeLanguage) {
+      onChangeLanguage(next);
+    } else {
+      setLocalLanguage(next);
+    }
+  };
 
   // Sync modal history stack whenever the parent opens a guide number
   useEffect(() => {
@@ -156,11 +175,15 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
                 numberOfLines={2}
               >
                 {guide
-                  ? pickLocalized(guide.title_sl, guide.title_en)
-                  : `ERG Vodnik ${currentGuideNum ?? ""}`}
+                  ? pickLocalized(guide.title_sl, guide.title_en, activeLanguage)
+                  : isEn
+                    ? `ERG Guide ${currentGuideNum ?? ""}`
+                    : `ERG Vodnik ${currentGuideNum ?? ""}`}
               </Text>
               <Text style={[styles.headerSub, { color: palette.textMuted }]}>
-                Povezani oranžni vodnik ERG 2024
+                {isEn
+                  ? "Cross-referenced ERG 2024 Orange Guide (EN)"
+                  : "Povezani oranžni vodnik ERG 2024"}
               </Text>
             </View>
           </View>
@@ -183,8 +206,12 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
           </Pressable>
         </View>
 
-        {/* 3-Tab Switcher */}
+        {/* SL / EN Language Toggle + 3-Tab Switcher */}
         <View style={[styles.tabWrap, { backgroundColor: palette.background }]}>
+          <LanguageToggle
+            language={activeLanguage}
+            onChange={handleChangeLanguage}
+          />
           <View
             style={[
               styles.tabBar,
@@ -257,19 +284,21 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
             {activeTab === "hazards" && (
               <>
                 <GuideSectionCard
-                  title="Požar ali eksplozija"
+                  title={isEn ? "Fire or Explosion" : "Požar ali eksplozija"}
                   accentColor={palette.dangerBorder}
                   icon={
                     <Flame size={18} color={palette.dangerBorder} strokeWidth={2.5} />
                   }
                   content={pickLocalized(
                     guide.hazards_fire_sl,
-                    guide.hazards_fire_en
+                    guide.hazards_fire_en,
+                    activeLanguage
                   )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
                 <GuideSectionCard
-                  title="Nevarnost za zdravje"
+                  title={isEn ? "Health" : "Nevarnost za zdravje"}
                   accentColor={palette.warningBorder}
                   icon={
                     <HeartPulse
@@ -280,8 +309,10 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
                   }
                   content={pickLocalized(
                     guide.hazards_health_sl,
-                    guide.hazards_health_en
+                    guide.hazards_health_en,
+                    activeLanguage
                   )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
               </>
@@ -290,34 +321,47 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
             {activeTab === "ppe" && (
               <>
                 <GuideSectionCard
-                  title="Osebna varovalna oprema (OVO)"
+                  title={
+                    isEn
+                      ? "Protective Clothing (PPE)"
+                      : "Osebna varovalna oprema (OVO)"
+                  }
                   accentColor={palette.infoBorder}
                   icon={
                     <Shield size={18} color={palette.infoBorder} strokeWidth={2.5} />
                   }
                   content={pickLocalized(
                     guide.protective_clothing_sl,
-                    guide.protective_clothing_en
+                    guide.protective_clothing_en,
+                    activeLanguage
                   )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
                 <GuideSectionCard
-                  title="Evakuacija in izolacija"
+                  title={isEn ? "Evacuation" : "Evakuacija in izolacija"}
                   accentColor={palette.dangerBorder}
                   icon={
                     <Wind size={18} color={palette.dangerBorder} strokeWidth={2.5} />
                   }
-                  content={pickLocalized(guide.evacuation_sl, guide.evacuation_en)}
+                  content={pickLocalized(
+                    guide.evacuation_sl,
+                    guide.evacuation_en,
+                    activeLanguage
+                  )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
                 <GuideSectionCard
-                  title="Varnost ljudi"
+                  title={isEn ? "Public Safety" : "Varnost ljudi"}
                   accentColor={palette.accent}
                   icon={<Users size={18} color={palette.accent} strokeWidth={2.5} />}
                   content={pickLocalized(
                     guide.public_safety_sl,
-                    guide.public_safety_en
+                    guide.public_safety_en,
+                    activeLanguage
                   )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
               </>
@@ -326,19 +370,21 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
             {activeTab === "response" && (
               <>
                 <GuideSectionCard
-                  title="Gašenje požara"
+                  title={isEn ? "Fire" : "Gašenje požara"}
                   accentColor={palette.dangerBorder}
                   icon={
                     <Flame size={18} color={palette.dangerBorder} strokeWidth={2.5} />
                   }
                   content={pickLocalized(
                     guide.response_fire_sl,
-                    guide.response_fire_en
+                    guide.response_fire_en,
+                    activeLanguage
                   )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
                 <GuideSectionCard
-                  title="Razlitje ali uhajanje"
+                  title={isEn ? "Spill or Leak" : "Razlitje ali uhajanje"}
                   accentColor={palette.warningBorder}
                   icon={
                     <Droplets
@@ -349,12 +395,14 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
                   }
                   content={pickLocalized(
                     guide.response_spill_sl,
-                    guide.response_spill_en
+                    guide.response_spill_en,
+                    activeLanguage
                   )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
                 <GuideSectionCard
-                  title="Prva pomoč"
+                  title={isEn ? "First Aid" : "Prva pomoč"}
                   accentColor={palette.tihGreenBorder}
                   icon={
                     <HeartPulse
@@ -363,7 +411,12 @@ export function ErgGuideModal({ guideNumber, onClose }: ErgGuideModalProps) {
                       strokeWidth={2.5}
                     />
                   }
-                  content={pickLocalized(guide.first_aid_sl, guide.first_aid_en)}
+                  content={pickLocalized(
+                    guide.first_aid_sl,
+                    guide.first_aid_en,
+                    activeLanguage
+                  )}
+                  language={activeLanguage}
                   onPressGuide={handleOpenNestedGuide}
                 />
               </>
@@ -457,6 +510,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingTop: 10,
     paddingBottom: 6,
+    gap: 8,
   },
   tabBar: {
     flexDirection: "row",

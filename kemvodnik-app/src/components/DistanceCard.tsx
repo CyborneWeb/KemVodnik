@@ -9,11 +9,12 @@ import {
   Wind,
 } from "lucide-react-native";
 import { useTheme } from "../theme/ThemeContext";
-import { ErgGreenDistance, pickLocalized } from "../types/models";
+import { ContentLanguage, ErgGreenDistance, pickLocalized } from "../types/models";
 import type { TihSelection } from "../utils/zoneCalculator";
 
 interface DistanceCardProps {
   distances: ErgGreenDistance[];
+  language?: ContentLanguage;
   onSelectionChange?: (selection: TihSelection) => void;
 }
 
@@ -37,8 +38,13 @@ function formatMeters(val: number | null): string {
  *  - Day (Dan) / Night (Noč)
  *  - On Land (Na kopnem) / Spilled in Water (V vodi), when both entries exist
  */
-export function DistanceCard({ distances, onSelectionChange }: DistanceCardProps) {
+export function DistanceCard({
+  distances,
+  language = "sl",
+  onSelectionChange,
+}: DistanceCardProps) {
   const { palette } = useTheme();
+  const isEn = language === "en";
   const [spillSize, setSpillSize] = useState<SpillSize>("small");
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("day");
 
@@ -75,13 +81,13 @@ export function DistanceCard({ distances, onSelectionChange }: DistanceCardProps
         d.large_day_km,
         d.large_night_km,
         d.generated_gases_sl || d.generated_gases_en,
-        pickLocalized(d.material_name_sl, d.material_name_en).toLowerCase(),
+        pickLocalized(d.material_name_sl, d.material_name_en, language).toLowerCase(),
       ].join("|");
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
-  }, [distances, hasBothScenarios, inWater]);
+  }, [distances, hasBothScenarios, inWater, language]);
 
   if (distances.length === 0) {
     return null;
@@ -102,10 +108,14 @@ export function DistanceCard({ distances, onSelectionChange }: DistanceCardProps
         <ShieldAlert size={22} color={palette.tihGreenText} strokeWidth={2.5} />
         <View style={styles.headerTextWrap}>
           <Text style={[styles.title, { color: palette.tihGreenText }]}>
-            ZELENA TABELA – STRUPENO PRI VDIHAVANJU (TIH)
+            {isEn
+              ? "GREEN TABLE – TOXIC INHALATION HAZARD (TIH)"
+              : "ZELENA TABELA – STRUPENO PRI VDIHAVANJU (TIH)"}
           </Text>
           <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-            Začetna izolacija in zaščita prebivalstva v smeri vetra (metrične enote)
+            {isEn
+              ? "Initial isolation and downwind protective action distances (metric)"
+              : "Začetna izolacija in zaščita prebivalstva v smeri vetra (metrične enote)"}
           </Text>
         </View>
       </View>
@@ -318,8 +328,16 @@ export function DistanceCard({ distances, onSelectionChange }: DistanceCardProps
 
       {/* Distance Cards for each matching entry */}
       {visibleEntries.map((entry) => {
-        const matName = pickLocalized(entry.material_name_sl, entry.material_name_en);
-        const gases = pickLocalized(entry.generated_gases_sl, entry.generated_gases_en);
+        const matName = pickLocalized(
+          entry.material_name_sl,
+          entry.material_name_en,
+          language
+        );
+        const gases = pickLocalized(
+          entry.generated_gases_sl,
+          entry.generated_gases_en,
+          language
+        );
         const isLargeTable3 =
           spillSize === "large" &&
           entry.large_isolate_m === null &&
@@ -430,7 +448,9 @@ export function DistanceCard({ distances, onSelectionChange }: DistanceCardProps
                 ]}
               >
                 <Text style={[styles.gasLabel, { color: palette.dangerText }]}>
-                  SPROŠČENI STRUPENI PLINI OB RAZLITJU V VODO (TABELA 2):
+                  {isEn
+                    ? "TOXIC GASES PRODUCED WHEN SPILLED IN WATER (TABLE 2):"
+                    : "SPROŠČENI STRUPENI PLINI OB RAZLITJU V VODO (TABELA 2):"}
                 </Text>
                 <Text style={[styles.gasValue, { color: palette.textPrimary }]}>
                   {gases}

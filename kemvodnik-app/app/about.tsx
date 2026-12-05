@@ -20,13 +20,16 @@ import {
   Database,
   Download,
   ExternalLink,
+  Globe,
   Info,
   RefreshCw,
   ShieldCheck,
   WifiOff,
   X,
 } from "lucide-react-native";
+import { COUNTRIES, getCountryInfo } from "../src/data/referenceData";
 import { DatabaseStats, getDatabaseStats } from "../src/db/database";
+import { useAppPreferences } from "../src/preferences/AppPreferencesContext";
 import {
   checkForAppUpdate,
   DownloadProgressInfo,
@@ -62,10 +65,12 @@ type UpdateUiState =
 
 export default function AboutScreen() {
   const { palette } = useTheme();
+  const { country, setCountry } = useAppPreferences();
   const [stats, setStats] = useState<DatabaseStats | null>(null);
   const [updateState, setUpdateState] = useState<UpdateUiState>({ phase: "idle" });
   const downloadAbortRef = useRef<AbortController | null>(null);
   const currentVersion = getCurrentAppVersion();
+  const activeCountryInfo = getCountryInfo(country);
 
   useEffect(() => {
     getDatabaseStats()
@@ -200,6 +205,85 @@ export default function AboutScreen() {
             hitro iskanje nevarnih snovi (UN, Kemler/HIN, ime snovi) ter takojšen
             pregled nevarnosti, osebne varovalne opreme (OVO), varnostnih razdalj in
             ukrepov posredovanja brez internetne povezave.
+          </Text>
+        </View>
+
+        {/* Country & Offline Emergency Numbers Setting Card */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.updateHeaderRow}>
+            <View style={styles.cardHeaderRow}>
+              <Globe size={18} color={palette.accent} strokeWidth={2.4} />
+              <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+                DRŽAVA IN NUJNE ŠTEVILKE
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.versionChip,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <Text style={[styles.versionChipText, { color: palette.textSecondary }]}>
+                {activeCountryInfo.code}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
+            Izbrana država določa prikazane številke za klic v sili v zavihku
+            Orodja in na gumbu za hiter klic (neodvisno od jezika SL / EN).
+          </Text>
+
+          <View
+            style={styles.countryPillsRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Izbira države za nujne številke"
+          >
+            {COUNTRIES.map((item) => {
+              const selected = item.code === country;
+              return (
+                <Pressable
+                  key={item.code}
+                  onPress={() => setCountry(item.code)}
+                  style={[
+                    styles.countryPill,
+                    {
+                      backgroundColor: selected
+                        ? palette.accent
+                        : palette.surfaceElevated,
+                      borderColor: selected ? palette.accent : palette.borderStrong,
+                    },
+                  ]}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
+                  accessibilityLabel={`Država ${item.nameSl}`}
+                >
+                  <Text
+                    style={[
+                      styles.countryPillText,
+                      {
+                        color: selected ? palette.accentText : palette.textPrimary,
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {item.code === "US" ? "US · ZDA" : `${item.code} · ${item.nameSl}`}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={[styles.statusMeta, { color: palette.textMuted }]}>
+            {activeCountryInfo.summarySl}
           </Text>
         </View>
 
@@ -893,6 +977,24 @@ const styles = StyleSheet.create({
   versionChipText: {
     fontSize: 12,
     fontWeight: "800",
+  },
+  countryPillsRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  countryPill: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 8,
+  },
+  countryPillText: {
+    fontSize: 12,
+    fontWeight: "900",
+    textAlign: "center",
   },
   actionButton: {
     minHeight: 48,

@@ -34,6 +34,7 @@ import {
   Wind,
   X,
 } from "lucide-react-native";
+import { requestOptionalLocationPermission } from "../preferences/preferencesStorage";
 import { useTheme } from "../theme/ThemeContext";
 import { ErgGreenDistance, ErgGuide } from "../types/models";
 import {
@@ -917,7 +918,7 @@ export function ZoneMapCard({
     async (forceSnapSpillCenter: boolean) => {
       setGpsStatus("locating");
       try {
-        const perm = await Location.requestForegroundPermissionsAsync();
+        const perm = await requestOptionalLocationPermission(Location);
         if (perm.status !== "granted") {
           setGpsStatus("denied");
           return;

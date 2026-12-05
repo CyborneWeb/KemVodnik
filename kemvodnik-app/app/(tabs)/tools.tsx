@@ -20,12 +20,15 @@ import {
 import { ADR_CLASSES, AdrDiamond } from "../../src/components/AdrPlacardBadge";
 import { HazardBadge } from "../../src/components/HazardBadge";
 import {
+  COUNTRIES,
   KEMLER_DIGITS,
-  SLOVENIAN_EMERGENCY_CONTACTS,
   TUNNEL_CODE_MEANINGS,
   decodeKemlerDigits,
+  getCountryInfo,
+  getEmergencyContacts,
 } from "../../src/data/referenceData";
 import { searchKemlerCodes } from "../../src/db/queries";
+import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { KemlerCode, hasKemlerWaterX, pickLocalized } from "../../src/types/models";
 
@@ -35,7 +38,10 @@ const KEYPAD_KEYS = ["X", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as c
 
 export default function ToolsScreen() {
   const { palette } = useTheme();
+  const { country, setCountry } = useAppPreferences();
   const [activeTab, setActiveTab] = useState<ToolsTab>("kemler");
+  const activeCountryInfo = getCountryInfo(country);
+  const emergencyContacts = getEmergencyContacts(country);
 
   // Kemler Decoder state
   const [kemlerInput, setKemlerInput] = useState("");
@@ -609,18 +615,64 @@ export default function ToolsScreen() {
         )}
 
         {/* ================================================================
-            TOOL 3: NUJNE ŠTEVILKE (SLOVENIJA – HITRI KLIC)
+            TOOL 3: NUJNE ŠTEVILKE (PO IZBRANI DRŽAVI – HITRI KLIC)
            ================================================================ */}
         {activeTab === "contacts" && (
           <View style={styles.sectionStack}>
             <Text style={[styles.listTitle, { color: palette.textSecondary }]}>
-              NUJNE TELEFONSKE ŠTEVILKE – SLOVENIJA
+              NUJNE TELEFONSKE ŠTEVILKE – {activeCountryInfo.nameSl.toUpperCase()}
             </Text>
             <Text style={[styles.contactsHint, { color: palette.textMuted }]}>
-              Tapnite kartico za takojšen klic neposredno s terena.
+              Tapnite kartico za takojšen klic neposredno s terena (deluje brez povezave).
             </Text>
 
-            {SLOVENIAN_EMERGENCY_CONTACTS.map((contact) => {
+            {/* Glove-friendly Country Switcher */}
+            <View
+              style={[
+                styles.countrySwitchBar,
+                {
+                  backgroundColor: palette.surface,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Izbira države za nujne številke"
+            >
+              {COUNTRIES.map((item) => {
+                const selected = item.code === country;
+                return (
+                  <Pressable
+                    key={item.code}
+                    onPress={() => setCountry(item.code)}
+                    style={[
+                      styles.countrySwitchBtn,
+                      {
+                        backgroundColor: selected ? palette.accent : "transparent",
+                      },
+                    ]}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Država ${item.nameSl}`}
+                  >
+                    <Text
+                      style={[
+                        styles.countrySwitchText,
+                        {
+                          color: selected
+                            ? palette.accentText
+                            : palette.textSecondary,
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {item.code === "US" ? "US · ZDA" : `${item.code} · ${item.nameSl}`}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {emergencyContacts.map((contact) => {
               const isCritical = contact.priority === "critical";
               const isMedical = contact.priority === "medical";
               const borderColor = isCritical
@@ -925,6 +977,27 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
     marginTop: -6,
+  },
+  countrySwitchBar: {
+    flexDirection: "row",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 4,
+    gap: 4,
+    marginBottom: 4,
+  },
+  countrySwitchBtn: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 6,
+  },
+  countrySwitchText: {
+    fontSize: 12,
+    fontWeight: "900",
+    textAlign: "center",
   },
   contactCard: {
     borderRadius: 14,

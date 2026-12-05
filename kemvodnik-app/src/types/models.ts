@@ -90,18 +90,23 @@ export interface RecentLookup {
   viewedAt: number;
 }
 
+export type ContentLanguage = "sl" | "en";
+
 /**
- * Prefer Slovenian (`sl`) text; fall back to English (`en`) when empty or null.
+ * Pick localized text for the requested content language (`sl` default, or `en` original ERG).
+ * Gracefully falls back to the other language whenever the preferred translation is empty or null.
  */
 export function pickLocalized(
   sl: string | null | undefined,
-  en: string | null | undefined
+  en: string | null | undefined,
+  lang: ContentLanguage = "sl"
 ): string {
   const slTrim = sl?.trim();
-  if (slTrim) {
-    return slTrim;
+  const enTrim = en?.trim();
+  if (lang === "en") {
+    return enTrim || slTrim || "";
   }
-  return en?.trim() ?? "";
+  return slTrim || enTrim || "";
 }
 
 /**

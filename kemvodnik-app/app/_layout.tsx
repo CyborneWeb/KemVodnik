@@ -5,7 +5,12 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AlertTriangle, RefreshCw } from "lucide-react-native";
+import { OnboardingScreen } from "../src/components/OnboardingScreen";
 import { getDatabase } from "../src/db/database";
+import {
+  AppPreferencesProvider,
+  useAppPreferences,
+} from "../src/preferences/AppPreferencesContext";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
 
 // Keep native splash visible until our first branded React frame renders
@@ -23,6 +28,8 @@ const MIN_SPLASH_MS = 450;
 
 function RootNavigator() {
   const { palette, isDark } = useTheme();
+  const { country, onboardingCompleted, hydrated, completeOnboarding } =
+    useAppPreferences();
   const [ready, setReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const nativeSplashHiddenRef = useRef(false);
@@ -55,10 +62,10 @@ function RootNavigator() {
   }, [bootDatabase]);
 
   useEffect(() => {
-    if (ready || initError) {
+    if ((ready && hydrated) || initError) {
       hideNativeSplash();
     }
-  }, [ready, initError, hideNativeSplash]);
+  }, [ready, hydrated, initError, hideNativeSplash]);
 
   if (initError) {
     return (
@@ -93,7 +100,7 @@ function RootNavigator() {
     );
   }
 
-  if (!ready) {
+  if (!ready || !hydrated) {
     return (
       <View
         style={[styles.bootScreen, { backgroundColor: "#0B1017" }]}
@@ -120,6 +127,18 @@ function RootNavigator() {
           <Text style={styles.bootSub}>Pripravljam podatkovno bazo...</Text>
         </View>
       </View>
+    );
+  }
+
+  if (!onboardingCompleted) {
+    return (
+      <>
+        <StatusBar style={isDark ? "light" : "dark"} />
+        <OnboardingScreen
+          initialCountry={country}
+          onComplete={completeOnboarding}
+        />
+      </>
     );
   }
 
@@ -158,7 +177,9 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <RootNavigator />
+        <AppPreferencesProvider>
+          <RootNavigator />
+        </AppPreferencesProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );
