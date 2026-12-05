@@ -27,20 +27,23 @@ import {
   clearRecentLookups,
   getRecentLookups,
 } from "../../src/db/recents";
+import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { KemlerCode, RecentLookup, SubstanceSearchResult } from "../../src/types/models";
 
 const QUICK_UN_PRESETS = [
-  { un: "1202", label: "1202 · Dizel/Kurilno olje" },
-  { un: "1203", label: "1203 · Bencin" },
-  { un: "1075", label: "1075 · UNP / Plin" },
-  { un: "1005", label: "1005 · Amoniak" },
-  { un: "1017", label: "1017 · Klor" },
-  { un: "1830", label: "1830 · Žveplova kislina" },
+  { un: "1202", labelSl: "1202 · Dizel/Kurilno olje", labelEn: "1202 · Diesel / Fuel Oil" },
+  { un: "1203", labelSl: "1203 · Bencin", labelEn: "1203 · Gasoline / Petrol" },
+  { un: "1075", labelSl: "1075 · UNP / Plin", labelEn: "1075 · LPG / Petroleum Gases" },
+  { un: "1005", labelSl: "1005 · Amoniak", labelEn: "1005 · Ammonia" },
+  { un: "1017", labelSl: "1017 · Klor", labelEn: "1017 · Chlorine" },
+  { un: "1830", labelSl: "1830 · Žveplova kislina", labelEn: "1830 · Sulfuric Acid" },
 ];
 
 export default function HomeSearchScreen() {
   const { palette } = useTheme();
+  const { language } = useAppPreferences();
+  const isEn = language === "en";
   const router = useRouter();
 
   // ADR Orange Plate state
@@ -202,7 +205,9 @@ export default function HomeSearchScreen() {
       {/* Glove-Friendly FTS5 Text Search Bar */}
       <View style={styles.searchSection}>
         <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
-          ISKANJE PO IMENU SNOVI ALI ŠTEVILKI
+          {isEn
+            ? "SEARCH BY SUBSTANCE NAME OR NUMBER"
+            : "ISKANJE PO IMENU SNOVI ALI ŠTEVILKI"}
         </Text>
         <View
           style={[
@@ -217,13 +222,21 @@ export default function HomeSearchScreen() {
           <TextInput
             value={textQuery}
             onChangeText={setTextQuery}
-            placeholder="npr. amoniak, klor, zveplova, kurilno olje, 1203..."
+            placeholder={
+              isEn
+                ? "e.g. ammonia, chlorine, sulfuric acid, diesel, 1203..."
+                : "npr. amoniak, klor, zveplova, kurilno olje, 1203..."
+            }
             placeholderTextColor={palette.textMuted}
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="search"
             style={[styles.searchInput, { color: palette.textPrimary }]}
-            accessibilityLabel="Iskanje nevarne snovi po imenu ali UN številu"
+            accessibilityLabel={
+              isEn
+                ? "Search hazardous substance by name or UN number"
+                : "Iskanje nevarne snovi po imenu ali UN številu"
+            }
           />
           {textQuery.length > 0 && (
             <Pressable
@@ -233,7 +246,7 @@ export default function HomeSearchScreen() {
                 { backgroundColor: palette.surfaceElevated },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Počisti iskalno polje"
+              accessibilityLabel={isEn ? "Clear search input" : "Počisti iskalno polje"}
               hitSlop={6}
             >
               <XIcon size={18} color={palette.textPrimary} strokeWidth={2.5} />
@@ -249,7 +262,7 @@ export default function HomeSearchScreen() {
             <View style={styles.sectionTitleWithIcon}>
               <Zap size={14} color={palette.accent} strokeWidth={2.5} />
               <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
-                POGOSTE INTERVENCIJE
+                {isEn ? "COMMON INCIDENTS" : "POGOSTE INTERVENCIJE"}
               </Text>
             </View>
           </View>
@@ -273,7 +286,7 @@ export default function HomeSearchScreen() {
                   style={[styles.presetChipText, { color: palette.textPrimary }]}
                   numberOfLines={1}
                 >
-                  {preset.label}
+                  {isEn ? preset.labelEn : preset.labelSl}
                 </Text>
               </Pressable>
             ))}
@@ -286,15 +299,21 @@ export default function HomeSearchScreen() {
         {hasActiveQuery ? (
           <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
             {isSearching
-              ? "ISKANJE..."
-              : `REZULTATI (${results.length}${results.length === 50 ? "+" : ""})`}
+              ? isEn
+                ? "SEARCHING..."
+                : "ISKANJE..."
+              : `${isEn ? "RESULTS" : "REZULTATI"} (${results.length}${
+                  results.length === 50 ? "+" : ""
+                })`}
           </Text>
         ) : (
           <>
             <View style={styles.sectionTitleWithIcon}>
               <Clock size={14} color={palette.textMuted} strokeWidth={2.4} />
               <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
-                ZADNJI OGLEDI ({recents.length})
+                {isEn
+                  ? `RECENT LOOKUPS (${recents.length})`
+                  : `ZADNJI OGLEDI (${recents.length})`}
               </Text>
             </View>
             {recents.length > 0 && (
@@ -309,12 +328,12 @@ export default function HomeSearchScreen() {
                   },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Počisti zadnje oglede"
+                accessibilityLabel={isEn ? "Clear recent lookups" : "Počisti zadnje oglede"}
                 hitSlop={6}
               >
                 <Trash2 size={14} color={palette.textMuted} strokeWidth={2.2} />
                 <Text style={[styles.clearRecentsText, { color: palette.textMuted }]}>
-                  Počisti
+                  {isEn ? "Clear" : "Počisti"}
                 </Text>
               </Pressable>
             )}
@@ -334,10 +353,12 @@ export default function HomeSearchScreen() {
           ]}
         >
           <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>
-            Ni najdenih snovi
+            {isEn ? "No substances found" : "Ni najdenih snovi"}
           </Text>
           <Text style={[styles.emptySubtitle, { color: palette.textMuted }]}>
-            Preverite UN število, Kemler kodo ali poskusite z angleškim imenom snovi.
+            {isEn
+              ? "Check the UN number, Kemler code, or try searching with the Slovenian or English name."
+              : "Preverite UN število, Kemler kodo ali poskusite z angleškim imenom snovi."}
           </Text>
           <Pressable
             onPress={handleClearAll}
@@ -345,7 +366,7 @@ export default function HomeSearchScreen() {
             accessibilityRole="button"
           >
             <Text style={[styles.resetBtnText, { color: palette.accentText }]}>
-              Počisti vse filtre
+              {isEn ? "Clear all filters" : "Počisti vse filtre"}
             </Text>
           </Pressable>
         </View>
@@ -361,10 +382,12 @@ export default function HomeSearchScreen() {
           ]}
         >
           <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>
-            Še nimate zadnjih ogledov
+            {isEn ? "No recent lookups yet" : "Še nimate zadnjih ogledov"}
           </Text>
           <Text style={[styles.emptySubtitle, { color: palette.textMuted }]}>
-            Vnesite Kemler ali 4-mestno UN število na oranžni tabli ali poiščite snov po imenu.
+            {isEn
+              ? "Enter a Kemler code or 4-digit UN number on the orange plate, or search by substance name."
+              : "Vnesite Kemler ali 4-mestno UN število na oranžni tabli ali poiščite snov po imenu."}
           </Text>
         </View>
       );

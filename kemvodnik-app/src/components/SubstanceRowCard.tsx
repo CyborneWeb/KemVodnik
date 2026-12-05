@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ChevronRight } from "lucide-react-native";
+import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { useTheme } from "../theme/ThemeContext";
 import { hasKemlerWaterX, pickLocalized } from "../types/models";
 import { HazardBadge } from "./HazardBadge";
@@ -27,11 +28,14 @@ interface SubstanceRowCardProps {
 
 export function SubstanceRowCard({ item, onPress }: SubstanceRowCardProps) {
   const { palette } = useTheme();
+  const { language } = useAppPreferences();
+  const isEn = language === "en";
 
-  const primaryName = pickLocalized(item.name_sl, item.name_en);
-  const showEnglishSubtitle =
-    Boolean(item.name_sl?.trim()) &&
-    item.name_sl.trim().toLowerCase() !== item.name_en.trim().toLowerCase();
+  const primaryName = pickLocalized(item.name_sl, item.name_en, language);
+  const secondaryName = isEn ? item.name_sl : item.name_en;
+  const showSecondarySubtitle =
+    Boolean(secondaryName?.trim()) &&
+    secondaryName.trim().toLowerCase() !== primaryName.trim().toLowerCase();
 
   const isWaterX =
     hasKemlerWaterX(item.kemler_hin) || item.kemler_reacts_with_water === 1;
@@ -101,12 +105,12 @@ export function SubstanceRowCard({ item, onPress }: SubstanceRowCardProps) {
           {primaryName}
         </Text>
 
-        {showEnglishSubtitle && (
+        {showSecondarySubtitle && (
           <Text
             style={[styles.nameSubtitle, { color: palette.textMuted }]}
             numberOfLines={1}
           >
-            {item.name_en}
+            {secondaryName}
           </Text>
         )}
 
@@ -120,7 +124,7 @@ export function SubstanceRowCard({ item, onPress }: SubstanceRowCardProps) {
               ]}
             >
               <Text style={[styles.metaPillText, { color: palette.textSecondary }]}>
-                Razred {item.adr_class}
+                {isEn ? "Class" : "Razred"} {item.adr_class}
               </Text>
             </View>
           )}

@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Globe,
+  Languages,
   MapPin,
   ShieldCheck,
 } from "lucide-react-native";
@@ -24,34 +25,56 @@ import {
 } from "../data/referenceData";
 import {
   checkLocationPermissionStatus,
+  DEFAULT_LANGUAGE,
   LocationPermissionState,
   requestOptionalLocationPermission,
 } from "../preferences/preferencesStorage";
 import { useTheme } from "../theme/ThemeContext";
+import type { ContentLanguage } from "../types/models";
+import { LanguageToggle } from "./LanguageToggle";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const APP_LOGO = require("../../assets/splash-icon.png");
 
 interface OnboardingScreenProps {
   initialCountry?: CountryCode;
-  onComplete: (confirmedCountry: CountryCode) => Promise<void> | void;
+  initialLanguage?: ContentLanguage;
+  onChangeLanguage?: (next: ContentLanguage) => void;
+  onComplete: (
+    confirmedCountry: CountryCode,
+    confirmedLanguage: ContentLanguage
+  ) => Promise<void> | void;
 }
 
 /**
  * First-launch onboarding:
- * 1. Explicit country confirmation (Slovenia pre-selected as default) for offline emergency numbers.
- * 2. Optional foreground location permission explanation & request (used solely for the GPS safety zone map).
+ * 1. App-wide language selection (SL / EN), independent of country and emergency numbers.
+ * 2. Explicit country confirmation (Slovenia pre-selected as default) for offline emergency numbers.
+ * 3. Optional foreground location permission explanation & request (used solely for the GPS safety zone map).
  *    Denying or skipping location never blocks core offline usage.
  */
 export function OnboardingScreen({
   initialCountry = DEFAULT_COUNTRY,
+  initialLanguage = DEFAULT_LANGUAGE,
+  onChangeLanguage,
   onComplete,
 }: OnboardingScreenProps) {
   const { palette } = useTheme();
-  const [selectedCountry, setSelectedCountry] = useState<CountryCode>(initialCountry);
-  const [locStatus, setLocStatus] = useState<LocationPermissionState>("undetermined");
+  const [selectedLanguage, setSelectedLanguage] =
+    useState<ContentLanguage>(initialLanguage);
+  const [selectedCountry, setSelectedCountry] =
+    useState<CountryCode>(initialCountry);
+  const [locStatus, setLocStatus] =
+    useState<LocationPermissionState>("undetermined");
   const [locBusy, setLocBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const isEn = selectedLanguage === "en";
+
+  const handleSelectLanguage = (next: ContentLanguage) => {
+    setSelectedLanguage(next);
+    onChangeLanguage?.(next);
+  };
 
   useEffect(() => {
     checkLocationPermissionStatus(Location)
@@ -70,7 +93,7 @@ export function OnboardingScreen({
     if (submitting) return;
     setSubmitting(true);
     try {
-      await onComplete(selectedCountry);
+      await onComplete(selectedCountry, selectedLanguage);
     } finally {
       setSubmitting(false);
     }
@@ -89,15 +112,44 @@ export function OnboardingScreen({
         <View style={styles.header}>
           <Image source={APP_LOGO} style={styles.logo} resizeMode="contain" />
           <Text style={[styles.title, { color: palette.textPrimary }]}>
-            Dobrodošli v KemVodnik
+            {isEn ? "Welcome to KemVodnik" : "Dobrodošli v KemVodnik"}
           </Text>
           <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-            Pred prvo uporabo potrdite državo za nujne številke in po želji
-            omogočite dostop do lokacije.
+            {isEn
+              ? "Before first use, choose your app language, confirm your country for emergency numbers, and optionally allow location access."
+              : "Pred prvo uporabo izberite jezik aplikacije, potrdite državo za nujne številke in po želji omogočite dostop do lokacije."}
           </Text>
         </View>
 
-        {/* STEP 1: Country Selection (Default: Slovenia) */}
+        {/* STEP 1: App-Wide Language Selection (SL / EN) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.borderStrong },
+          ]}
+        >
+          <View style={styles.cardTitleRow}>
+            <Languages size={18} color={palette.accent} strokeWidth={2.4} />
+            <Text style={[styles.cardTitle, { color: palette.accent }]}>
+              {isEn
+                ? "1. APP LANGUAGE (SL / EN)"
+                : "1. JEZIK APLIKACIJE (SL / EN)"}
+            </Text>
+          </View>
+
+          <Text style={[styles.cardDesc, { color: palette.textSecondary }]}>
+            {isEn
+              ? "Sets the language for the entire app interface and offline ERG / Kemler / TIH database. Changing language does not change your selected country or emergency numbers."
+              : "Določa jezik celotnega vmesnika aplikacije ter lokalne baze ERG, Kemler in TIH. Sprememba jezika ne spreminja izbrane države ali nujnih številk."}
+          </Text>
+
+          <LanguageToggle
+            language={selectedLanguage}
+            onChange={handleSelectLanguage}
+          />
+        </View>
+
+        {/* STEP 2: Country Selection (Default: Slovenia) */}
         <View
           style={[
             styles.card,
@@ -107,19 +159,23 @@ export function OnboardingScreen({
           <View style={styles.cardTitleRow}>
             <Globe size={18} color={palette.accent} strokeWidth={2.4} />
             <Text style={[styles.cardTitle, { color: palette.accent }]}>
-              1. IZBIRA DRŽAVE (NUJNE ŠTEVILKE)
+              {isEn
+                ? "2. COUNTRY SELECTION (EMERGENCY NUMBERS)"
+                : "2. IZBIRA DRŽAVE (NUJNE ŠTEVILKE)"}
             </Text>
           </View>
 
           <Text style={[styles.cardDesc, { color: palette.textSecondary }]}>
-            Izbira države določa lokalne telefonske številke za klic v sili
-            (deluje popolnoma brez interneta). Jezik vsebine ERG (SL / EN) je
-            neodvisen od države.
+            {isEn
+              ? "Your country determines which offline emergency phone numbers are shown across the app. It stays independent of the app language."
+              : "Izbira države določa lokalne telefonske številke za klic v sili (deluje popolnoma brez interneta) in je neodvisna od izbranega jezika."}
           </Text>
 
           <View style={styles.countryList} accessibilityRole="radiogroup">
             {COUNTRIES.map((item) => {
               const selected = item.code === selectedCountry;
+              const countryLabel = isEn ? item.nameEn : item.nameSl;
+              const countrySummary = isEn ? item.summaryEn : item.summarySl;
               return (
                 <Pressable
                   key={item.code}
@@ -135,7 +191,13 @@ export function OnboardingScreen({
                   ]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={`${item.nameSl}${item.code === DEFAULT_COUNTRY ? " (privzeto)" : ""}`}
+                  accessibilityLabel={`${countryLabel}${
+                    item.code === DEFAULT_COUNTRY
+                      ? isEn
+                        ? " (default)"
+                        : " (privzeto)"
+                      : ""
+                  }`}
                 >
                   <View style={styles.countryTopRow}>
                     <View
@@ -169,7 +231,7 @@ export function OnboardingScreen({
                             { color: palette.textPrimary },
                           ]}
                         >
-                          {item.nameSl}
+                          {countryLabel}
                         </Text>
                         {item.code === DEFAULT_COUNTRY && (
                           <View
@@ -187,7 +249,7 @@ export function OnboardingScreen({
                                 { color: palette.tihGreenText },
                               ]}
                             >
-                              Privzeto
+                              {isEn ? "Default" : "Privzeto"}
                             </Text>
                           </View>
                         )}
@@ -198,7 +260,7 @@ export function OnboardingScreen({
                           { color: palette.textMuted },
                         ]}
                       >
-                        {item.summarySl}
+                        {countrySummary}
                       </Text>
                     </View>
                     {selected && (
@@ -215,12 +277,13 @@ export function OnboardingScreen({
           </View>
 
           <Text style={[styles.helperNote, { color: palette.textMuted }]}>
-            Državo lahko kadarkoli spremenite v zavihku Orodja → Nujne št. ali
-            na zaslonu O aplikaciji.
+            {isEn
+              ? "You can change the language or country anytime in Tools → Emergency or on the About screen."
+              : "Jezik in državo lahko kadarkoli spremenite v zavihku Orodja → Nujne št. ali na zaslonu O aplikaciji."}
           </Text>
         </View>
 
-        {/* STEP 2: Optional Foreground Location Permission */}
+        {/* STEP 3: Optional Foreground Location Permission */}
         <View
           style={[
             styles.card,
@@ -230,14 +293,16 @@ export function OnboardingScreen({
           <View style={styles.cardTitleRow}>
             <MapPin size={18} color={palette.infoBorder} strokeWidth={2.4} />
             <Text style={[styles.cardTitle, { color: palette.infoText }]}>
-              2. DOSTOP DO LOKACIJE (NEOBVEZNO)
+              {isEn
+                ? "3. LOCATION ACCESS (OPTIONAL)"
+                : "3. DOSTOP DO LOKACIJE (NEOBVEZNO)"}
             </Text>
           </View>
 
           <Text style={[styles.cardDesc, { color: palette.textSecondary }]}>
-            Lokacija (GPS) se uporablja izključno za samodejno skiciranje
-            rdeče, rumene, zelene in evakuacijske cone okoli mesta intervencije
-            ter izračun vaše oddaljenosti od izliva.
+            {isEn
+              ? "Location (GPS) is used solely to plot red, yellow, green, and evacuation safety zones around the incident site and calculate your distance from the spill."
+              : "Lokacija (GPS) se uporablja izključno za samodejno skiciranje rdeče, rumene, zelene in evakuacijske cone okoli mesta intervencije ter izračun vaše oddaljenosti od izliva."}
           </Text>
 
           <View
@@ -255,8 +320,9 @@ export function OnboardingScreen({
               strokeWidth={2.4}
             />
             <Text style={[styles.privacyText, { color: palette.textSecondary }]}>
-              Aplikacija ne zahteva dostopa do stikov, telefona ali kamere in ne
-              pošilja vaše lokacije na strežnike.
+              {isEn
+                ? "The app never asks for contacts, phone, or camera access and does not send your location to any server."
+                : "Aplikacija ne zahteva dostopa do stikov, telefona ali kamere in ne pošilja vaše lokacije na strežnike."}
             </Text>
           </View>
 
@@ -281,7 +347,9 @@ export function OnboardingScreen({
                   { color: palette.tihGreenText },
                 ]}
               >
-                Dostop do lokacije je omogočen.
+                {isEn
+                  ? "Location access is enabled."
+                  : "Dostop do lokacije je omogočen."}
               </Text>
             </View>
           ) : (
@@ -300,7 +368,9 @@ export function OnboardingScreen({
                   },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Dovoli dostop do lokacije"
+                accessibilityLabel={
+                  isEn ? "Allow location access" : "Dovoli dostop do lokacije"
+                }
               >
                 {locBusy ? (
                   <ActivityIndicator size="small" color={palette.infoBorder} />
@@ -311,8 +381,12 @@ export function OnboardingScreen({
                   style={[styles.locationBtnText, { color: palette.textPrimary }]}
                 >
                   {locStatus === "denied"
-                    ? "Poskusi znova dovoliti lokacijo"
-                    : "Dovoli dostop do lokacije"}
+                    ? isEn
+                      ? "Try allowing location again"
+                      : "Poskusi znova dovoliti lokacijo"
+                    : isEn
+                      ? "Allow Location Access"
+                      : "Dovoli dostop do lokacije"}
                 </Text>
               </Pressable>
 
@@ -332,9 +406,9 @@ export function OnboardingScreen({
                       { color: palette.warningText },
                     ]}
                   >
-                    Dostop do lokacije je zavrnjen. Osnovna uporaba (iskanje
-                    snovi, ERG vodniki, nujne številke in ročna skica con)
-                    deluje normalno brez GPS.
+                    {isEn
+                      ? "Location access was denied. Core offline features (substance search, ERG guides, emergency numbers, and manual zone sketching) work normally without GPS."
+                      : "Dostop do lokacije je zavrnjen. Osnovna uporaba (iskanje snovi, ERG vodniki, nujne številke in ročna skica con) deluje normalno brez GPS."}
                   </Text>
                 </View>
               )}
@@ -354,10 +428,14 @@ export function OnboardingScreen({
             },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Potrdi nastavitve in začni z uporabo"
+          accessibilityLabel={
+            isEn
+              ? "Confirm settings and start using the app"
+              : "Potrdi nastavitve in začni z uporabo"
+          }
         >
           <Text style={[styles.confirmBtnText, { color: palette.accentText }]}>
-            Potrdi in začni z uporabo
+            {isEn ? "Confirm & Get Started" : "Potrdi in začni z uporabo"}
           </Text>
           <ChevronRight size={20} color={palette.accentText} strokeWidth={2.8} />
         </Pressable>

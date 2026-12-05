@@ -36,7 +36,6 @@ import { getSubstanceDetailById } from "../../src/db/queries";
 import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 import {
-  ContentLanguage,
   SubstanceDetail,
   hasKemlerWaterX,
   pickLocalized,
@@ -48,13 +47,13 @@ type DetailTab = "hazards" | "ppe" | "response";
 export default function SubstanceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { palette } = useTheme();
-  const { country } = useAppPreferences();
+  const { country, language, setLanguage } = useAppPreferences();
+  const isEn = language === "en";
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<DetailTab>("hazards");
-  const [contentLang, setContentLang] = useState<ContentLanguage>("sl");
   const [modalGuideNumber, setModalGuideNumber] = useState<number | null>(null);
   const [tihSelection, setTihSelection] = useState<TihSelection>({
     spillSize: "small",
@@ -89,7 +88,7 @@ export default function SubstanceDetailScreen() {
       <View style={[styles.center, { backgroundColor: palette.background }]}>
         <ActivityIndicator size="large" color={palette.accent} />
         <Text style={[styles.loadingText, { color: palette.textMuted }]}>
-          Nalaganje podatkov o snovi...
+          {isEn ? "Loading substance details..." : "Nalaganje podatkov o snovi..."}
         </Text>
       </View>
     );
@@ -100,29 +99,32 @@ export default function SubstanceDetailScreen() {
       <View style={[styles.center, { backgroundColor: palette.background }]}>
         <AlertTriangle size={34} color={palette.dangerBorder} strokeWidth={2.4} />
         <Text style={[styles.notFound, { color: palette.textPrimary }]}>
-          Snov ni bila najdena v bazi.
+          {isEn ? "Substance not found in database." : "Snov ni bila najdena v bazi."}
         </Text>
       </View>
     );
   }
 
   const { substance, guide, kemler, greenDistances } = detail;
-  const displayName = pickLocalized(substance.name_sl, substance.name_en);
-  const showEnglishSubtitle =
-    Boolean(substance.name_sl?.trim()) &&
-    substance.name_sl.trim().toLowerCase() !== substance.name_en.trim().toLowerCase();
+  const displayName = pickLocalized(substance.name_sl, substance.name_en, language);
+  const secondaryName = isEn ? substance.name_sl : substance.name_en;
+  const showSecondarySubtitle =
+    Boolean(secondaryName?.trim()) &&
+    secondaryName.trim().toLowerCase() !== displayName.trim().toLowerCase();
 
   const hasX = hasKemlerWaterX(substance.kemler_hin);
   const reactsWithWater = hasX || kemler?.reacts_with_water === 1;
   const isPoly = substance.has_polymerization === 1;
   const isTih = substance.is_tih_green === 1;
 
-  const isEn = contentLang === "en";
   const kemlerBreakdown = substance.kemler_hin
-    ? decodeKemlerDigits(substance.kemler_hin, contentLang)
+    ? decodeKemlerDigits(substance.kemler_hin, language)
     : [];
-  const tunnelDesc = describeTunnelCode(substance.tunnel_code);
+  const tunnelDesc = describeTunnelCode(substance.tunnel_code, language);
   const primaryEmergency = getPrimaryEmergencyContact(country);
+  const primaryEmergencyName = isEn
+    ? primaryEmergency.nameEn
+    : primaryEmergency.nameSl;
 
   const handleJumpToTih = () => {
     setActiveTab("ppe");
@@ -192,9 +194,9 @@ export default function SubstanceDetailScreen() {
               <Text style={[styles.namePrimary, { color: palette.textPrimary }]}>
                 {displayName}
               </Text>
-              {showEnglishSubtitle && (
+              {showSecondarySubtitle && (
                 <Text style={[styles.nameSub, { color: palette.textMuted }]}>
-                  {substance.name_en}
+                  {secondaryName}
                 </Text>
               )}
               <View
@@ -210,7 +212,7 @@ export default function SubstanceDetailScreen() {
                   {isEn ? "ERG Guide" : "ERG Vodič"} {substance.erg_guide_id}
                   {isPoly ? "P" : ""}
                   {guide
-                    ? ` · ${pickLocalized(guide.title_sl, guide.title_en, contentLang)}`
+                    ? ` · ${pickLocalized(guide.title_sl, guide.title_en, language)}`
                     : ""}
                 </Text>
               </View>
@@ -221,7 +223,7 @@ export default function SubstanceDetailScreen() {
           <View style={[styles.metaGrid, { borderTopColor: palette.border }]}>
             <View style={styles.metaCell}>
               <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
-                ADR RAZRED
+                {isEn ? "ADR CLASS" : "ADR RAZRED"}
               </Text>
               <Text style={[styles.metaValue, { color: palette.textPrimary }]}>
                 {substance.adr_class ?? "—"}
@@ -233,7 +235,7 @@ export default function SubstanceDetailScreen() {
 
             <View style={styles.metaCell}>
               <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
-                EMBAL. SKUPINA
+                {isEn ? "PACKING GROUP" : "EMBAL. SKUPINA"}
               </Text>
               <Text style={[styles.metaValue, { color: palette.textPrimary }]}>
                 {substance.packing_group ?? "—"}
@@ -242,7 +244,7 @@ export default function SubstanceDetailScreen() {
 
             <View style={styles.metaCell}>
               <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
-                PREDORSKA KODA
+                {isEn ? "TUNNEL CODE" : "PREDORSKA KODA"}
               </Text>
               <Text style={[styles.metaValue, { color: palette.textPrimary }]}>
                 {substance.tunnel_code ?? "—"}
@@ -252,7 +254,7 @@ export default function SubstanceDetailScreen() {
 
           {tunnelDesc && (
             <Text style={[styles.tunnelHint, { color: palette.textMuted }]}>
-              Predor {substance.tunnel_code}: {tunnelDesc}
+              {isEn ? "Tunnel" : "Predor"} {substance.tunnel_code}: {tunnelDesc}
             </Text>
           )}
 
@@ -260,7 +262,7 @@ export default function SubstanceDetailScreen() {
           {substance.labels && (
             <View style={[styles.labelsWrap, { borderTopColor: palette.border }]}>
               <Text style={[styles.metaLabel, { color: palette.textMuted }]}>
-                NALEPKE NEVARNOSTI ({substance.labels})
+                {isEn ? "HAZARD LABELS" : "NALEPKE NEVARNOSTI"} ({substance.labels})
               </Text>
               <AdrLabelList labels={substance.labels} />
             </View>
@@ -277,8 +279,12 @@ export default function SubstanceDetailScreen() {
                 variant="water"
                 labelOverride={
                   hasX
-                    ? "NEVARNA REAKCIJA Z VODO! (Predpona X – ne uporabljajte vode!)"
-                    : "REAGIRA Z VODO! (Sprošča nevarne/vnetljive pline)"
+                    ? isEn
+                      ? "DANGEROUS REACTION WITH WATER! (X Prefix – do not use water!)"
+                      : "NEVARNA REAKCIJA Z VODO! (Predpona X – ne uporabljajte vode!)"
+                    : isEn
+                      ? "REACTS WITH WATER! (Emits dangerous/flammable gases)"
+                      : "REAGIRA Z VODO! (Sprošča nevarne/vnetljive pline)"
                 }
               />
             )}
@@ -287,7 +293,11 @@ export default function SubstanceDetailScreen() {
               <Pressable
                 onPress={handleJumpToTih}
                 accessibilityRole="button"
-                accessibilityLabel="Poglej TIH varnostne razdalje"
+                accessibilityLabel={
+                  isEn
+                    ? "View TIH protective distances"
+                    : "Poglej TIH varnostne razdalje"
+                }
               >
                 <HazardBadge variant="tih" />
               </Pressable>
@@ -296,9 +306,9 @@ export default function SubstanceDetailScreen() {
         )}
 
         {/* ================================================================
-            GLOVE-FRIENDLY SL / EN CONTENT LANGUAGE SWITCH (NO DB RE-QUERY)
+            GLOVE-FRIENDLY SL / EN APP LANGUAGE SWITCH (NO DB RE-QUERY)
            ================================================================ */}
-        <LanguageToggle language={contentLang} onChange={setContentLang} />
+        <LanguageToggle language={language} onChange={setLanguage} />
 
         {/* ================================================================
             GLOVE-FRIENDLY 3-TAB SEGMENTED VIEW
@@ -311,13 +321,27 @@ export default function SubstanceDetailScreen() {
         >
           {(
             [
-              { key: "hazards", label: "Nevarnosti", icon: Flame },
+              {
+                key: "hazards",
+                label: isEn ? "Hazards" : "Nevarnosti",
+                icon: Flame,
+              },
               {
                 key: "ppe",
-                label: isTih ? "Zaščita &\nRazdalje ●" : "Zaščita &\nRazdalje",
+                label: isEn
+                  ? isTih
+                    ? "Protection &\nDistances ●"
+                    : "Protection &\nDistances"
+                  : isTih
+                    ? "Zaščita &\nRazdalje ●"
+                    : "Zaščita &\nRazdalje",
                 icon: Shield,
               },
-              { key: "response", label: "Ukrepi", icon: ShieldAlert },
+              {
+                key: "response",
+                label: isEn ? "Response" : "Ukrepi",
+                icon: ShieldAlert,
+              },
             ] as const
           ).map((tab) => {
             const isActive = activeTab === tab.key;
@@ -391,7 +415,7 @@ export default function SubstanceDetailScreen() {
                     {pickLocalized(
                       kemler.description_sl,
                       kemler.description_en,
-                      contentLang
+                      language
                     )}
                   </Text>
                 )}
@@ -455,9 +479,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.hazards_fire_sl,
                     guide.hazards_fire_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
@@ -473,9 +497,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.hazards_health_sl,
                     guide.hazards_health_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
               </>
@@ -491,7 +515,7 @@ export default function SubstanceDetailScreen() {
             {greenDistances.length > 0 && (
               <DistanceCard
                 distances={greenDistances}
-                language={contentLang}
+                language={language}
                 onSelectionChange={setTihSelection}
               />
             )}
@@ -518,9 +542,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.protective_clothing_sl,
                     guide.protective_clothing_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
@@ -532,9 +556,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.evacuation_sl,
                     guide.evacuation_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
@@ -544,9 +568,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.public_safety_sl,
                     guide.public_safety_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
               </>
@@ -570,9 +594,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.response_fire_sl,
                     guide.response_fire_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
@@ -588,9 +612,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.response_spill_sl,
                     guide.response_spill_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
                 <GuideSectionCard
@@ -606,9 +630,9 @@ export default function SubstanceDetailScreen() {
                   content={pickLocalized(
                     guide.first_aid_sl,
                     guide.first_aid_en,
-                    contentLang
+                    language
                   )}
-                  language={contentLang}
+                  language={language}
                   onPressGuide={setModalGuideNumber}
                 />
               </>
@@ -626,11 +650,15 @@ export default function SubstanceDetailScreen() {
                 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel={`Pokliči ${primaryEmergency.number} ${primaryEmergency.nameSl}`}
+              accessibilityLabel={
+                isEn
+                  ? `Call ${primaryEmergency.number} ${primaryEmergencyName}`
+                  : `Pokliči ${primaryEmergency.number} ${primaryEmergencyName}`
+              }
             >
               <PhoneCall size={22} color="#FFFFFF" strokeWidth={2.5} />
               <Text style={styles.call112Text}>
-                POKLIČI {primaryEmergency.number} ({primaryEmergency.nameSl})
+                {isEn ? "CALL" : "POKLIČI"} {primaryEmergency.number} ({primaryEmergencyName})
               </Text>
             </Pressable>
           </View>
@@ -640,8 +668,8 @@ export default function SubstanceDetailScreen() {
       {/* Cross-referenced ERG Guide Pop-up Modal */}
       <ErgGuideModal
         guideNumber={modalGuideNumber}
-        language={contentLang}
-        onChangeLanguage={setContentLang}
+        language={language}
+        onChangeLanguage={setLanguage}
         onClose={() => setModalGuideNumber(null)}
       />
     </>

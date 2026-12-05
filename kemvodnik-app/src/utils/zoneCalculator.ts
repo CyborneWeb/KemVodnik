@@ -1,4 +1,4 @@
-import type { ErgGreenDistance, ErgGuide } from "../types/models";
+import type { ContentLanguage, ErgGreenDistance, ErgGuide } from "../types/models";
 
 export interface GeoPoint {
   lat: number;
@@ -152,8 +152,10 @@ export function computeSafetyZones(
   guide: ErgGuide | null,
   greenDistances: ErgGreenDistance[],
   scenario: IncidentScenario,
-  tihSelection: TihSelection
+  tihSelection: TihSelection,
+  lang: ContentLanguage = "sl"
 ): ComputedZones {
+  const isEn = lang === "en";
   const parsedErg = parseErgEvacuation(guide);
 
   // Filter matching TIH entry if available
@@ -189,7 +191,13 @@ export function computeSafetyZones(
   let evacuationRadiusM: number | null = null;
   let evacuationDownwind = false;
   let isTable3LargeSpill = false;
-  let sourceLabel = guide ? `ERG Vodič ${guide.guide_number}` : "Privzeto";
+  let sourceLabel = guide
+    ? isEn
+      ? `ERG Guide ${guide.guide_number}`
+      : `ERG Vodič ${guide.guide_number}`
+    : isEn
+      ? "Default"
+      : "Privzeto";
 
   if (scenario === "fire" && parsedErg.fireEvacM) {
     // Tank / vehicle fire scenario from ERG Orange Guide
@@ -197,8 +205,12 @@ export function computeSafetyZones(
     evacuationRadiusM = parsedErg.fireEvacM;
     evacuationDownwind = false;
     sourceLabel = guide
-      ? `ERG Vodič ${guide.guide_number} · Požar`
-      : "Požar cisterne";
+      ? isEn
+        ? `ERG Guide ${guide.guide_number} · Fire`
+        : `ERG Vodič ${guide.guide_number} · Požar`
+      : isEn
+        ? "Tank Fire"
+        : "Požar cisterne";
   } else if (matchedTih) {
     const isLarge = tihSelection.spillSize === "large";
     const isNight = tihSelection.timeOfDay === "night";
@@ -220,7 +232,9 @@ export function computeSafetyZones(
         parsedErg.fireEvacM ?? 1000
       );
       evacuationDownwind = true;
-      sourceLabel = `TIH Tabela 3 · Veliko (${isNight ? "Noč" : "Dan"})`;
+      sourceLabel = isEn
+        ? `TIH Table 3 · Large (${isNight ? "Night" : "Day"})`
+        : `TIH Tabela 3 · Veliko (${isNight ? "Noč" : "Dan"})`;
     } else {
       const isoM = isLarge
         ? matchedTih.large_isolate_m
@@ -240,9 +254,13 @@ export function computeSafetyZones(
         evacuationRadiusM = Math.round(protectKm * 1000);
         evacuationDownwind = true;
       }
-      sourceLabel = `TIH Zelena tabela · ${isLarge ? "Veliko" : "Majhno"} · ${
-        isNight ? "Noč" : "Dan"
-      }${tihSelection.inWater ? " · V vodi" : ""}`;
+      sourceLabel = isEn
+        ? `TIH Green Table · ${isLarge ? "Large" : "Small"} · ${
+            isNight ? "Night" : "Day"
+          }${tihSelection.inWater ? " · In Water" : ""}`
+        : `TIH Zelena tabela · ${isLarge ? "Veliko" : "Majhno"} · ${
+            isNight ? "Noč" : "Dan"
+          }${tihSelection.inWater ? " · V vodi" : ""}`;
     }
   } else {
     // Standard ERG spill scenario
@@ -254,8 +272,12 @@ export function computeSafetyZones(
       evacuationDownwind = false;
     }
     sourceLabel = guide
-      ? `ERG Vodič ${guide.guide_number} · Razlitje`
-      : "Splošna izolacija";
+      ? isEn
+        ? `ERG Guide ${guide.guide_number} · Spill`
+        : `ERG Vodič ${guide.guide_number} · Razlitje`
+      : isEn
+        ? "General Isolation"
+        : "Splošna izolacija";
   }
 
   // Warm / Yellow decontamination corridor outside Red Zone (GZS hazmat practice)
@@ -293,12 +315,15 @@ export function computeSafetyZones(
   };
 }
 
-export function formatDistanceMetric(meters: number | null): string {
+export function formatDistanceMetric(
+  meters: number | null,
+  lang: ContentLanguage = "sl"
+): string {
   if (meters === null || !Number.isFinite(meters)) return "—";
   if (meters >= 1000) {
     const km = meters / 1000;
-    const formatted =
-      Number.isInteger(km) ? km.toString() : km.toFixed(1).replace(".", ",");
+    const raw = Number.isInteger(km) ? km.toString() : km.toFixed(1);
+    const formatted = lang === "en" ? raw : raw.replace(".", ",");
     return `${formatted} km`;
   }
   return `${Math.round(meters)} m`;
@@ -371,7 +396,7 @@ export function offsetGeoPoint(
 export function distanceAndBearing(
   from: GeoPoint,
   to: GeoPoint
-): { distanceM: number; bearingDeg: number; cardinalSl: string } {
+): { distanceM: number; bearingDeg: number; cardinalSl: string; cardinalEn: string } {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const lat1 = toRad(from.lat);
   const lat2 = toRad(to.lat);
@@ -390,12 +415,14 @@ export function distanceAndBearing(
     Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
   const bearingDeg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 
-  const cardinals = ["S", "SV", "V", "JV", "J", "JZ", "Z", "SZ"];
+  const cardinalsSl = ["S", "SV", "V", "JV", "J", "JZ", "Z", "SZ"];
+  const cardinalsEn = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
   const idx = Math.round(bearingDeg / 45) % 8;
   return {
     distanceM,
     bearingDeg,
-    cardinalSl: cardinals[idx],
+    cardinalSl: cardinalsSl[idx],
+    cardinalEn: cardinalsEn[idx],
   };
 }
 
@@ -419,7 +446,11 @@ export function pickInitialZoom(
 /**
  * Picks a clean rounded metric scale bar length (e.g. 25 m, 50 m, 100 m, 500 m, 1 km).
  */
-export function pickScaleBar(mpp: number, maxBarPx = 92): {
+export function pickScaleBar(
+  mpp: number,
+  maxBarPx = 92,
+  lang: ContentLanguage = "sl"
+): {
   meters: number;
   widthPx: number;
   label: string;
@@ -439,25 +470,26 @@ export function pickScaleBar(mpp: number, maxBarPx = 92): {
   return {
     meters: chosen,
     widthPx: Math.max(28, Math.round(chosen / mpp)),
-    label: formatDistanceMetric(chosen),
+    label: formatDistanceMetric(chosen, lang),
   };
 }
 
 export interface WindDirectionOption {
   id: string;
   label: string;
+  labelEn: string;
   /** Direction the wind blows TOWARDS (downwind azimuth in degrees clockwise from North) */
   downwindDeg: number | null;
 }
 
 export const WIND_OPTIONS: WindDirectionOption[] = [
-  { id: "none", label: "360°", downwindDeg: null },
-  { id: "N", label: "S", downwindDeg: 0 },
-  { id: "NE", label: "SV", downwindDeg: 45 },
-  { id: "E", label: "V", downwindDeg: 90 },
-  { id: "SE", label: "JV", downwindDeg: 135 },
-  { id: "S", label: "J", downwindDeg: 180 },
-  { id: "SW", label: "JZ", downwindDeg: 225 },
-  { id: "W", label: "Z", downwindDeg: 270 },
-  { id: "NW", label: "SZ", downwindDeg: 315 },
+  { id: "none", label: "360°", labelEn: "360°", downwindDeg: null },
+  { id: "N", label: "S", labelEn: "N", downwindDeg: 0 },
+  { id: "NE", label: "SV", labelEn: "NE", downwindDeg: 45 },
+  { id: "E", label: "V", labelEn: "E", downwindDeg: 90 },
+  { id: "SE", label: "JV", labelEn: "SE", downwindDeg: 135 },
+  { id: "S", label: "J", labelEn: "S", downwindDeg: 180 },
+  { id: "SW", label: "JZ", labelEn: "SW", downwindDeg: 225 },
+  { id: "W", label: "Z", labelEn: "W", downwindDeg: 270 },
+  { id: "NW", label: "SZ", labelEn: "NW", downwindDeg: 315 },
 ];

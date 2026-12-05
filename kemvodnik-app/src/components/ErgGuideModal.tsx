@@ -21,6 +21,7 @@ import {
   X as XIcon,
 } from "lucide-react-native";
 import { getErgGuideByNumber } from "../db/queries";
+import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { useTheme } from "../theme/ThemeContext";
 import { ContentLanguage, ErgGuide, pickLocalized } from "../types/models";
 import { GuideSectionCard } from "./GuideSectionCard";
@@ -46,19 +47,19 @@ export function ErgGuideModal({
   onClose,
 }: ErgGuideModalProps) {
   const { palette } = useTheme();
+  const { language: appLanguage, setLanguage: setAppLanguage } = useAppPreferences();
   const [history, setHistory] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState<ModalTab>("hazards");
   const [guide, setGuide] = useState<ErgGuide | null>(null);
   const [loading, setLoading] = useState(false);
-  const [localLanguage, setLocalLanguage] = useState<ContentLanguage>("sl");
 
-  const activeLanguage: ContentLanguage = language ?? localLanguage;
+  const activeLanguage: ContentLanguage = language ?? appLanguage;
   const isEn = activeLanguage === "en";
   const handleChangeLanguage = (next: ContentLanguage) => {
     if (onChangeLanguage) {
       onChangeLanguage(next);
     } else {
-      setLocalLanguage(next);
+      setAppLanguage(next);
     }
   };
 
@@ -151,7 +152,7 @@ export function ErgGuideModal({
                   },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Nazaj na prejšnji vodnik"
+                accessibilityLabel={isEn ? "Back to previous guide" : "Nazaj na prejšnji vodnik"}
               >
                 <ArrowLeft size={20} color={palette.textPrimary} strokeWidth={2.5} />
               </Pressable>
@@ -200,7 +201,7 @@ export function ErgGuideModal({
               },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Zapri vodnik"
+            accessibilityLabel={isEn ? "Close guide" : "Zapri vodnik"}
           >
             <XIcon size={22} color={palette.textPrimary} strokeWidth={2.6} />
           </Pressable>
@@ -223,9 +224,21 @@ export function ErgGuideModal({
           >
             {(
               [
-                { key: "hazards", label: "Nevarnosti", icon: Flame },
-                { key: "ppe", label: "Zaščita &\nRazdalje", icon: Shield },
-                { key: "response", label: "Ukrepi", icon: ShieldAlert },
+                {
+                  key: "hazards",
+                  label: isEn ? "Hazards" : "Nevarnosti",
+                  icon: Flame,
+                },
+                {
+                  key: "ppe",
+                  label: isEn ? "Protection &\nDistances" : "Zaščita &\nRazdalje",
+                  icon: Shield,
+                },
+                {
+                  key: "response",
+                  label: isEn ? "Response" : "Ukrepi",
+                  icon: ShieldAlert,
+                },
               ] as const
             ).map((tab) => {
               const active = activeTab === tab.key;
@@ -273,7 +286,9 @@ export function ErgGuideModal({
         ) : !guide ? (
           <View style={styles.center}>
             <Text style={[styles.emptyText, { color: palette.textPrimary }]}>
-              Vodnik ERG {currentGuideNum} ni na voljo v bazi.
+              {isEn
+                ? `ERG Guide ${currentGuideNum} is not available in the database.`
+                : `Vodnik ERG ${currentGuideNum} ni na voljo v bazi.`}
             </Text>
           </View>
         ) : (
@@ -437,7 +452,9 @@ export function ErgGuideModal({
               accessibilityRole="button"
             >
               <Text style={[styles.bottomCloseText, { color: palette.textPrimary }]}>
-                Zapri vodnik ERG {currentGuideNum}
+                {isEn
+                  ? `Close ERG Guide ${currentGuideNum}`
+                  : `Zapri vodnik ERG ${currentGuideNum}`}
               </Text>
             </Pressable>
           </ScrollView>

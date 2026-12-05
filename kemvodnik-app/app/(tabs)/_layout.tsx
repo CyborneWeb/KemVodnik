@@ -2,6 +2,7 @@ import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
 import { Info, Moon, Search, Sun, Wrench } from "lucide-react-native";
+import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -29,6 +30,8 @@ function HeaderBrandTitle({ title }: { title: string }) {
 
 function HeaderActions() {
   const { palette, isDark, toggleTheme } = useTheme();
+  const { language } = useAppPreferences();
+  const isEn = language === "en";
   const router = useRouter();
 
   return (
@@ -47,8 +50,12 @@ function HeaderActions() {
         accessibilityRole="button"
         accessibilityLabel={
           isDark
-            ? "Preklopi v dnevni način (visok kontrast)"
-            : "Preklopi v nočni način"
+            ? isEn
+              ? "Switch to day mode (high contrast)"
+              : "Preklopi v dnevni način (visok kontrast)"
+            : isEn
+              ? "Switch to night mode"
+              : "Preklopi v nočni način"
         }
         hitSlop={4}
       >
@@ -58,7 +65,7 @@ function HeaderActions() {
           <Moon size={18} color={palette.textPrimary} strokeWidth={2.4} />
         )}
         <Text style={[styles.themeBtnText, { color: palette.textPrimary }]}>
-          {isDark ? "Dan" : "Noč"}
+          {isDark ? (isEn ? "Day" : "Dan") : isEn ? "Night" : "Noč"}
         </Text>
       </Pressable>
 
@@ -74,7 +81,7 @@ function HeaderActions() {
           },
         ]}
         accessibilityRole="button"
-        accessibilityLabel="O aplikaciji KemVodnik"
+        accessibilityLabel={isEn ? "About KemVodnik" : "O aplikaciji KemVodnik"}
         hitSlop={4}
       >
         <Info size={20} color={palette.textSecondary} strokeWidth={2.4} />
@@ -85,6 +92,8 @@ function HeaderActions() {
 
 export default function TabsLayout() {
   const { palette } = useTheme();
+  const { language } = useAppPreferences();
+  const isEn = language === "en";
 
   return (
     <Tabs
@@ -121,7 +130,7 @@ export default function TabsLayout() {
         options={{
           title: "KemVodnik",
           headerTitle: () => <HeaderBrandTitle title="KemVodnik" />,
-          tabBarLabel: "Iskanje",
+          tabBarLabel: isEn ? "Search" : "Iskanje",
           tabBarIcon: ({ color, size }) => (
             <Search size={size} color={color} strokeWidth={2.4} />
           ),
@@ -130,9 +139,13 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="tools"
         options={{
-          title: "Orodja & Reference",
-          headerTitle: () => <HeaderBrandTitle title="Orodja & Reference" />,
-          tabBarLabel: "Orodja",
+          title: isEn ? "Tools & Reference" : "Orodja & Reference",
+          headerTitle: () => (
+            <HeaderBrandTitle
+              title={isEn ? "Tools & Reference" : "Orodja & Reference"}
+            />
+          ),
+          tabBarLabel: isEn ? "Tools" : "Orodja",
           tabBarIcon: ({ color, size }) => (
             <Wrench size={size} color={color} strokeWidth={2.4} />
           ),

@@ -23,6 +23,7 @@ import {
   COUNTRIES,
   KEMLER_DIGITS,
   TUNNEL_CODE_MEANINGS,
+  TUNNEL_CODE_MEANINGS_EN,
   decodeKemlerDigits,
   getCountryInfo,
   getEmergencyContacts,
@@ -38,7 +39,8 @@ const KEYPAD_KEYS = ["X", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as c
 
 export default function ToolsScreen() {
   const { palette } = useTheme();
-  const { country, setCountry } = useAppPreferences();
+  const { country, setCountry, language } = useAppPreferences();
+  const isEn = language === "en";
   const [activeTab, setActiveTab] = useState<ToolsTab>("kemler");
   const activeCountryInfo = getCountryInfo(country);
   const emergencyContacts = getEmergencyContacts(country);
@@ -64,10 +66,13 @@ export default function ToolsScreen() {
 
   const cleanCode = kemlerInput.trim().toUpperCase();
   const exactKemler = kemlerList.find((k) => k.code.toUpperCase() === cleanCode) ?? null;
-  const digitBreakdown = cleanCode.length > 0 ? decodeKemlerDigits(cleanCode) : [];
+  const digitBreakdown = cleanCode.length > 0 ? decodeKemlerDigits(cleanCode, language) : [];
   const selectedDigitInfo = selectedDigit
     ? KEMLER_DIGITS.find((d) => d.symbol === selectedDigit) ?? null
     : null;
+  const tunnelCodeEntries = Object.entries(
+    isEn ? TUNNEL_CODE_MEANINGS_EN : TUNNEL_CODE_MEANINGS
+  );
 
   const handlePadPress = (key: string) => {
     setSelectedDigit(key);
@@ -115,8 +120,16 @@ export default function ToolsScreen() {
           {(
             [
               { key: "kemler", label: "Kemler (HIN)", icon: Hash },
-              { key: "adr", label: "ADR Nalepke", icon: ShieldAlert },
-              { key: "contacts", label: "Nujne št.", icon: PhoneCall },
+              {
+                key: "adr",
+                label: isEn ? "ADR Placards" : "ADR Nalepke",
+                icon: ShieldAlert,
+              },
+              {
+                key: "contacts",
+                label: isEn ? "Emergency" : "Nujne št.",
+                icon: PhoneCall,
+              },
             ] as const
           ).map((t) => {
             const active = activeTab === t.key;
@@ -193,7 +206,11 @@ export default function ToolsScreen() {
               <TextInput
                 value={kemlerInput}
                 onChangeText={(raw) => setKemlerInput(raw.toUpperCase())}
-                placeholder="Vnesite Kemler kodo (npr. 33, X88) ali ključno besedo..."
+                placeholder={
+                  isEn
+                    ? "Enter Kemler code (e.g. 33, X88) or keyword..."
+                    : "Vnesite Kemler kodo (npr. 33, X88) ali ključno besedo..."
+                }
                 placeholderTextColor={palette.textMuted}
                 autoCapitalize="characters"
                 autoCorrect={false}
@@ -207,7 +224,7 @@ export default function ToolsScreen() {
                     { backgroundColor: palette.surfaceElevated },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Počisti Kemler kodo"
+                  accessibilityLabel={isEn ? "Clear Kemler code" : "Počisti Kemler kodo"}
                 >
                   <XIcon size={18} color={palette.textPrimary} strokeWidth={2.5} />
                 </Pressable>
@@ -239,7 +256,7 @@ export default function ToolsScreen() {
                       },
                     ]}
                     accessibilityRole="button"
-                    accessibilityLabel={`Števka ${key}`}
+                    accessibilityLabel={isEn ? `Digit ${key}` : `Števka ${key}`}
                   >
                     <Text
                       style={[
@@ -271,7 +288,7 @@ export default function ToolsScreen() {
                   },
                 ]}
                 accessibilityRole="button"
-                accessibilityLabel="Izbriši zadnji znak"
+                accessibilityLabel={isEn ? "Delete last character" : "Izbriši zadnji znak"}
               >
                 <Delete size={22} color={palette.textPrimary} strokeWidth={2.4} />
               </Pressable>
@@ -289,11 +306,11 @@ export default function ToolsScreen() {
                     },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel="Počisti"
+                  accessibilityLabel={isEn ? "Clear" : "Počisti"}
                 >
                   <RotateCcw size={18} color={palette.textPrimary} strokeWidth={2.4} />
                   <Text style={[styles.padActionText, { color: palette.textPrimary }]}>
-                    Počisti vnos
+                    {isEn ? "Clear input" : "Počisti vnos"}
                   </Text>
                 </Pressable>
               )}
@@ -339,7 +356,8 @@ export default function ToolsScreen() {
                   <Text style={[styles.exactDesc, { color: palette.textPrimary }]}>
                     {pickLocalized(
                       exactKemler.description_sl,
-                      exactKemler.description_en
+                      exactKemler.description_en,
+                      language
                     )}
                   </Text>
                 </View>
@@ -349,8 +367,12 @@ export default function ToolsScreen() {
                     variant="water"
                     labelOverride={
                       hasKemlerWaterX(exactKemler.code)
-                        ? "NEVARNA REAKCIJA Z VODO! (Predpona X)"
-                        : "REAGIRA Z VODO! (Sprošča vnetljive/strupene pline)"
+                        ? isEn
+                          ? "DANGEROUS REACTION WITH WATER! (X Prefix)"
+                          : "NEVARNA REAKCIJA Z VODO! (Predpona X)"
+                        : isEn
+                          ? "REACTS WITH WATER! (Emits flammable/toxic gases)"
+                          : "REAGIRA Z VODO! (Sprošča vnetljive/strupene pline)"
                     }
                   />
                 )}
@@ -366,7 +388,9 @@ export default function ToolsScreen() {
                 ]}
               >
                 <Text style={[styles.cardSectionTitle, { color: palette.accent }]}>
-                  RAZLAGA POSAMEZNIH ŠTEVK ({cleanCode})
+                  {isEn
+                    ? `DIGIT-BY-DIGIT BREAKDOWN (${cleanCode})`
+                    : `RAZLAGA POSAMEZNIH ŠTEVK (${cleanCode})`}
                 </Text>
                 {digitBreakdown.map((part, idx) => (
                   <View key={`${part.symbol}-${idx}`} style={styles.breakdownRow}>
@@ -433,10 +457,12 @@ export default function ToolsScreen() {
                     },
                   ]}
                 >
-                  ŠTEVKA {selectedDigitInfo.symbol} – {selectedDigitInfo.shortLabel}
+                  {isEn
+                    ? `DIGIT ${selectedDigitInfo.symbol} – ${selectedDigitInfo.shortLabelEn}`
+                    : `ŠTEVKA ${selectedDigitInfo.symbol} – ${selectedDigitInfo.shortLabel}`}
                 </Text>
                 <Text style={[styles.meaningText, { color: palette.textPrimary }]}>
-                  {selectedDigitInfo.meaningSl}
+                  {isEn ? selectedDigitInfo.meaningEn : selectedDigitInfo.meaningSl}
                 </Text>
               </View>
             )}
@@ -450,7 +476,9 @@ export default function ToolsScreen() {
                 ]}
               >
                 <Text style={[styles.cardSectionTitle, { color: palette.accent }]}>
-                  POMEN POSAMEZNIH ŠTEVK (ADR 5.3.2.3)
+                  {isEn
+                    ? "MEANING OF INDIVIDUAL DIGITS (ADR 5.3.2.3)"
+                    : "POMEN POSAMEZNIH ŠTEVK (ADR 5.3.2.3)"}
                 </Text>
                 {KEMLER_DIGITS.map((d) => (
                   <View key={d.symbol} style={styles.breakdownRow}>
@@ -479,7 +507,7 @@ export default function ToolsScreen() {
                       <Text
                         style={[styles.meaningText, { color: palette.textPrimary }]}
                       >
-                        {d.meaningSl}
+                        {isEn ? d.meaningEn : d.meaningSl}
                       </Text>
                     </View>
                   </View>
@@ -489,7 +517,9 @@ export default function ToolsScreen() {
 
             {/* Matching Kemler Table List from SQLite (all 98 codes) */}
             <Text style={[styles.listTitle, { color: palette.textSecondary }]}>
-              SEZNAM KEMLERJEVIH KOD ({kemlerList.length})
+              {isEn
+                ? `KEMLER CODE LIST (${kemlerList.length})`
+                : `SEZNAM KEMLERJEVIH KOD (${kemlerList.length})`}
             </Text>
             {kemlerList.map((k) => {
               const isWater = k.reacts_with_water === 1;
@@ -533,14 +563,20 @@ export default function ToolsScreen() {
                     <Text
                       style={[styles.rowDescText, { color: palette.textPrimary }]}
                     >
-                      {pickLocalized(k.description_sl, k.description_en)}
+                      {pickLocalized(k.description_sl, k.description_en, language)}
                     </Text>
                     {isWater && (
                       <HazardBadge
                         variant="water"
                         compact
                         labelOverride={
-                          hasKemlerWaterX(k.code) ? "X PREPOVED VODE" : "REAGIRA Z VODO"
+                          hasKemlerWaterX(k.code)
+                            ? isEn
+                              ? "X NO WATER"
+                              : "X PREPOVED VODE"
+                            : isEn
+                              ? "REACTS WITH WATER"
+                              : "REAGIRA Z VODO"
                         }
                       />
                     )}
@@ -557,7 +593,9 @@ export default function ToolsScreen() {
         {activeTab === "adr" && (
           <View style={styles.sectionStack}>
             <Text style={[styles.listTitle, { color: palette.textSecondary }]}>
-              ADR RAZREDI IN NALEPKE NEVARNOSTI (1–9)
+              {isEn
+                ? "ADR HAZARD CLASSES & PLACARDS (1–9)"
+                : "ADR RAZREDI IN NALEPKE NEVARNOSTI (1–9)"}
             </Text>
 
             {ADR_CLASSES.map((cls) => (
@@ -571,10 +609,10 @@ export default function ToolsScreen() {
                 <AdrDiamond label={cls.code} size={64} />
                 <View style={styles.adrBody}>
                   <Text style={[styles.adrTitle, { color: palette.textPrimary }]}>
-                    {cls.titleSl}
+                    {isEn ? cls.titleEn : cls.titleSl}
                   </Text>
                   <Text style={[styles.adrDesc, { color: palette.textSecondary }]}>
-                    {cls.descriptionSl}
+                    {isEn ? cls.descriptionEn : cls.descriptionSl}
                   </Text>
                 </View>
               </View>
@@ -588,9 +626,11 @@ export default function ToolsScreen() {
               ]}
             >
               <Text style={[styles.cardSectionTitle, { color: palette.accent }]}>
-                PREDORSKE OMEJITVENE KODE (ADR 8.6.4)
+                {isEn
+                  ? "TUNNEL RESTRICTION CODES (ADR 8.6.4)"
+                  : "PREDORSKE OMEJITVENE KODE (ADR 8.6.4)"}
               </Text>
-              {Object.entries(TUNNEL_CODE_MEANINGS).map(([code, desc]) => (
+              {tunnelCodeEntries.map(([code, desc]) => (
                 <View key={code} style={styles.tunnelRow}>
                   <View
                     style={[
@@ -615,15 +655,19 @@ export default function ToolsScreen() {
         )}
 
         {/* ================================================================
-            TOOL 3: NUJNE ŠTEVILKE (PO IZBRANI DRŽAVI – HITRI KLIC)
+            TOOL 3: EMERGENCY NUMBERS (BY SELECTED COUNTRY – QUICK DIAL)
            ================================================================ */}
         {activeTab === "contacts" && (
           <View style={styles.sectionStack}>
             <Text style={[styles.listTitle, { color: palette.textSecondary }]}>
-              NUJNE TELEFONSKE ŠTEVILKE – {activeCountryInfo.nameSl.toUpperCase()}
+              {isEn
+                ? `EMERGENCY PHONE NUMBERS – ${activeCountryInfo.nameEn.toUpperCase()}`
+                : `NUJNE TELEFONSKE ŠTEVILKE – ${activeCountryInfo.nameSl.toUpperCase()}`}
             </Text>
             <Text style={[styles.contactsHint, { color: palette.textMuted }]}>
-              Tapnite kartico za takojšen klic neposredno s terena (deluje brez povezave).
+              {isEn
+                ? "Tap any card for an immediate field call (works fully offline)."
+                : "Tapnite kartico za takojšen klic neposredno s terena (deluje brez povezave)."}
             </Text>
 
             {/* Glove-friendly Country Switcher */}
@@ -636,10 +680,21 @@ export default function ToolsScreen() {
                 },
               ]}
               accessibilityRole="radiogroup"
-              accessibilityLabel="Izbira države za nujne številke"
+              accessibilityLabel={
+                isEn
+                  ? "Select country for emergency numbers"
+                  : "Izbira države za nujne številke"
+              }
             >
               {COUNTRIES.map((item) => {
                 const selected = item.code === country;
+                const countryName = isEn ? item.nameEn : item.nameSl;
+                const pillLabel =
+                  item.code === "US"
+                    ? isEn
+                      ? "US · USA"
+                      : "US · ZDA"
+                    : `${item.code} · ${countryName}`;
                 return (
                   <Pressable
                     key={item.code}
@@ -652,7 +707,9 @@ export default function ToolsScreen() {
                     ]}
                     accessibilityRole="radio"
                     accessibilityState={{ selected }}
-                    accessibilityLabel={`Država ${item.nameSl}`}
+                    accessibilityLabel={
+                      isEn ? `Country ${countryName}` : `Država ${countryName}`
+                    }
                   >
                     <Text
                       style={[
@@ -665,7 +722,7 @@ export default function ToolsScreen() {
                       ]}
                       numberOfLines={1}
                     >
-                      {item.code === "US" ? "US · ZDA" : `${item.code} · ${item.nameSl}`}
+                      {pillLabel}
                     </Text>
                   </Pressable>
                 );
@@ -685,6 +742,10 @@ export default function ToolsScreen() {
                 : isMedical
                   ? palette.warningSolid
                   : palette.accent;
+              const contactName = isEn ? contact.nameEn : contact.nameSl;
+              const contactDesc = isEn
+                ? contact.descriptionEn
+                : contact.descriptionSl;
 
               return (
                 <Pressable
@@ -700,7 +761,11 @@ export default function ToolsScreen() {
                     },
                   ]}
                   accessibilityRole="button"
-                  accessibilityLabel={`Pokliči ${contact.nameSl}, številka ${contact.number}`}
+                  accessibilityLabel={
+                    isEn
+                      ? `Call ${contactName}, number ${contact.number}`
+                      : `Pokliči ${contactName}, številka ${contact.number}`
+                  }
                 >
                   <View style={styles.contactTop}>
                     <View style={[styles.phoneBadge, { backgroundColor: badgeBg }]}>
@@ -708,16 +773,16 @@ export default function ToolsScreen() {
                       <Text style={styles.phoneNumber}>{contact.number}</Text>
                     </View>
                     <Text style={[styles.tapCallLabel, { color: palette.textMuted }]}>
-                      KLIČI &rarr;
+                      {isEn ? "CALL →" : "KLIČI →"}
                     </Text>
                   </View>
                   <Text style={[styles.contactName, { color: palette.textPrimary }]}>
-                    {contact.nameSl}
+                    {contactName}
                   </Text>
                   <Text
                     style={[styles.contactDesc, { color: palette.textSecondary }]}
                   >
-                    {contact.descriptionSl}
+                    {contactDesc}
                   </Text>
                 </Pressable>
               );

@@ -2,6 +2,7 @@ import Constants from "expo-constants";
 import { File, Paths } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import { Linking, Platform } from "react-native";
+import type { ContentLanguage } from "../types/models";
 
 export const GITHUB_REPO_OWNER = "CyborneWeb";
 export const GITHUB_REPO_NAME = "KemVodnik";
@@ -81,15 +82,27 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-export function formatMegabytes(bytes: number | null | undefined): string {
+export function formatMegabytes(
+  bytes: number | null | undefined,
+  lang: ContentLanguage = "sl"
+): string {
   if (!bytes || bytes <= 0) return "";
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+  const raw = (bytes / (1024 * 1024)).toFixed(1);
+  return `${lang === "en" ? raw : raw.replace(".", ",")} MB`;
 }
 
-export function formatReleaseDate(iso: string | null): string | null {
+export function formatReleaseDate(
+  iso: string | null,
+  lang: ContentLanguage = "sl"
+): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
+  if (lang === "en") {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+      date.getDate()
+    ).padStart(2, "0")}`;
+  }
   return `${date.getDate()}. ${date.getMonth() + 1}. ${date.getFullYear()}`;
 }
 
@@ -97,7 +110,10 @@ export function formatReleaseDate(iso: string | null): string | null {
  * Checks GitHub Releases for a newer version of KemVodnik.
  * Only called on explicit user action so the app remains 100% offline-first.
  */
-export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
+export async function checkForAppUpdate(
+  lang: ContentLanguage = "sl"
+): Promise<UpdateCheckResult> {
+  const isEn = lang === "en";
   const currentVersion = getCurrentAppVersion();
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
@@ -118,7 +134,9 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
       return {
         status: "error",
         currentVersion,
-        message: "Na GitHub Releases še ni objavljene izdaje.",
+        message: isEn
+          ? "No release has been published on GitHub Releases yet."
+          : "Na GitHub Releases še ni objavljene izdaje.",
       };
     }
 
@@ -126,7 +144,9 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
       return {
         status: "error",
         currentVersion,
-        message: "GitHub API je začasno omejil zahteve. Poskusite znova čez nekaj minut.",
+        message: isEn
+          ? "GitHub API temporarily rate-limited requests. Please try again in a few minutes."
+          : "GitHub API je začasno omejil zahteve. Poskusite znova čez nekaj minut.",
       };
     }
 
@@ -134,7 +154,9 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
       return {
         status: "error",
         currentVersion,
-        message: `Napaka strežnika GitHub (HTTP ${response.status}).`,
+        message: isEn
+          ? `GitHub server error (HTTP ${response.status}).`
+          : `Napaka strežnika GitHub (HTTP ${response.status}).`,
       };
     }
 
@@ -151,7 +173,9 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     const release: ReleaseInfo = {
       tagName,
       version: latestVersion,
-      releaseName: payload.name?.trim() || `Različica ${latestVersion}`,
+      releaseName:
+        payload.name?.trim() ||
+        (isEn ? `Version ${latestVersion}` : `Različica ${latestVersion}`),
       notes: payload.body?.trim() ?? "",
       publishedAt: payload.published_at ?? null,
       htmlUrl: payload.html_url ?? GITHUB_RELEASES_PAGE,
@@ -179,7 +203,9 @@ export async function checkForAppUpdate(): Promise<UpdateCheckResult> {
     return {
       status: "error",
       currentVersion,
-      message: "Preverjanje posodobitev ni uspelo. Poskusite znova kasneje.",
+      message: isEn
+        ? "Could not check for updates. Please try again later."
+        : "Preverjanje posodobitev ni uspelo. Poskusite znova kasneje.",
     };
   }
 }
@@ -198,10 +224,16 @@ export async function downloadUpdateApk(
   options?: {
     onProgress?: (progress: DownloadProgressInfo) => void;
     signal?: AbortSignal;
+    lang?: ContentLanguage;
   }
 ): Promise<File> {
+  const isEn = options?.lang === "en";
   if (!release.apkUrl) {
-    throw new Error("Ta izdaja na GitHubu ne vsebuje namestitvene datoteke APK.");
+    throw new Error(
+      isEn
+        ? "This GitHub release does not contain an APK installer file."
+        : "Ta izdaja na GitHubu ne vsebuje namestitvene datoteke APK."
+    );
   }
 
   const fileName = sanitizeFilename(
@@ -233,14 +265,26 @@ export async function downloadUpdateApk(
  * Opens Android's native Package Installer for a downloaded APK File.
  * Requires `REQUEST_INSTALL_PACKAGES` in app.json (AndroidManifest.xml).
  */
-export async function launchAndroidApkInstaller(apkFile: File): Promise<void> {
+export async function launchAndroidApkInstaller(
+  apkFile: File,
+  lang: ContentLanguage = "sl"
+): Promise<void> {
+  const isEn = lang === "en";
   if (Platform.OS !== "android") {
-    throw new Error("Neposredna namestitev APK je na voljo le v sistemu Android.");
+    throw new Error(
+      isEn
+        ? "Direct APK installation is only available on Android."
+        : "Neposredna namestitev APK je na voljo le v sistemu Android."
+    );
   }
 
   const contentUri = apkFile.contentUri;
   if (!contentUri) {
-    throw new Error("Ni bilo mogoče pripraviti URI-ja za namestitev datoteke APK.");
+    throw new Error(
+      isEn
+        ? "Could not prepare URI for APK installation."
+        : "Ni bilo mogoče pripraviti URI-ja za namestitev datoteke APK."
+    );
   }
 
   await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {

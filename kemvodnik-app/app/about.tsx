@@ -22,11 +22,13 @@ import {
   ExternalLink,
   Globe,
   Info,
+  Languages,
   RefreshCw,
   ShieldCheck,
   WifiOff,
   X,
 } from "lucide-react-native";
+import { LanguageToggle } from "../src/components/LanguageToggle";
 import { COUNTRIES, getCountryInfo } from "../src/data/referenceData";
 import { DatabaseStats, getDatabaseStats } from "../src/db/database";
 import { useAppPreferences } from "../src/preferences/AppPreferencesContext";
@@ -65,7 +67,8 @@ type UpdateUiState =
 
 export default function AboutScreen() {
   const { palette } = useTheme();
-  const { country, setCountry } = useAppPreferences();
+  const { country, setCountry, language, setLanguage } = useAppPreferences();
+  const isEn = language === "en";
   const [stats, setStats] = useState<DatabaseStats | null>(null);
   const [updateState, setUpdateState] = useState<UpdateUiState>({ phase: "idle" });
   const downloadAbortRef = useRef<AbortController | null>(null);
@@ -84,7 +87,7 @@ export default function AboutScreen() {
 
   const handleCheckUpdate = async () => {
     setUpdateState({ phase: "checking" });
-    const result = await checkForAppUpdate();
+    const result = await checkForAppUpdate(language);
 
     if (result.status === "up-to-date") {
       setUpdateState({ phase: "up-to-date", release: result.release });
@@ -100,13 +103,15 @@ export default function AboutScreen() {
   const handleInstallApkFile = async (release: ReleaseInfo, file: ExpoFile) => {
     setUpdateState({ phase: "downloaded", release, file, launching: true });
     try {
-      await launchAndroidApkInstaller(file);
+      await launchAndroidApkInstaller(file, language);
       setUpdateState({ phase: "downloaded", release, file, launching: false });
     } catch (err) {
       const msg =
         err instanceof Error
           ? err.message
-          : "Ni bilo mogoče zagnati namestitvenega programa Android.";
+          : isEn
+            ? "Could not launch the Android package installer."
+            : "Ni bilo mogoče zagnati namestitvenega programa Android.";
       setUpdateState({
         phase: "downloaded",
         release,
@@ -120,7 +125,12 @@ export default function AboutScreen() {
   const handleDownloadAndInstall = async (release: ReleaseInfo) => {
     if (Platform.OS !== "android" || !release.apkUrl) {
       await openReleaseInBrowser(release).catch(() => {
-        Alert.alert("Napaka", "Povezave ni bilo mogoče odpreti v brskalniku.");
+        Alert.alert(
+          isEn ? "Error" : "Napaka",
+          isEn
+            ? "Could not open the link in the browser."
+            : "Povezave ni bilo mogoče odpreti v brskalniku."
+        );
       });
       return;
     }
@@ -141,6 +151,7 @@ export default function AboutScreen() {
     try {
       const downloadedFile = await downloadUpdateApk(release, {
         signal: abortController.signal,
+        lang: language,
         onProgress: (progress) => {
           setUpdateState((prev) =>
             prev.phase === "downloading" ? { ...prev, progress } : prev
@@ -164,7 +175,9 @@ export default function AboutScreen() {
       } else {
         setUpdateState({
           phase: "error",
-          message: `Prenos posodobitve ni uspel: ${message}`,
+          message: isEn
+            ? `Update download failed: ${message}`
+            : `Prenos posodobitve ni uspel: ${message}`,
         });
       }
     }
@@ -181,7 +194,7 @@ export default function AboutScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: "O aplikaciji" }} />
+      <Stack.Screen options={{ title: isEn ? "About" : "O aplikaciji" }} />
       <ScrollView
         style={{ backgroundColor: palette.background }}
         contentContainerStyle={styles.content}
@@ -198,28 +211,71 @@ export default function AboutScreen() {
             KemVodnik
           </Text>
           <Text style={[styles.version, { color: palette.accent }]}>
-            Različica {currentVersion} · Brez povezave (Offline-First)
+            {isEn
+              ? `Version ${currentVersion} · Offline-First`
+              : `Različica ${currentVersion} · Brez povezave (Offline-First)`}
           </Text>
           <Text style={[styles.leadText, { color: palette.textSecondary }]}>
-            Terenska mobilna aplikacija za slovenske gasilce in prve posredovalce za
-            hitro iskanje nevarnih snovi (UN, Kemler/HIN, ime snovi) ter takojšen
-            pregled nevarnosti, osebne varovalne opreme (OVO), varnostnih razdalj in
-            ukrepov posredovanja brez internetne povezave.
+            {isEn
+              ? "Field mobile reference for firefighters and first responders for fast hazardous material lookup (UN, Kemler/HIN, substance name) and instant review of hazards, PPE, protective distances, and response actions without an internet connection."
+              : "Terenska mobilna aplikacija za slovenske gasilce in prve posredovalce za hitro iskanje nevarnih snovi (UN, Kemler/HIN, ime snovi) ter takojšen pregled nevarnosti, osebne varovalne opreme (OVO), varnostnih razdalj in ukrepov posredovanja brez internetne povezave."}
           </Text>
         </View>
 
-        {/* Country & Offline Emergency Numbers Setting Card */}
+        {/* App Language & Country (Emergency Numbers) Settings Card */}
         <View
           style={[
             styles.card,
             { backgroundColor: palette.surface, borderColor: palette.border },
           ]}
         >
+          {/* App-Wide Language Section */}
+          <View style={styles.updateHeaderRow}>
+            <View style={styles.cardHeaderRow}>
+              <Languages size={18} color={palette.accent} strokeWidth={2.4} />
+              <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+                {isEn ? "APP LANGUAGE" : "JEZIK APLIKACIJE"}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.versionChip,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <Text style={[styles.versionChipText, { color: palette.textSecondary }]}>
+                {language.toUpperCase()}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
+            {isEn
+              ? "Changes the language across the entire app interface and offline ERG / Kemler / TIH data. It does not change your selected country or emergency numbers."
+              : "Spremeni jezik celotne aplikacije ter lokalnih podatkov ERG, Kemler in TIH. Ne spreminja izbrane države ali številk za klic v sili."}
+          </Text>
+
+          <LanguageToggle language={language} onChange={setLanguage} />
+
+          {/* Divider between Language and Country */}
+          <View
+            style={[
+              styles.settingsDivider,
+              { borderTopColor: palette.border },
+            ]}
+          />
+
+          {/* Country & Offline Emergency Numbers Section */}
           <View style={styles.updateHeaderRow}>
             <View style={styles.cardHeaderRow}>
               <Globe size={18} color={palette.accent} strokeWidth={2.4} />
               <Text style={[styles.sectionTitle, { color: palette.accent }]}>
-                DRŽAVA IN NUJNE ŠTEVILKE
+                {isEn
+                  ? "COUNTRY & EMERGENCY NUMBERS"
+                  : "DRŽAVA IN NUJNE ŠTEVILKE"}
               </Text>
             </View>
             <View
@@ -238,17 +294,29 @@ export default function AboutScreen() {
           </View>
 
           <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
-            Izbrana država določa prikazane številke za klic v sili v zavihku
-            Orodja in na gumbu za hiter klic (neodvisno od jezika SL / EN).
+            {isEn
+              ? "Selected country determines the offline emergency phone numbers shown in the Tools tab and quick-call button (independent of SL / EN language)."
+              : "Izbrana država določa prikazane številke za klic v sili v zavihku Orodja in na gumbu za hiter klic (neodvisno od jezika SL / EN)."}
           </Text>
 
           <View
             style={styles.countryPillsRow}
             accessibilityRole="radiogroup"
-            accessibilityLabel="Izbira države za nujne številke"
+            accessibilityLabel={
+              isEn
+                ? "Select country for emergency numbers"
+                : "Izbira države za nujne številke"
+            }
           >
             {COUNTRIES.map((item) => {
               const selected = item.code === country;
+              const countryName = isEn ? item.nameEn : item.nameSl;
+              const pillLabel =
+                item.code === "US"
+                  ? isEn
+                    ? "US · USA"
+                    : "US · ZDA"
+                  : `${item.code} · ${countryName}`;
               return (
                 <Pressable
                   key={item.code}
@@ -264,7 +332,9 @@ export default function AboutScreen() {
                   ]}
                   accessibilityRole="radio"
                   accessibilityState={{ selected }}
-                  accessibilityLabel={`Država ${item.nameSl}`}
+                  accessibilityLabel={
+                    isEn ? `Country ${countryName}` : `Država ${countryName}`
+                  }
                 >
                   <Text
                     style={[
@@ -275,7 +345,7 @@ export default function AboutScreen() {
                     ]}
                     numberOfLines={1}
                   >
-                    {item.code === "US" ? "US · ZDA" : `${item.code} · ${item.nameSl}`}
+                    {pillLabel}
                   </Text>
                 </Pressable>
               );
@@ -283,7 +353,7 @@ export default function AboutScreen() {
           </View>
 
           <Text style={[styles.statusMeta, { color: palette.textMuted }]}>
-            {activeCountryInfo.summarySl}
+            {isEn ? activeCountryInfo.summaryEn : activeCountryInfo.summarySl}
           </Text>
         </View>
 
@@ -298,7 +368,7 @@ export default function AboutScreen() {
             <View style={styles.cardHeaderRow}>
               <RefreshCw size={18} color={palette.accent} strokeWidth={2.4} />
               <Text style={[styles.sectionTitle, { color: palette.accent }]}>
-                POSODOBITVE APLIKACIJE
+                {isEn ? "APP UPDATES" : "POSODOBITVE APLIKACIJE"}
               </Text>
             </View>
             <View
@@ -317,9 +387,9 @@ export default function AboutScreen() {
           </View>
 
           <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
-            Ob vzpostavljeni internetni povezavi lahko preverite, ali je na GitHub
-            Releases na voljo novejša različica in jo neposredno prenesete ter
-            namestite.
+            {isEn
+              ? "When online, you can check GitHub Releases for a newer version and download and install it directly."
+              : "Ob vzpostavljeni internetni povezavi lahko preverite, ali je na GitHub Releases na voljo novejša različica in jo neposredno prenesete ter namestite."}
           </Text>
 
           {/* Primary Check Button (hidden while actively downloading) */}
@@ -371,8 +441,12 @@ export default function AboutScreen() {
                 ]}
               >
                 {updateState.phase === "checking"
-                  ? "Preverjam GitHub Releases …"
-                  : "Preveri posodobitve"}
+                  ? isEn
+                    ? "Checking GitHub Releases …"
+                    : "Preverjam GitHub Releases …"
+                  : isEn
+                    ? "Check for Updates"
+                    : "Preveri posodobitve"}
               </Text>
             </Pressable>
           )}
@@ -397,12 +471,13 @@ export default function AboutScreen() {
                 <Text
                   style={[styles.statusTitle, { color: palette.tihGreenText }]}
                 >
-                  Aplikacija je posodobljena
+                  {isEn ? "App is up to date" : "Aplikacija je posodobljena"}
                 </Text>
               </View>
               <Text style={[styles.statusText, { color: palette.textPrimary }]}>
-                Nameščena je najnovejša različica (v{currentVersion}). Najnovejša
-                objavljena izdaja na GitHubu je v{updateState.release.version}.
+                {isEn
+                  ? `You have the latest version installed (v${currentVersion}). The latest published release on GitHub is v${updateState.release.version}.`
+                  : `Nameščena je najnovejša različica (v${currentVersion}). Najnovejša objavljena izdaja na GitHubu je v${updateState.release.version}.`}
               </Text>
             </View>
           )}
@@ -427,12 +502,13 @@ export default function AboutScreen() {
                 <Text
                   style={[styles.statusTitle, { color: palette.warningText }]}
                 >
-                  Ni internetne povezave
+                  {isEn ? "No internet connection" : "Ni internetne povezave"}
                 </Text>
               </View>
               <Text style={[styles.statusText, { color: palette.textPrimary }]}>
-                Strežnik GitHub ni dosegljiv. Aplikacija deluje normalno brez
-                povezave — posodobitev preverite, ko bo internet na voljo.
+                {isEn
+                  ? "GitHub is unreachable. The app continues working normally offline — check for updates when internet is available."
+                  : "Strežnik GitHub ni dosegljiv. Aplikacija deluje normalno brez povezave — posodobitev preverite, ko bo internet na voljo."}
               </Text>
             </View>
           )}
@@ -457,7 +533,9 @@ export default function AboutScreen() {
                 <Text
                   style={[styles.statusTitle, { color: palette.dangerText }]}
                 >
-                  Posodobitve ni bilo mogoče preveriti
+                  {isEn
+                    ? "Could not check for updates"
+                    : "Posodobitve ni bilo mogoče preveriti"}
                 </Text>
               </View>
               <Text style={[styles.statusText, { color: palette.textPrimary }]}>
@@ -478,7 +556,9 @@ export default function AboutScreen() {
                 <Text
                   style={[styles.secondaryButtonText, { color: palette.textPrimary }]}
                 >
-                  Odpri GitHub Releases v brskalniku
+                  {isEn
+                    ? "Open GitHub Releases in Browser"
+                    : "Odpri GitHub Releases v brskalniku"}
                 </Text>
               </Pressable>
             </View>
@@ -498,15 +578,17 @@ export default function AboutScreen() {
               <View style={styles.cardHeaderRow}>
                 <Download size={18} color={palette.infoText} strokeWidth={2.5} />
                 <Text style={[styles.statusTitle, { color: palette.infoText }]}>
-                  Na voljo je nova različica: v{updateState.release.version}
+                  {isEn
+                    ? `New version available: v${updateState.release.version}`
+                    : `Na voljo je nova različica: v${updateState.release.version}`}
                 </Text>
               </View>
 
               <Text style={[styles.statusMeta, { color: palette.textSecondary }]}>
                 {[
                   updateState.release.apkName,
-                  formatMegabytes(updateState.release.apkSizeBytes),
-                  formatReleaseDate(updateState.release.publishedAt),
+                  formatMegabytes(updateState.release.apkSizeBytes, language),
+                  formatReleaseDate(updateState.release.publishedAt, language),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -537,8 +619,12 @@ export default function AboutScreen() {
                   style={[styles.actionButtonText, { color: palette.accentText }]}
                 >
                   {Platform.OS === "android" && updateState.release.apkUrl
-                    ? "Prenesi in namesti posodobitev (APK)"
-                    : "Odpri izdajo na GitHubu"}
+                    ? isEn
+                      ? "Download & Install Update (APK)"
+                      : "Prenesi in namesti posodobitev (APK)"
+                    : isEn
+                      ? "Open Release on GitHub"
+                      : "Odpri izdajo na GitHubu"}
                 </Text>
               </Pressable>
 
@@ -567,7 +653,7 @@ export default function AboutScreen() {
                       { color: palette.textPrimary },
                     ]}
                   >
-                    Odpri na GitHubu
+                    {isEn ? "Open on GitHub" : "Odpri na GitHubu"}
                   </Text>
                 </Pressable>
               )}
@@ -589,7 +675,9 @@ export default function AboutScreen() {
                 <View style={styles.cardHeaderRow}>
                   <ActivityIndicator size="small" color={palette.accent} />
                   <Text style={[styles.statusTitle, { color: palette.textPrimary }]}>
-                    Prenašam posodobitev v{updateState.release.version} …
+                    {isEn
+                      ? `Downloading update v${updateState.release.version} …`
+                      : `Prenašam posodobitev v${updateState.release.version} …`}
                   </Text>
                 </View>
                 {updateState.progress.ratio >= 0 && (
@@ -620,9 +708,10 @@ export default function AboutScreen() {
               </View>
 
               <Text style={[styles.statusMeta, { color: palette.textMuted }]}>
-                {formatMegabytes(updateState.progress.bytesWritten) || "0,0 MB"}
+                {formatMegabytes(updateState.progress.bytesWritten, language) ||
+                  (isEn ? "0.0 MB" : "0,0 MB")}
                 {updateState.progress.totalBytes > 0
-                  ? ` / ${formatMegabytes(updateState.progress.totalBytes)}`
+                  ? ` / ${formatMegabytes(updateState.progress.totalBytes, language)}`
                   : ""}
               </Text>
 
@@ -641,7 +730,7 @@ export default function AboutScreen() {
                 <Text
                   style={[styles.secondaryButtonText, { color: palette.dangerText }]}
                 >
-                  Prekliči prenos
+                  {isEn ? "Cancel Download" : "Prekliči prenos"}
                 </Text>
               </Pressable>
             </View>
@@ -667,14 +756,20 @@ export default function AboutScreen() {
                 <Text
                   style={[styles.statusTitle, { color: palette.tihGreenText }]}
                 >
-                  Posodobitev v{updateState.release.version} je prenesena
+                  {isEn
+                    ? `Update v${updateState.release.version} downloaded`
+                    : `Posodobitev v${updateState.release.version} je prenesena`}
                 </Text>
               </View>
 
               <Text style={[styles.statusText, { color: palette.textPrimary }]}>
                 {updateState.installError
-                  ? `Neposredni zagon namestitve ni uspel (${updateState.installError}). Posodobitev lahko odprete v brskalniku.`
-                  : "Če vas je Android preusmeril v nastavitve za dovoljenje namestitve iz tega vira, po vrnitvi znova tapnite gumb za namestitev."}
+                  ? isEn
+                    ? `Direct installation launch failed (${updateState.installError}). You can open the update in your browser.`
+                    : `Neposredni zagon namestitve ni uspel (${updateState.installError}). Posodobitev lahko odprete v brskalniku.`
+                  : isEn
+                    ? "If Android redirected you to Settings to allow installing from this source, tap the install button again when you return."
+                    : "Če vas je Android preusmeril v nastavitve za dovoljenje namestitve iz tega vira, po vrnitvi znova tapnite gumb za namestitev."}
               </Text>
 
               <Pressable
@@ -700,8 +795,12 @@ export default function AboutScreen() {
                   style={[styles.actionButtonText, { color: palette.accentText }]}
                 >
                   {updateState.launching
-                    ? "Odpiram namestitveni program …"
-                    : "Namesti posodobitev (APK)"}
+                    ? isEn
+                      ? "Opening installer …"
+                      : "Odpiram namestitveni program …"
+                    : isEn
+                      ? "Install Update (APK)"
+                      : "Namesti posodobitev (APK)"}
                 </Text>
               </Pressable>
 
@@ -729,7 +828,7 @@ export default function AboutScreen() {
                     { color: palette.textPrimary },
                   ]}
                 >
-                  Prenesi prek brskalnika
+                  {isEn ? "Download via Browser" : "Prenesi prek brskalnika"}
                 </Text>
               </Pressable>
             </View>
@@ -746,20 +845,18 @@ export default function AboutScreen() {
           <View style={styles.cardHeaderRow}>
             <AlertTriangle size={20} color={palette.dangerText} strokeWidth={2.5} />
             <Text style={[styles.disclaimerTitle, { color: palette.dangerText }]}>
-              VARNOSTNO OPOZORILO
+              {isEn ? "SAFETY DISCLAIMER" : "VARNOSTNO OPOZORILO"}
             </Text>
           </View>
           <Text style={[styles.bodyText, { color: palette.textPrimary }]}>
-            Podatki v podatkovni bazi so bili samodejno izluščeni (parsani) iz PDF
-            dokumentov ADR 2025 in ERG 2024 ter prevedeni v slovenščino s pomočjo
-            AI / LLM modelov. Zaradi avtomatizirane obdelave obstaja možnost napak ali
-            odstopanj.
+            {isEn
+              ? "Data in the offline database was automatically extracted (parsed) from ADR 2025 and ERG 2024 PDF documents and translated into Slovenian using AI / LLM models. Because of automated processing, errors or discrepancies may occur."
+              : "Podatki v podatkovni bazi so bili samodejno izluščeni (parsani) iz PDF dokumentov ADR 2025 in ERG 2024 ter prevedeni v slovenščino s pomočjo AI / LLM modelov. Zaradi avtomatizirane obdelave obstaja možnost napak ali odstopanj."}
           </Text>
           <Text style={[styles.bodyTextStrong, { color: palette.dangerText }]}>
-            Aplikacija je izključno informativni pripomoček. Pred operativnimi
-            odločitvami se priporoča dodatno preverjanje pri uradnih in drugih virih
-            podatkov (uradni ADR, ERG 2024, ERI-karte, varnostni listi SDS, Center za
-            zastrupitve, ELME, operativni postopki GZS/URSZR).
+            {isEn
+              ? "This app is strictly an informational aid. Before making operational decisions, cross-check with official sources (official ADR, ERG 2024, ERI-cards, Safety Data Sheets / SDS, Poison Control Center, ELME, and national SOPs)."
+              : "Aplikacija je izključno informativni pripomoček. Pred operativnimi odločitvami se priporoča dodatno preverjanje pri uradnih in drugih virih podatkov (uradni ADR, ERG 2024, ERI-karte, varnostni listi SDS, Center za zastrupitve, ELME, operativni postopki GZS/URSZR)."}
           </Text>
         </View>
 
@@ -773,7 +870,7 @@ export default function AboutScreen() {
           <View style={styles.cardHeaderRow}>
             <Database size={18} color={palette.tihGreenBorder} strokeWidth={2.4} />
             <Text style={[styles.sectionTitle, { color: palette.accent }]}>
-              PODATKOVNA BAZA BREZ POVEZAVE
+              {isEn ? "OFFLINE DATABASE" : "PODATKOVNA BAZA BREZ POVEZAVE"}
             </Text>
           </View>
 
@@ -788,10 +885,12 @@ export default function AboutScreen() {
               ]}
             >
               <Text style={[styles.statValue, { color: palette.textPrimary }]}>
-                {stats ? stats.substancesCount.toLocaleString("sl-SI") : "—"}
+                {stats
+                  ? stats.substancesCount.toLocaleString(isEn ? "en-US" : "sl-SI")
+                  : "—"}
               </Text>
               <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                Vnosov snovi
+                {isEn ? "Substance entries" : "Vnosov snovi"}
               </Text>
             </View>
 
@@ -805,10 +904,12 @@ export default function AboutScreen() {
               ]}
             >
               <Text style={[styles.statValue, { color: palette.textPrimary }]}>
-                {stats ? stats.uniqueUnCount.toLocaleString("sl-SI") : "—"}
+                {stats
+                  ? stats.uniqueUnCount.toLocaleString(isEn ? "en-US" : "sl-SI")
+                  : "—"}
               </Text>
               <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                Unikatnih UN št.
+                {isEn ? "Unique UN numbers" : "Unikatnih UN št."}
               </Text>
             </View>
 
@@ -825,7 +926,7 @@ export default function AboutScreen() {
                 {stats ? stats.guidesCount : "—"}
               </Text>
               <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                ERG vodnikov
+                {isEn ? "ERG guides" : "ERG vodnikov"}
               </Text>
             </View>
 
@@ -842,7 +943,7 @@ export default function AboutScreen() {
                 {stats ? stats.kemlerCount : "—"}
               </Text>
               <Text style={[styles.statLabel, { color: palette.textMuted }]}>
-                Kemler / HIN kod
+                {isEn ? "Kemler / HIN codes" : "Kemler / HIN kod"}
               </Text>
             </View>
 
@@ -860,7 +961,9 @@ export default function AboutScreen() {
                 {stats ? stats.greenDistancesCount : "—"}
               </Text>
               <Text style={[styles.statLabel, { color: palette.textSecondary }]}>
-                Metričnih zapisov Zelene tabele (TIH Tabela 1 & 2)
+                {isEn
+                  ? "Metric Green Table entries (TIH Table 1 & 2)"
+                  : "Metričnih zapisov Zelene tabele (TIH Tabela 1 & 2)"}
               </Text>
             </View>
           </View>
@@ -876,21 +979,40 @@ export default function AboutScreen() {
           <View style={styles.cardHeaderRow}>
             <ShieldCheck size={18} color={palette.accent} strokeWidth={2.4} />
             <Text style={[styles.sectionTitle, { color: palette.accent }]}>
-              GLAVNE FUNKCIONALNOSTI
+              {isEn ? "KEY FEATURES" : "GLAVNE FUNKCIONALNOSTI"}
             </Text>
           </View>
-          <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
-            • Interaktivna ADR oranžna tabla (Kemler/HIN + gumb X + 4-mestno UN število) in hitro FTS5 iskanje brez šumnikov.
-          </Text>
-          <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
-            • Podroben pregled nevarnosti, OVO, evakuacijskih razdalj (metrične enote), gašenja, razlitja in prve pomoči z uradnimi ADR 2025 nalepkami.
-          </Text>
-          <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
-            • Interaktivna Zelena tabela (TIH) s preklopi Majhno/Veliko, Dan/Noč in Na kopnem/V vodi ter klikljivi sklici na povezane ERG vodnike.
-          </Text>
-          <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
-            • Terenska orodja: Kemler dekodirnik, pregled ADR razredov 1–9, predorske kode in slovenske nujne številke (112, 113, Toksikologija, URSZR, URSJV).
-          </Text>
+          {isEn ? (
+            <>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Interactive ADR orange hazard plate (Kemler/HIN + X toggle + 4-digit UN number) and fast offline FTS5 search.
+              </Text>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Detailed overview of hazards, PPE, metric evacuation distances, fire, spill/leak, and first aid with official ADR 2025 placards.
+              </Text>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Interactive Green Table (TIH) with Small/Large, Day/Night, and Land/Water toggles, satellite safety zone sketching, and clickable ERG guide cross-references.
+              </Text>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Field tools: Kemler decoder, ADR classes 1–9 reference, tunnel restriction codes, and offline country-specific emergency numbers (SI, DE, US).
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Interaktivna ADR oranžna tabla (Kemler/HIN + gumb X + 4-mestno UN število) in hitro FTS5 iskanje brez šumnikov.
+              </Text>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Podroben pregled nevarnosti, OVO, evakuacijskih razdalj (metrične enote), gašenja, razlitja in prve pomoči z uradnimi ADR 2025 nalepkami.
+              </Text>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Interaktivna Zelena tabela (TIH) s preklopi Majhno/Veliko, Dan/Noč in Na kopnem/V vodi, satelitsko skico con ter klikljivi sklici na povezane ERG vodnike.
+              </Text>
+              <Text style={[styles.bulletText, { color: palette.textPrimary }]}>
+                • Terenska orodja: Kemler dekodirnik, pregled ADR razredov 1–9, predorske kode in nujne telefonske številke po izbrani državi (SI, DE, US).
+              </Text>
+            </>
+          )}
         </View>
 
         {/* Data Sources & Inspiration */}
@@ -903,23 +1025,27 @@ export default function AboutScreen() {
           <View style={styles.cardHeaderRow}>
             <BookOpen size={18} color={palette.infoBorder} strokeWidth={2.4} />
             <Text style={[styles.sectionTitle, { color: palette.infoText }]}>
-              VIRI PODATKOV IN NAVDIH
+              {isEn ? "DATA SOURCES & INSPIRATION" : "VIRI PODATKOV IN NAVDIH"}
             </Text>
           </View>
           <Text style={[styles.bodyText, { color: palette.textPrimary }]}>
-            • <Text style={styles.bold}>ADR 2025</Text> – Sporazum o mednarodnem
-            cestnem prevozu nevarnega blaga (UNECE, Vol. I Tabela A & Vol. II §5.2–5.3).
+            • <Text style={styles.bold}>ADR 2025</Text> –{" "}
+            {isEn
+              ? "Agreement concerning the International Carriage of Dangerous Goods by Road (UNECE, Vol. I Table A & Vol. II §5.2–5.3)."
+              : "Sporazum o mednarodnem cestnem prevozu nevarnega blaga (UNECE, Vol. I Tabela A & Vol. II §5.2–5.3)."}
           </Text>
           <Text style={[styles.bodyText, { color: palette.textPrimary }]}>
-            • <Text style={styles.bold}>ERG 2024</Text> – Emergency Response
-            Guidebook 2024 (Rumena sekcija, Oranžni vodniki 111–174, Zelena tabela 1 & 2, Kemler tabela).
+            • <Text style={styles.bold}>ERG 2024</Text> –{" "}
+            {isEn
+              ? "Emergency Response Guidebook 2024 (Yellow Section, Orange Guides 111–174, Green Table 1 & 2, Kemler Table)."
+              : "Emergency Response Guidebook 2024 (Rumena sekcija, Oranžni vodniki 111–174, Zelena tabela 1 & 2, Kemler tabela)."}
           </Text>
           <View style={[styles.inspirationBox, { borderTopColor: palette.border }]}>
             <Info size={15} color={palette.textMuted} strokeWidth={2.4} />
             <Text style={[styles.inspirationText, { color: palette.textMuted }]}>
-              Aplikacija KemVodnik je bila navdihnjena z obstoječo slovensko
-              aplikacijo NevSnov, vendar je samostojen in neodvisen projekt ter ni
-              povezana z njenimi avtorji ali URSZR.
+              {isEn
+                ? "KemVodnik was inspired by the existing Slovenian app NevSnov, but is a completely independent project and is not affiliated with its authors or URSZR."
+                : "Aplikacija KemVodnik je bila navdihnjena z obstoječo slovensko aplikacijo NevSnov, vendar je samostojen in neodvisen projekt ter ni povezana z njenimi avtorji ali URSZR."}
             </Text>
           </View>
         </View>
@@ -981,6 +1107,10 @@ const styles = StyleSheet.create({
   countryPillsRow: {
     flexDirection: "row",
     gap: 8,
+  },
+  settingsDivider: {
+    borderTopWidth: 1,
+    marginVertical: 4,
   },
   countryPill: {
     flex: 1,

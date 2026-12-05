@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { RotateCcw } from "lucide-react-native";
+import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { useTheme } from "../theme/ThemeContext";
 import { KemlerCode, hasKemlerWaterX, pickLocalized } from "../types/models";
 import { HazardBadge } from "./HazardBadge";
@@ -28,6 +29,8 @@ export function OrangePlateInput({
   decodedKemler,
 }: OrangePlateInputProps) {
   const { palette } = useTheme();
+  const { language } = useAppPreferences();
+  const isEn = language === "en";
   const unInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const kemlerInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
@@ -60,7 +63,7 @@ export function OrangePlateInput({
       {/* Plate Header Row */}
       <View style={styles.headerRow}>
         <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
-          ADR ORANŽNA TABLA
+          {isEn ? "ADR ORANGE PLATE" : "ADR ORANŽNA TABLA"}
         </Text>
         {hasAnyInput ? (
           <Pressable
@@ -73,17 +76,17 @@ export function OrangePlateInput({
               },
             ]}
             accessibilityRole="button"
-            accessibilityLabel="Počisti ADR tablo"
+            accessibilityLabel={isEn ? "Clear ADR plate" : "Počisti ADR tablo"}
             hitSlop={6}
           >
             <RotateCcw size={15} color={palette.textPrimary} strokeWidth={2.4} />
             <Text style={[styles.clearBtnText, { color: palette.textPrimary }]}>
-              Počisti
+              {isEn ? "Clear" : "Počisti"}
             </Text>
           </Pressable>
         ) : (
           <Text style={[styles.hintLabel, { color: palette.textMuted }]}>
-            Tapni polje za vnos
+            {isEn ? "Tap field to enter" : "Tapni polje za vnos"}
           </Text>
         )}
       </View>
@@ -127,7 +130,11 @@ export function OrangePlateInput({
                 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="Preklopi predpono X za reakcijo z vodo"
+              accessibilityLabel={
+                isEn
+                  ? "Toggle X prefix for water reaction"
+                  : "Preklopi predpono X za reakcijo z vodo"
+              }
               accessibilityState={{ selected: hasXPrefix }}
             >
               <Text
@@ -153,7 +160,11 @@ export function OrangePlateInput({
               onSubmitEditing={() => unInputRef.current?.focus()}
               maxLength={5}
               style={[styles.plateInput, { color: palette.adrPlateText }]}
-              accessibilityLabel="Kemlerjeva ali HIN številka nevarnosti"
+              accessibilityLabel={
+                isEn
+                  ? "Kemler or HIN hazard identification number"
+                  : "Kemlerjeva ali HIN številka nevarnosti"
+              }
             />
 
             {/* Right spacer to visually center text relative to the X button */}
@@ -167,7 +178,7 @@ export function OrangePlateInput({
           style={styles.plateHalf}
         >
           <Text style={[styles.fieldTag, { color: palette.adrPlatePlaceholder }]}>
-            UN ŠTEVILO (4 ŠTEVKE)
+            {isEn ? "UN NUMBER (4 DIGITS)" : "UN ŠTEVILO (4 ŠTEVKE)"}
           </Text>
           <TextInput
             ref={unInputRef}
@@ -180,7 +191,7 @@ export function OrangePlateInput({
             returnKeyType="search"
             maxLength={4}
             style={[styles.plateInput, { color: palette.adrPlateText }]}
-            accessibilityLabel="Štirimestno UN število"
+            accessibilityLabel={isEn ? "4-digit UN number" : "Štirimestno UN število"}
           />
         </Pressable>
       </View>
@@ -205,7 +216,11 @@ export function OrangePlateInput({
                 Kemler {decodedKemler.code}:
               </Text>
               <Text style={[styles.kemlerCardDesc, { color: palette.textPrimary }]}>
-                {pickLocalized(decodedKemler.description_sl, decodedKemler.description_en)}
+                {pickLocalized(
+                  decodedKemler.description_sl,
+                  decodedKemler.description_en,
+                  language
+                )}
               </Text>
             </View>
           )}

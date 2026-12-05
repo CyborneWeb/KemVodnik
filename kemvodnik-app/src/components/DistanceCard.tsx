@@ -8,6 +8,7 @@ import {
   Sun,
   Wind,
 } from "lucide-react-native";
+import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { useTheme } from "../theme/ThemeContext";
 import { ContentLanguage, ErgGreenDistance, pickLocalized } from "../types/models";
 import type { TihSelection } from "../utils/zoneCalculator";
@@ -21,9 +22,10 @@ interface DistanceCardProps {
 type SpillSize = "small" | "large";
 type TimeOfDay = "day" | "night";
 
-function formatKm(val: number | null): string {
+function formatKm(val: number | null, isEn: boolean): string {
   if (val === null || val === undefined) return "—";
-  return `${val.toFixed(1).replace(".", ",")} km`;
+  const formatted = val.toFixed(1);
+  return `${isEn ? formatted : formatted.replace(".", ",")} km`;
 }
 
 function formatMeters(val: number | null): string {
@@ -40,11 +42,13 @@ function formatMeters(val: number | null): string {
  */
 export function DistanceCard({
   distances,
-  language = "sl",
+  language,
   onSelectionChange,
 }: DistanceCardProps) {
   const { palette } = useTheme();
-  const isEn = language === "en";
+  const { language: appLanguage } = useAppPreferences();
+  const activeLanguage = language ?? appLanguage;
+  const isEn = activeLanguage === "en";
   const [spillSize, setSpillSize] = useState<SpillSize>("small");
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>("day");
 
@@ -81,13 +85,13 @@ export function DistanceCard({
         d.large_day_km,
         d.large_night_km,
         d.generated_gases_sl || d.generated_gases_en,
-        pickLocalized(d.material_name_sl, d.material_name_en, language).toLowerCase(),
+        pickLocalized(d.material_name_sl, d.material_name_en, activeLanguage).toLowerCase(),
       ].join("|");
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
-  }, [distances, hasBothScenarios, inWater, language]);
+  }, [distances, hasBothScenarios, inWater, activeLanguage]);
 
   if (distances.length === 0) {
     return null;
@@ -120,32 +124,46 @@ export function DistanceCard({
         </View>
       </View>
 
-      {/* Clear Slovenian explanation of the TIH abbreviation */}
+      {/* Clear explanation of the TIH abbreviation */}
       <View
         style={[
           styles.tihExplainBox,
           { backgroundColor: palette.surface, borderColor: palette.tihGreenBorder },
         ]}
       >
-        <Text style={[styles.tihExplainText, { color: palette.textSecondary }]}>
-          <Text style={{ fontWeight: "900", color: palette.tihGreenText }}>
-            Kaj pomeni TIH?{" "}
+        {isEn ? (
+          <Text style={[styles.tihExplainText, { color: palette.textSecondary }]}>
+            <Text style={{ fontWeight: "900", color: palette.tihGreenText }}>
+              What does TIH mean?{" "}
+            </Text>
+            <Text style={{ fontWeight: "700", color: palette.textPrimary }}>
+              Toxic Inhalation Hazard
+            </Text>{" "}
+            — the substance is a highly toxic gas/vapor or emits lethal toxic gases when
+            spilled in water. Always follow the distances below instead of general Orange
+            Guide distances.
           </Text>
-          Angleška kratica za{" "}
-          <Text style={{ fontWeight: "700", color: palette.textPrimary }}>
-            Toxic Inhalation Hazard
-          </Text>{" "}
-          (nevarnost zastrupitve pri vdihavanju) — snov je izjemno strupen plin/hlap
-          ali ob stiku z vodo sprošča smrtno strupene pline. Vedno upoštevajte spodnje
-          razdalje namesto splošnih razdalj iz oranžnega vodnika.
-        </Text>
+        ) : (
+          <Text style={[styles.tihExplainText, { color: palette.textSecondary }]}>
+            <Text style={{ fontWeight: "900", color: palette.tihGreenText }}>
+              Kaj pomeni TIH?{" "}
+            </Text>
+            Angleška kratica za{" "}
+            <Text style={{ fontWeight: "700", color: palette.textPrimary }}>
+              Toxic Inhalation Hazard
+            </Text>{" "}
+            (nevarnost zastrupitve pri vdihavanju) — snov je izjemno strupen plin/hlap
+            ali ob stiku z vodo sprošča smrtno strupene pline. Vedno upoštevajte spodnje
+            razdalje namesto splošnih razdalj iz oranžnega vodnika.
+          </Text>
+        )}
       </View>
 
       {/* Scenario Toggle (Only when both Land & Water-Reactive entries exist) */}
       {hasBothScenarios && (
         <View style={styles.toggleGroup}>
           <Text style={[styles.toggleLabel, { color: palette.textSecondary }]}>
-            OKOLJE RAZLITJA:
+            {isEn ? "SPILL LOCATION:" : "OKOLJE RAZLITJA:"}
           </Text>
           <View style={styles.segmentedRow}>
             <Pressable
@@ -168,7 +186,7 @@ export function DistanceCard({
                   { color: !inWater ? "#FFFFFF" : palette.textPrimary },
                 ]}
               >
-                Na kopnem
+                {isEn ? "On Land" : "Na kopnem"}
               </Text>
             </Pressable>
             <Pressable
@@ -198,7 +216,7 @@ export function DistanceCard({
                   { color: inWater ? "#FFFFFF" : palette.textPrimary },
                 ]}
               >
-                Razlitje v vodo
+                {isEn ? "Spilled in Water" : "Razlitje v vodo"}
               </Text>
             </Pressable>
           </View>
@@ -208,7 +226,7 @@ export function DistanceCard({
       {/* Spill Size Toggle: Small vs Large */}
       <View style={styles.toggleGroup}>
         <Text style={[styles.toggleLabel, { color: palette.textSecondary }]}>
-          OBSEG RAZLITJA:
+          {isEn ? "SPILL SIZE:" : "OBSEG RAZLITJA:"}
         </Text>
         <View style={styles.segmentedRow}>
           <Pressable
@@ -230,7 +248,7 @@ export function DistanceCard({
                 { color: spillSize === "small" ? "#FFFFFF" : palette.textPrimary },
               ]}
             >
-              Majhno (&le; 200 L)
+              {isEn ? "Small (≤ 200 L)" : "Majhno (≤ 200 L)"}
             </Text>
           </Pressable>
           <Pressable
@@ -252,7 +270,7 @@ export function DistanceCard({
                 { color: spillSize === "large" ? "#FFFFFF" : palette.textPrimary },
               ]}
             >
-              Veliko (&gt; 200 L)
+              {isEn ? "Large (> 200 L)" : "Veliko (> 200 L)"}
             </Text>
           </Pressable>
         </View>
@@ -261,7 +279,7 @@ export function DistanceCard({
       {/* Time of Day Toggle: Day vs Night */}
       <View style={styles.toggleGroup}>
         <Text style={[styles.toggleLabel, { color: palette.textSecondary }]}>
-          ČAS DNEVA:
+          {isEn ? "TIME OF DAY:" : "ČAS DNEVA:"}
         </Text>
         <View style={styles.segmentedRow}>
           <Pressable
@@ -291,7 +309,7 @@ export function DistanceCard({
                 },
               ]}
             >
-              Dan
+              {isEn ? "Day" : "Dan"}
             </Text>
           </Pressable>
           <Pressable
@@ -320,7 +338,7 @@ export function DistanceCard({
                 },
               ]}
             >
-              Noč
+              {isEn ? "Night" : "Noč"}
             </Text>
           </Pressable>
         </View>
@@ -331,12 +349,12 @@ export function DistanceCard({
         const matName = pickLocalized(
           entry.material_name_sl,
           entry.material_name_en,
-          language
+          activeLanguage
         );
         const gases = pickLocalized(
           entry.generated_gases_sl,
           entry.generated_gases_en,
-          language
+          activeLanguage
         );
         const isLargeTable3 =
           spillSize === "large" &&
@@ -376,7 +394,7 @@ export function DistanceCard({
                 >
                   <Droplets size={12} color={palette.dangerText} strokeWidth={2.5} />
                   <Text style={[styles.waterChipText, { color: palette.dangerText }]}>
-                    V VODI
+                    {isEn ? "IN WATER" : "V VODI"}
                   </Text>
                 </View>
               )}
@@ -391,9 +409,9 @@ export function DistanceCard({
               >
                 <AlertTriangle size={20} color={palette.warningText} strokeWidth={2.4} />
                 <Text style={[styles.table3Text, { color: palette.warningText }]}>
-                  VELIKO RAZLITJE – GLEJ ERG TABELO 3: Za to pogosto snov TIH so razdalje pri
-                  velikem razlitju odvisne od vrste posode/cisterne in hitrosti vetra (do 11+ km).
-                  Uporabite največjo previdnost in izolirajte najmanj 100–1000 m v vseh smereh!
+                  {isEn
+                    ? "LARGE SPILL – SEE ERG TABLE 3: For this common TIH material, large spill distances depend on container/tank type and wind speed (up to 11+ km). Exercise maximum caution and isolate at least 100–1000 m in all directions!"
+                    : "VELIKO RAZLITJE – GLEJ ERG TABELO 3: Za to pogosto snov TIH so razdalje pri velikem razlitju odvisne od vrste posode/cisterne in hitrosti vetra (do 11+ km). Uporabite največjo previdnost in izolirajte najmanj 100–1000 m v vseh smereh!"}
                 </Text>
               </View>
             ) : (
@@ -409,7 +427,7 @@ export function DistanceCard({
                   ]}
                 >
                   <Text style={[styles.metricLabel, { color: palette.dangerText }]}>
-                    1. IZOLIRAJ (VSE SMERI)
+                    {isEn ? "1. ISOLATE (ALL DIRECTIONS)" : "1. IZOLIRAJ (VSE SMERI)"}
                   </Text>
                   <Text style={[styles.metricValue, { color: palette.textPrimary }]}>
                     {formatMeters(isolateM)}
@@ -429,11 +447,13 @@ export function DistanceCard({
                   <View style={styles.metricLabelRow}>
                     <Wind size={13} color={palette.warningText} strokeWidth={2.5} />
                     <Text style={[styles.metricLabel, { color: palette.warningText }]}>
-                      2. ZAŠČITI ({timeOfDay === "day" ? "DAN" : "NOČ"})
+                      {isEn
+                        ? `2. PROTECT (${timeOfDay === "day" ? "DAY" : "NIGHT"})`
+                        : `2. ZAŠČITI (${timeOfDay === "day" ? "DAN" : "NOČ"})`}
                     </Text>
                   </View>
                   <Text style={[styles.metricValue, { color: palette.textPrimary }]}>
-                    {formatKm(protectKm)}
+                    {formatKm(protectKm, isEn)}
                   </Text>
                 </View>
               </View>

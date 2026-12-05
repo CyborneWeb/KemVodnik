@@ -3,9 +3,17 @@ import {
   DEFAULT_COUNTRY,
   isCountryCode,
 } from "../data/referenceData";
+import type { ContentLanguage } from "../types/models";
 
 export const COUNTRY_STORAGE_KEY = "kemvodnik:country_code";
+export const LANGUAGE_STORAGE_KEY = "kemvodnik:app_language";
 export const ONBOARDING_STORAGE_KEY = "kemvodnik:onboarding_completed_v1";
+
+export const DEFAULT_LANGUAGE: ContentLanguage = "sl";
+
+export function isContentLanguage(value: unknown): value is ContentLanguage {
+  return value === "sl" || value === "en";
+}
 
 export interface KeyValueStorage {
   getItem(key: string): Promise<string | null>;
@@ -14,6 +22,7 @@ export interface KeyValueStorage {
 
 export interface PersistedAppPreferences {
   country: CountryCode;
+  language: ContentLanguage;
   onboardingCompleted: boolean;
 }
 
@@ -21,17 +30,22 @@ export async function loadAppPreferences(
   storage: KeyValueStorage
 ): Promise<PersistedAppPreferences> {
   try {
-    const [savedCountry, savedOnboarding] = await Promise.all([
+    const [savedCountry, savedLanguage, savedOnboarding] = await Promise.all([
       storage.getItem(COUNTRY_STORAGE_KEY),
+      storage.getItem(LANGUAGE_STORAGE_KEY),
       storage.getItem(ONBOARDING_STORAGE_KEY),
     ]);
     return {
       country: isCountryCode(savedCountry) ? savedCountry : DEFAULT_COUNTRY,
+      language: isContentLanguage(savedLanguage)
+        ? savedLanguage
+        : DEFAULT_LANGUAGE,
       onboardingCompleted: savedOnboarding === "true",
     };
   } catch {
     return {
       country: DEFAULT_COUNTRY,
+      language: DEFAULT_LANGUAGE,
       onboardingCompleted: false,
     };
   }
@@ -52,16 +66,36 @@ export async function saveCountryPreference(
   return validCountry;
 }
 
+export async function saveLanguagePreference(
+  storage: KeyValueStorage,
+  language: ContentLanguage
+): Promise<ContentLanguage> {
+  const validLanguage: ContentLanguage = isContentLanguage(language)
+    ? language
+    : DEFAULT_LANGUAGE;
+  try {
+    await storage.setItem(LANGUAGE_STORAGE_KEY, validLanguage);
+  } catch {
+    // Non-fatal: keep in-memory selection
+  }
+  return validLanguage;
+}
+
 export async function completeOnboardingPreference(
   storage: KeyValueStorage,
-  confirmedCountry: CountryCode
+  confirmedCountry: CountryCode,
+  confirmedLanguage: ContentLanguage = DEFAULT_LANGUAGE
 ): Promise<PersistedAppPreferences> {
   const validCountry: CountryCode = isCountryCode(confirmedCountry)
     ? confirmedCountry
     : DEFAULT_COUNTRY;
+  const validLanguage: ContentLanguage = isContentLanguage(confirmedLanguage)
+    ? confirmedLanguage
+    : DEFAULT_LANGUAGE;
   try {
     await Promise.all([
       storage.setItem(COUNTRY_STORAGE_KEY, validCountry),
+      storage.setItem(LANGUAGE_STORAGE_KEY, validLanguage),
       storage.setItem(ONBOARDING_STORAGE_KEY, "true"),
     ]);
   } catch {
@@ -69,6 +103,7 @@ export async function completeOnboardingPreference(
   }
   return {
     country: validCountry,
+    language: validLanguage,
     onboardingCompleted: true,
   };
 }

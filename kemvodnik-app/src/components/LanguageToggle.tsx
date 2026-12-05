@@ -37,12 +37,12 @@ export function LanguageToggle({
           <Languages size={17} color={palette.accent} strokeWidth={2.4} />
           <View style={styles.labelTextWrap}>
             <Text style={[styles.labelTitle, { color: palette.textPrimary }]}>
-              Jezik vsebine (ERG / Kemler / TIH)
+              {language === "en" ? "App Language (SL / EN)" : "Jezik aplikacije (SL / EN)"}
             </Text>
             <Text style={[styles.labelSub, { color: palette.textMuted }]}>
               {language === "en"
-                ? "Izvirnik ERG 2024 (angleščina, lokalna baza)"
-                : "Slovenski prevod (privzeto)"}
+                ? "English UI & original ERG 2024 text"
+                : "Slovenski vmesnik in prevod (privzeto)"}
             </Text>
           </View>
         </View>

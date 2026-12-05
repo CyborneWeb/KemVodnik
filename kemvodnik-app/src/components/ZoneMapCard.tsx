@@ -34,9 +34,10 @@ import {
   Wind,
   X,
 } from "lucide-react-native";
+import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { requestOptionalLocationPermission } from "../preferences/preferencesStorage";
 import { useTheme } from "../theme/ThemeContext";
-import { ErgGreenDistance, ErgGuide } from "../types/models";
+import { ContentLanguage, ErgGreenDistance, ErgGuide } from "../types/models";
 import {
   ComputedZones,
   computeSafetyZones,
@@ -106,6 +107,7 @@ interface SatelliteZoneCanvasProps {
   userGps: UserGpsFix | null;
   zoom: number;
   isDark: boolean;
+  language: ContentLanguage;
   downwindDeg: number | null;
   onChangeView: (nextViewCenter: GeoPoint, nextZoom?: number) => void;
   onTapMoveSpill: (newCenter: GeoPoint) => void;
@@ -123,6 +125,7 @@ function SatelliteZoneCanvas({
   userGps,
   zoom,
   isDark,
+  language,
   downwindDeg,
   onChangeView,
   onTapMoveSpill,
@@ -133,6 +136,7 @@ function SatelliteZoneCanvas({
   gpsLoading,
 }: SatelliteZoneCanvasProps) {
   const { palette } = useTheme();
+  const isEn = language === "en";
   const [size, setSize] = useState({ width: 340, height: 380 });
   const [tileErrors, setTileErrors] = useState(0);
   const [tilesLoaded, setTilesLoaded] = useState(0);
@@ -402,7 +406,7 @@ function SatelliteZoneCanvas({
   const greenPx = zones.greenOuterM / mpp;
   const evacPx = zones.evacuationRadiusM ? zones.evacuationRadiusM / mpp : null;
 
-  const scaleBar = useMemo(() => pickScaleBar(mpp, 92), [mpp]);
+  const scaleBar = useMemo(() => pickScaleBar(mpp, 92, language), [mpp, language]);
   const gridStepPx = Math.max(36, scaleBar.widthPx);
 
   const windArrowTip = useMemo(() => {
@@ -605,7 +609,7 @@ function SatelliteZoneCanvas({
                 fontWeight="900"
                 textAnchor="middle"
               >
-                {formatDistanceMetric(zones.redRadiusM)}
+                {formatDistanceMetric(zones.redRadiusM, language)}
               </SvgText>
               <SvgText
                 x={spillX}
@@ -615,7 +619,7 @@ function SatelliteZoneCanvas({
                 fontWeight="900"
                 textAnchor="middle"
               >
-                {formatDistanceMetric(zones.redRadiusM)}
+                {formatDistanceMetric(zones.redRadiusM, language)}
               </SvgText>
             </>
           )}
@@ -631,7 +635,7 @@ function SatelliteZoneCanvas({
                 fontWeight="900"
                 textAnchor="middle"
               >
-                {formatDistanceMetric(zones.yellowRadiusM)}
+                {formatDistanceMetric(zones.yellowRadiusM, language)}
               </SvgText>
               <SvgText
                 x={spillX}
@@ -641,7 +645,7 @@ function SatelliteZoneCanvas({
                 fontWeight="900"
                 textAnchor="middle"
               >
-                {formatDistanceMetric(zones.yellowRadiusM)}
+                {formatDistanceMetric(zones.yellowRadiusM, language)}
               </SvgText>
             </>
           )}
@@ -659,7 +663,7 @@ function SatelliteZoneCanvas({
                   fontWeight="900"
                   textAnchor="middle"
                 >
-                  {`EVAK ${formatDistanceMetric(zones.evacuationRadiusM)}`}
+                  {`${isEn ? "EVAC" : "EVAK"} ${formatDistanceMetric(zones.evacuationRadiusM, language)}`}
                 </SvgText>
                 <SvgText
                   x={spillX}
@@ -669,7 +673,7 @@ function SatelliteZoneCanvas({
                   fontWeight="900"
                   textAnchor="middle"
                 >
-                  {`EVAK ${formatDistanceMetric(zones.evacuationRadiusM)}`}
+                  {`${isEn ? "EVAC" : "EVAK"} ${formatDistanceMetric(zones.evacuationRadiusM, language)}`}
                 </SvgText>
               </>
             )}
@@ -751,7 +755,9 @@ function SatelliteZoneCanvas({
       <View style={styles.overlayTopLeft} pointerEvents="none">
         <View style={styles.hintPill}>
           <Text style={styles.hintPillText}>
-            Povleci: premik · Ščip: zoom · Tap: center izliva
+            {isEn
+              ? "Drag: pan · Pinch: zoom · Tap: spill center"
+              : "Povleci: premik · Ščip: zoom · Tap: center izliva"}
           </Text>
         </View>
       </View>
@@ -768,7 +774,7 @@ function SatelliteZoneCanvas({
           ]}
         >
           <Compass size={13} color="#FF8200" strokeWidth={2.4} />
-          <Text style={styles.compassText}>S</Text>
+          <Text style={styles.compassText}>{isEn ? "N" : "S"}</Text>
         </View>
       </View>
 
@@ -780,7 +786,9 @@ function SatelliteZoneCanvas({
         </View>
         {isOfflineFallback ? (
           <View style={styles.offlineBadge}>
-            <Text style={styles.offlineBadgeText}>Brez interneta (offline mreža)</Text>
+            <Text style={styles.offlineBadgeText}>
+              {isEn ? "Offline (metric grid)" : "Brez interneta (offline mreža)"}
+            </Text>
           </View>
         ) : tilesLoaded > 0 ? (
           <View style={styles.attributionBadge}>
@@ -800,7 +808,7 @@ function SatelliteZoneCanvas({
               borderColor: palette.borderStrong,
             },
           ]}
-          accessibilityLabel="Centriraj na izliv"
+          accessibilityLabel={isEn ? "Center on spill" : "Centriraj na izliv"}
         >
           <Crosshair size={18} color="#EF4444" strokeWidth={2.5} />
         </Pressable>
@@ -813,7 +821,7 @@ function SatelliteZoneCanvas({
               borderColor: palette.infoBorder,
             },
           ]}
-          accessibilityLabel="Center na moj GPS"
+          accessibilityLabel={isEn ? "Center on my GPS" : "Center na moj GPS"}
         >
           {gpsLoading ? (
             <ActivityIndicator size="small" color="#38BDF8" />
@@ -830,7 +838,7 @@ function SatelliteZoneCanvas({
               borderColor: palette.borderStrong,
             },
           ]}
-          accessibilityLabel="Približaj"
+          accessibilityLabel={isEn ? "Zoom in" : "Približaj"}
         >
           <Plus size={19} color="#F8FAFC" strokeWidth={2.6} />
         </Pressable>
@@ -843,7 +851,7 @@ function SatelliteZoneCanvas({
               borderColor: palette.borderStrong,
             },
           ]}
-          accessibilityLabel="Oddalji"
+          accessibilityLabel={isEn ? "Zoom out" : "Oddalji"}
         >
           <Minus size={19} color="#F8FAFC" strokeWidth={2.6} />
         </Pressable>
@@ -863,6 +871,8 @@ export function ZoneMapCard({
   tihSelection,
 }: ZoneMapCardProps) {
   const { palette, mode } = useTheme();
+  const { language } = useAppPreferences();
+  const isEn = language === "en";
   const isDark = mode === "dark";
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -880,8 +890,8 @@ export function ZoneMapCard({
   const [coordError, setCoordError] = useState<string | null>(null);
 
   const zones = useMemo(
-    () => computeSafetyZones(guide, greenDistances, scenario, tihSelection),
-    [guide, greenDistances, scenario, tihSelection]
+    () => computeSafetyZones(guide, greenDistances, scenario, tihSelection, language),
+    [guide, greenDistances, scenario, tihSelection, language]
   );
 
   const maxZoneM = useMemo(
@@ -1043,7 +1053,11 @@ export function ZoneMapCard({
       parsedLon < -180 ||
       parsedLon > 180
     ) {
-      setCoordError("Vnesite veljavne koordinate (npr. 46.0569 in 14.5058).");
+      setCoordError(
+        isEn
+          ? "Enter valid coordinates (e.g. 46.0569 and 14.5058)."
+          : "Vnesite veljavne koordinate (npr. 46.0569 in 14.5058)."
+      );
       return;
     }
 
@@ -1057,19 +1071,19 @@ export function ZoneMapCard({
 
   const responderStatus = useMemo(() => {
     if (!userGps) return null;
-    const { distanceM, cardinalSl } = distanceAndBearing(spillCenter, userGps);
-    let zoneName = "ZELENA CONA (varna)";
+    const { distanceM, cardinalSl, cardinalEn } = distanceAndBearing(spillCenter, userGps);
+    let zoneName = isEn ? "GREEN ZONE (safe)" : "ZELENA CONA (varna)";
     let zoneColor = palette.tihGreenText;
     let zoneBg = palette.tihGreenBg;
     let zoneBorder = palette.tihGreenBorder;
 
     if (distanceM <= zones.redRadiusM) {
-      zoneName = "RDEČA CONA (nevarnost!)";
+      zoneName = isEn ? "RED ZONE (danger!)" : "RDEČA CONA (nevarnost!)";
       zoneColor = palette.dangerText;
       zoneBg = palette.dangerBg;
       zoneBorder = palette.dangerBorder;
     } else if (distanceM <= zones.yellowRadiusM) {
-      zoneName = "RUMENA CONA (dekontaminacija)";
+      zoneName = isEn ? "YELLOW ZONE (decontamination)" : "RUMENA CONA (dekontaminacija)";
       zoneColor = palette.warningText;
       zoneBg = palette.warningBg;
       zoneBorder = palette.warningBorder;
@@ -1077,7 +1091,7 @@ export function ZoneMapCard({
       zones.evacuationRadiusM &&
       distanceM <= zones.evacuationRadiusM
     ) {
-      zoneName = "OBMOČJE EVAKUACIJE";
+      zoneName = isEn ? "EVACUATION AREA" : "OBMOČJE EVAKUACIJE";
       zoneColor = palette.warningText;
       zoneBg = palette.warningBg;
       zoneBorder = palette.accent;
@@ -1085,22 +1099,28 @@ export function ZoneMapCard({
 
     return {
       distanceM,
-      cardinalSl,
+      cardinal: isEn ? cardinalEn : cardinalSl,
       zoneName,
       zoneColor,
       zoneBg,
       zoneBorder,
     };
-  }, [userGps, spillCenter, zones, palette]);
+  }, [userGps, spillCenter, zones, palette, isEn]);
 
   const gpsChipLabel =
     gpsStatus === "locating"
-      ? "Iščem GPS …"
+      ? isEn
+        ? "Locating GPS …"
+        : "Iščem GPS …"
       : isManualCenter
-        ? "Ročni center"
+        ? isEn
+          ? "Manual center"
+          : "Ročni center"
         : gpsStatus === "ready" && userGps
           ? `GPS${userGps.accuracyM ? ` ±${Math.round(userGps.accuracyM)} m` : ""}`
-          : "Brez GPS";
+          : isEn
+            ? "No GPS"
+            : "Brez GPS";
 
   return (
     <>
@@ -1116,7 +1136,7 @@ export function ZoneMapCard({
             <MapIcon size={18} color={palette.accent} strokeWidth={2.5} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.title, { color: palette.accent }]}>
-                SATELITSKA SKICA VARNOSTNIH CON
+                {isEn ? "SATELLITE SAFETY ZONE SKETCH" : "SATELITSKA SKICA VARNOSTNIH CON"}
               </Text>
               <Text style={[styles.subtitle, { color: palette.textMuted }]}>
                 {zones.sourceLabel}
@@ -1135,7 +1155,7 @@ export function ZoneMapCard({
           >
             <View style={[styles.dotSm, { backgroundColor: "#EF4444" }]} />
             <Text style={[styles.previewChipText, { color: palette.dangerText }]}>
-              {formatDistanceMetric(zones.redRadiusM)}
+              {formatDistanceMetric(zones.redRadiusM, language)}
             </Text>
           </View>
           <View
@@ -1146,7 +1166,7 @@ export function ZoneMapCard({
           >
             <View style={[styles.dotSm, { backgroundColor: "#F59E0B" }]} />
             <Text style={[styles.previewChipText, { color: palette.warningText }]}>
-              {formatDistanceMetric(zones.yellowRadiusM)}
+              {formatDistanceMetric(zones.yellowRadiusM, language)}
             </Text>
           </View>
           <View
@@ -1157,7 +1177,7 @@ export function ZoneMapCard({
           >
             <View style={[styles.dotSm, { backgroundColor: "#22C55E" }]} />
             <Text style={[styles.previewChipText, { color: palette.tihGreenText }]}>
-              &gt;{formatDistanceMetric(zones.yellowRadiusM)}
+              &gt;{formatDistanceMetric(zones.yellowRadiusM, language)}
             </Text>
           </View>
           {zones.evacuationRadiusM !== null && (
@@ -1168,7 +1188,7 @@ export function ZoneMapCard({
               ]}
             >
               <Text style={[styles.previewChipText, { color: palette.accent }]}>
-                Evak {formatDistanceMetric(zones.evacuationRadiusM)}
+                {isEn ? "Evac" : "Evak"} {formatDistanceMetric(zones.evacuationRadiusM, language)}
               </Text>
             </View>
           )}
@@ -1184,11 +1204,15 @@ export function ZoneMapCard({
             },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Odpri satelitsko skico varnostnih con"
+          accessibilityLabel={
+            isEn
+              ? "Open satellite safety zone sketch"
+              : "Odpri satelitsko skico varnostnih con"
+          }
         >
           <MapIcon size={18} color={palette.accentText} strokeWidth={2.5} />
           <Text style={[styles.openMapBtnText, { color: palette.accentText }]}>
-            Odpri satelitsko skico con
+            {isEn ? "Open Satellite Zone Sketch" : "Odpri satelitsko skico con"}
           </Text>
         </Pressable>
       </View>
@@ -1235,7 +1259,7 @@ export function ZoneMapCard({
                   borderColor: palette.borderStrong,
                 },
               ]}
-              accessibilityLabel="Zapri skico con"
+              accessibilityLabel={isEn ? "Close zone sketch" : "Zapri skico con"}
             >
               <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
             </Pressable>
@@ -1250,6 +1274,7 @@ export function ZoneMapCard({
               userGps={userGps}
               zoom={zoom}
               isDark={isDark}
+              language={language}
               downwindDeg={selectedWind.downwindDeg}
               onChangeView={handleChangeView}
               onTapMoveSpill={handleTapMoveSpill}
@@ -1298,8 +1323,9 @@ export function ZoneMapCard({
                       { color: responderStatus.zoneColor },
                     ]}
                   >
-                    Vaš GPS: {formatDistanceMetric(responderStatus.distanceM)} (
-                    {responderStatus.cardinalSl}) · {responderStatus.zoneName}
+                    {isEn ? "Your GPS:" : "Vaš GPS:"}{" "}
+                    {formatDistanceMetric(responderStatus.distanceM, language)} (
+                    {responderStatus.cardinal}) · {responderStatus.zoneName}
                   </Text>
                 </View>
               ) : gpsStatus === "denied" || gpsStatus === "unavailable" ? (
@@ -1315,8 +1341,9 @@ export function ZoneMapCard({
                   <Text
                     style={[styles.infoHintText, { color: palette.textSecondary }]}
                   >
-                    GPS ni na voljo — povlecite karto in tapnite za postavitev centra
-                    izliva ali vnesite koordinate spodaj.
+                    {isEn
+                      ? "GPS unavailable — drag the map and tap to place the spill center, or enter coordinates below."
+                      : "GPS ni na voljo — povlecite karto in tapnite za postavitev centra izliva ali vnesite koordinate spodaj."}
                   </Text>
                 </View>
               ) : null}
@@ -1328,12 +1355,12 @@ export function ZoneMapCard({
                   <Text
                     style={[styles.compactLegendLabel, { color: palette.textMuted }]}
                   >
-                    Rdeča:
+                    {isEn ? "Red:" : "Rdeča:"}
                   </Text>
                   <Text
                     style={[styles.compactLegendVal, { color: palette.dangerText }]}
                   >
-                    {formatDistanceMetric(zones.redRadiusM)}
+                    {formatDistanceMetric(zones.redRadiusM, language)}
                   </Text>
                 </View>
                 <View style={styles.compactLegendItem}>
@@ -1341,12 +1368,12 @@ export function ZoneMapCard({
                   <Text
                     style={[styles.compactLegendLabel, { color: palette.textMuted }]}
                   >
-                    Rumena:
+                    {isEn ? "Yellow:" : "Rumena:"}
                   </Text>
                   <Text
                     style={[styles.compactLegendVal, { color: palette.warningText }]}
                   >
-                    {formatDistanceMetric(zones.yellowRadiusM)}
+                    {formatDistanceMetric(zones.yellowRadiusM, language)}
                   </Text>
                 </View>
                 <View style={styles.compactLegendItem}>
@@ -1354,12 +1381,12 @@ export function ZoneMapCard({
                   <Text
                     style={[styles.compactLegendLabel, { color: palette.textMuted }]}
                   >
-                    Zelena:
+                    {isEn ? "Green:" : "Zelena:"}
                   </Text>
                   <Text
                     style={[styles.compactLegendVal, { color: palette.tihGreenText }]}
                   >
-                    &gt;{formatDistanceMetric(zones.yellowRadiusM)}
+                    &gt;{formatDistanceMetric(zones.yellowRadiusM, language)}
                   </Text>
                 </View>
                 {zones.evacuationRadiusM !== null && (
@@ -1377,12 +1404,12 @@ export function ZoneMapCard({
                     <Text
                       style={[styles.compactLegendLabel, { color: palette.textMuted }]}
                     >
-                      Evak:
+                      {isEn ? "Evac:" : "Evak:"}
                     </Text>
                     <Text
                       style={[styles.compactLegendVal, { color: palette.accent }]}
                     >
-                      {formatDistanceMetric(zones.evacuationRadiusM)}
+                      {formatDistanceMetric(zones.evacuationRadiusM, language)}
                     </Text>
                   </View>
                 )}
@@ -1417,8 +1444,12 @@ export function ZoneMapCard({
                       ]}
                     >
                       {greenDistances.length > 0
-                        ? "Razlitje (TIH)"
-                        : "Razlitje / Uhajanje"}
+                        ? isEn
+                          ? "Spill (TIH)"
+                          : "Razlitje (TIH)"
+                        : isEn
+                          ? "Spill / Leak"
+                          : "Razlitje / Uhajanje"}
                     </Text>
                   </Pressable>
                   <Pressable
@@ -1451,7 +1482,7 @@ export function ZoneMapCard({
                         },
                       ]}
                     >
-                      Požar cisterne
+                      {isEn ? "Tank Fire" : "Požar cisterne"}
                     </Text>
                   </Pressable>
                 </View>
@@ -1492,7 +1523,7 @@ export function ZoneMapCard({
                               },
                             ]}
                           >
-                            {opt.label}
+                            {isEn ? opt.labelEn : opt.label}
                           </Text>
                         </Pressable>
                       );
@@ -1524,7 +1555,9 @@ export function ZoneMapCard({
                       { color: palette.textPrimary },
                     ]}
                   >
-                    Natančen premik centra / Koordinate
+                    {isEn
+                      ? "Fine Center Nudge / Coordinates"
+                      : "Natančen premik centra / Koordinate"}
                   </Text>
                 </View>
                 {toolsExpanded ? (
@@ -1560,7 +1593,7 @@ export function ZoneMapCard({
                             { color: palette.textPrimary },
                           ]}
                         >
-                          S
+                          {isEn ? "N" : "S"}
                         </Text>
                       </Pressable>
                       <Pressable
@@ -1584,7 +1617,7 @@ export function ZoneMapCard({
                             { color: palette.textPrimary },
                           ]}
                         >
-                          J
+                          {isEn ? "S" : "J"}
                         </Text>
                       </Pressable>
                       <Pressable
@@ -1608,7 +1641,7 @@ export function ZoneMapCard({
                             { color: palette.textPrimary },
                           ]}
                         >
-                          Z
+                          {isEn ? "W" : "Z"}
                         </Text>
                       </Pressable>
                       <Pressable
@@ -1632,7 +1665,7 @@ export function ZoneMapCard({
                             { color: palette.textPrimary },
                           ]}
                         >
-                          V
+                          {isEn ? "E" : "V"}
                         </Text>
                       </Pressable>
                     </View>
@@ -1674,12 +1707,12 @@ export function ZoneMapCard({
                     </View>
                   </View>
 
-                  {/* Manual Coordinate Inputs (e.g. from ReCO 112) */}
+                  {/* Manual Coordinate Inputs (e.g. from dispatch) */}
                   <View style={styles.coordInputsRow}>
                     <TextInput
                       value={latInput}
                       onChangeText={setLatInput}
-                      placeholder="Širina (46.0569)"
+                      placeholder={isEn ? "Latitude (46.0569)" : "Širina (46.0569)"}
                       placeholderTextColor={palette.textMuted}
                       keyboardType="numbers-and-punctuation"
                       style={[
@@ -1694,7 +1727,7 @@ export function ZoneMapCard({
                     <TextInput
                       value={lonInput}
                       onChangeText={setLonInput}
-                      placeholder="Dolžina (14.5058)"
+                      placeholder={isEn ? "Longitude (14.5058)" : "Dolžina (14.5058)"}
                       placeholderTextColor={palette.textMuted}
                       keyboardType="numbers-and-punctuation"
                       style={[
@@ -1727,7 +1760,9 @@ export function ZoneMapCard({
                         { color: palette.accentText },
                       ]}
                     >
-                      Nastavi center na koordinate
+                      {isEn
+                        ? "Set Center to Coordinates"
+                        : "Nastavi center na koordinate"}
                     </Text>
                   </Pressable>
                 </View>

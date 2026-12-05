@@ -1,7 +1,9 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { AlertTriangle, Droplets, Flame, Skull } from "lucide-react-native";
+import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { useTheme } from "../theme/ThemeContext";
+import type { ContentLanguage } from "../types/models";
 
 export type HazardBadgeVariant = "water" | "polymerization" | "tih";
 
@@ -13,22 +15,40 @@ interface HazardBadgeProps {
 }
 
 const DEFAULT_LABELS: Record<
-  HazardBadgeVariant,
-  { full: string; compact: string; subtitle?: string }
+  ContentLanguage,
+  Record<HazardBadgeVariant, { full: string; compact: string; subtitle?: string }>
 > = {
-  water: {
-    full: "NEVARNA REAKCIJA Z VODO!",
-    compact: "X VODA",
+  sl: {
+    water: {
+      full: "NEVARNA REAKCIJA Z VODO!",
+      compact: "X VODA",
+    },
+    polymerization: {
+      full: "NEVARNOST POLIMERIZACIJE (P)",
+      compact: "P POLIM.",
+    },
+    tih: {
+      full: "STRUPENO PRI VDIHAVANJU (TIH) – Poglej razdalje!",
+      compact: "STRUP. VDIH (TIH)",
+      subtitle:
+        "TIH (angl. Toxic Inhalation Hazard) = nevarnost zastrupitve pri vdihavanju. Veljajo strožje razdalje iz Zelene tabele.",
+    },
   },
-  polymerization: {
-    full: "NEVARNOST POLIMERIZACIJE (P)",
-    compact: "P POLIM.",
-  },
-  tih: {
-    full: "STRUPENO PRI VDIHAVANJU (TIH) – Poglej razdalje!",
-    compact: "STRUP. VDIH (TIH)",
-    subtitle:
-      "TIH (angl. Toxic Inhalation Hazard) = nevarnost zastrupitve pri vdihavanju. Veljajo strožje razdalje iz Zelene tabele.",
+  en: {
+    water: {
+      full: "DANGEROUS REACTION WITH WATER!",
+      compact: "X WATER",
+    },
+    polymerization: {
+      full: "POLYMERIZATION HAZARD (P)",
+      compact: "P POLYM.",
+    },
+    tih: {
+      full: "TOXIC INHALATION HAZARD (TIH) – Check Distances!",
+      compact: "TIH GAS",
+      subtitle:
+        "Toxic Inhalation Hazard: strictly follow the Green Table isolation and downwind protective distances.",
+    },
   },
 };
 
@@ -39,6 +59,8 @@ export function HazardBadge({
   subtitleOverride,
 }: HazardBadgeProps) {
   const { palette } = useTheme();
+  const { language } = useAppPreferences();
+  const labels = DEFAULT_LABELS[language][variant];
 
   const colors =
     variant === "water"
@@ -51,8 +73,8 @@ export function HazardBadge({
   const IconComponent =
     variant === "water" ? Droplets : variant === "polymerization" ? Flame : Skull;
 
-  const text = labelOverride ?? (compact ? DEFAULT_LABELS[variant].compact : DEFAULT_LABELS[variant].full);
-  const subtitle = subtitleOverride ?? DEFAULT_LABELS[variant].subtitle;
+  const text = labelOverride ?? (compact ? labels.compact : labels.full);
+  const subtitle = subtitleOverride ?? labels.subtitle;
 
   if (compact) {
     return (

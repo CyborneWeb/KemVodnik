@@ -10,18 +10,26 @@ import {
   DEFAULT_COUNTRY,
   SLOVENIAN_EMERGENCY_CONTACTS,
   decodeKemlerDigits,
+  describeTunnelCode,
   getEmergencyContacts,
   getPrimaryEmergencyContact,
 } from "../src/data/referenceData.ts";
 import {
   COUNTRY_STORAGE_KEY,
+  DEFAULT_LANGUAGE,
+  LANGUAGE_STORAGE_KEY,
   ONBOARDING_STORAGE_KEY,
   checkLocationPermissionStatus,
   completeOnboardingPreference,
   loadAppPreferences,
   requestOptionalLocationPermission,
   saveCountryPreference,
+  saveLanguagePreference,
 } from "../src/preferences/preferencesStorage.ts";
+import {
+  computeSafetyZones,
+  distanceAndBearing,
+} from "../src/utils/zoneCalculator.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_ROOT = path.resolve(__dirname, "..");
@@ -112,47 +120,95 @@ test("Country emergency contacts preserve Slovenia and provide verified US and G
     ["112", "110", "030 19240", "116 117", "+49 30 18333-0"]
   );
   assert.equal(getPrimaryEmergencyContact("DE").dialNumber, "112");
+
+  // Every country & contact provides both Slovenian and English text
+  for (const country of COUNTRIES) {
+    assert.ok(country.nameSl.length > 0);
+    assert.ok(country.nameEn.length > 0);
+    assert.ok(country.summarySl.length > 0);
+    assert.ok(country.summaryEn.length > 0);
+    for (const contact of getEmergencyContacts(country.code)) {
+      assert.ok(contact.nameSl.length > 0);
+      assert.ok(contact.nameEn.length > 0);
+      assert.ok(contact.descriptionSl.length > 0);
+      assert.ok(contact.descriptionEn.length > 0);
+    }
+  }
 });
 
-test("Country selection persists across onboarding and later changes, independent of SL / EN language", async () => {
+test("App-wide language and country persist independently across onboarding and later changes", async () => {
   const storage = createMemoryStorage();
 
-  // First launch defaults to Slovenia with onboarding incomplete
+  // First launch defaults to Slovenia + Slovenian with onboarding incomplete
+  assert.equal(DEFAULT_LANGUAGE, "sl");
   const initial = await loadAppPreferences(storage);
   assert.equal(initial.country, "SI");
+  assert.equal(initial.language, "sl");
   assert.equal(initial.onboardingCompleted, false);
 
-  // Completing onboarding explicitly saves confirmed country
-  const completed = await completeOnboardingPreference(storage, "DE");
+  // Completing onboarding explicitly saves both confirmed country and confirmed language
+  const completed = await completeOnboardingPreference(storage, "DE", "en");
   assert.equal(completed.country, "DE");
+  assert.equal(completed.language, "en");
   assert.equal(completed.onboardingCompleted, true);
   assert.equal(storage.dump()[COUNTRY_STORAGE_KEY], "DE");
+  assert.equal(storage.dump()[LANGUAGE_STORAGE_KEY], "en");
   assert.equal(storage.dump()[ONBOARDING_STORAGE_KEY], "true");
 
-  // Reloading restores Germany and completed onboarding
+  // Reloading restores Germany, English, and completed onboarding
   const reloaded = await loadAppPreferences(storage);
   assert.equal(reloaded.country, "DE");
+  assert.equal(reloaded.language, "en");
   assert.equal(reloaded.onboardingCompleted, true);
 
-  // Toggling ERG content language to EN does NOT modify persisted country or emergency numbers
-  const ergTextEn = pickLocalized("Vnetljivo", "Flammable", "en");
-  assert.equal(ergTextEn, "Flammable");
-  const afterLangToggle = await loadAppPreferences(storage);
-  assert.equal(afterLangToggle.country, "DE");
-  assert.equal(getEmergencyContacts(afterLangToggle.country)[1].number, "110");
+  // Switching app-wide language back to SL or EN does NOT modify persisted country or emergency numbers
+  await saveLanguagePreference(storage, "sl");
+  const afterSl = await loadAppPreferences(storage);
+  assert.equal(afterSl.language, "sl");
+  assert.equal(afterSl.country, "DE");
+  assert.equal(getEmergencyContacts(afterSl.country)[1].number, "110");
 
-  // Changing country after onboarding updates persisted country
+  await saveLanguagePreference(storage, "en");
+  const afterEn = await loadAppPreferences(storage);
+  assert.equal(afterEn.language, "en");
+  assert.equal(afterEn.country, "DE");
+  assert.equal(getPrimaryEmergencyContact(afterEn.country).number, "112");
+
+  // Changing country after onboarding updates persisted country without altering app language
   await saveCountryPreference(storage, "US");
-  const afterChange = await loadAppPreferences(storage);
-  assert.equal(afterChange.country, "US");
-  assert.equal(getPrimaryEmergencyContact(afterChange.country).number, "911");
+  const afterCountryChange = await loadAppPreferences(storage);
+  assert.equal(afterCountryChange.country, "US");
+  assert.equal(afterCountryChange.language, "en");
+  assert.equal(getPrimaryEmergencyContact(afterCountryChange.country).number, "911");
 
-  // Corrupt stored value falls back safely to SI
+  // Corrupt stored values fall back safely to SI and sl
   const corruptStorage = createMemoryStorage({
     [COUNTRY_STORAGE_KEY]: "INVALID",
+    [LANGUAGE_STORAGE_KEY]: "fr",
   });
   const recovered = await loadAppPreferences(corruptStorage);
   assert.equal(recovered.country, "SI");
+  assert.equal(recovered.language, "sl");
+});
+
+test("Tunnel codes and safety zone helpers support both SL and EN localization", () => {
+  assert.match(describeTunnelCode("(D/E)", "sl") ?? "", /Prevoz v cisternah.*D in E/i);
+  assert.match(describeTunnelCode("(D/E)", "en") ?? "", /Carriage in tanks.*D and E/i);
+  assert.match(describeTunnelCode("(-)", "sl") ?? "", /Ni posebnih predorskih omejitev/i);
+  assert.match(describeTunnelCode("(-)", "en") ?? "", /No ADR tunnel restriction/i);
+
+  const defaultTih = { spillSize: "small", timeOfDay: "day", inWater: false };
+  const zonesSl = computeSafetyZones(null, [], "spill", defaultTih, "sl");
+  const zonesEn = computeSafetyZones(null, [], "spill", defaultTih, "en");
+  assert.equal(zonesSl.sourceLabel, "Splošna izolacija");
+  assert.equal(zonesEn.sourceLabel, "General Isolation");
+
+  const bearing = distanceAndBearing(
+    { lat: 46.0569, lon: 14.5058 },
+    { lat: 46.0669, lon: 14.5058 }
+  );
+  assert.equal(bearing.cardinalSl, "S");
+  assert.equal(bearing.cardinalEn, "N");
 });
 
 test("Location permission handling supports granted, denied, permanently denied, and errors safely", async () => {

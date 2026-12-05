@@ -8,25 +8,35 @@ import React, {
 } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { CountryCode, DEFAULT_COUNTRY } from "../data/referenceData";
+import type { ContentLanguage } from "../types/models";
 import {
   completeOnboardingPreference,
+  DEFAULT_LANGUAGE,
   loadAppPreferences,
   saveCountryPreference,
+  saveLanguagePreference,
 } from "./preferencesStorage";
 
 interface AppPreferencesContextValue {
   country: CountryCode;
+  language: ContentLanguage;
   onboardingCompleted: boolean;
   hydrated: boolean;
   setCountry: (country: CountryCode) => void;
-  completeOnboarding: (confirmedCountry: CountryCode) => Promise<void>;
+  setLanguage: (language: ContentLanguage) => void;
+  completeOnboarding: (
+    confirmedCountry: CountryCode,
+    confirmedLanguage?: ContentLanguage
+  ) => Promise<void>;
 }
 
 const AppPreferencesContext = createContext<AppPreferencesContextValue>({
   country: DEFAULT_COUNTRY,
+  language: DEFAULT_LANGUAGE,
   onboardingCompleted: true,
   hydrated: false,
   setCountry: () => {},
+  setLanguage: () => {},
   completeOnboarding: async () => {},
 });
 
@@ -36,6 +46,7 @@ export function AppPreferencesProvider({
   children: React.ReactNode;
 }) {
   const [country, setCountryState] = useState<CountryCode>(DEFAULT_COUNTRY);
+  const [language, setLanguageState] = useState<ContentLanguage>(DEFAULT_LANGUAGE);
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
 
@@ -45,6 +56,7 @@ export function AppPreferencesProvider({
       .then((prefs) => {
         if (!cancelled) {
           setCountryState(prefs.country);
+          setLanguageState(prefs.language);
           setOnboardingCompleted(prefs.onboardingCompleted);
           setHydrated(true);
         }
@@ -64,21 +76,48 @@ export function AppPreferencesProvider({
     saveCountryPreference(AsyncStorage, next).catch(() => {});
   }, []);
 
-  const completeOnboarding = useCallback(async (confirmedCountry: CountryCode) => {
-    const saved = await completeOnboardingPreference(AsyncStorage, confirmedCountry);
-    setCountryState(saved.country);
-    setOnboardingCompleted(saved.onboardingCompleted);
+  const setLanguage = useCallback((next: ContentLanguage) => {
+    setLanguageState(next);
+    saveLanguagePreference(AsyncStorage, next).catch(() => {});
   }, []);
+
+  const completeOnboarding = useCallback(
+    async (
+      confirmedCountry: CountryCode,
+      confirmedLanguage?: ContentLanguage
+    ) => {
+      const targetLang = confirmedLanguage ?? language;
+      const saved = await completeOnboardingPreference(
+        AsyncStorage,
+        confirmedCountry,
+        targetLang
+      );
+      setCountryState(saved.country);
+      setLanguageState(saved.language);
+      setOnboardingCompleted(saved.onboardingCompleted);
+    },
+    [language]
+  );
 
   const value = useMemo<AppPreferencesContextValue>(
     () => ({
       country,
+      language,
       onboardingCompleted,
       hydrated,
       setCountry,
+      setLanguage,
       completeOnboarding,
     }),
-    [country, onboardingCompleted, hydrated, setCountry, completeOnboarding]
+    [
+      country,
+      language,
+      onboardingCompleted,
+      hydrated,
+      setCountry,
+      setLanguage,
+      completeOnboarding,
+    ]
   );
 
   return (

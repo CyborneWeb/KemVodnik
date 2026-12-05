@@ -56,11 +56,13 @@ function LinkedGuideText({
   text,
   style,
   linkColor,
+  language = "sl",
   onPressGuide,
 }: {
   text: string;
   style: TextStyle | TextStyle[];
   linkColor: string;
+  language?: ContentLanguage;
   onPressGuide?: (guideNumber: number) => void;
 }) {
   if (!onPressGuide) {
@@ -91,7 +93,11 @@ function LinkedGuideText({
           { color: linkColor },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={`Odpri ERG vodnik ${guideNum}`}
+        accessibilityLabel={
+          language === "en"
+            ? `Open ERG guide ${guideNum}`
+            : `Odpri ERG vodnik ${guideNum}`
+        }
       >
         {fullText}
       </Text>
@@ -176,6 +182,7 @@ export function GuideSectionCard({
                   text={line}
                   style={[styles.calloutText, { color: palette.warningText }]}
                   linkColor={palette.accent}
+                  language={language}
                   onPressGuide={onPressGuide}
                 />
               </View>
@@ -191,6 +198,7 @@ export function GuideSectionCard({
                   text={textBody}
                   style={[styles.bulletText, { color: palette.textPrimary }]}
                   linkColor={palette.accent}
+                  language={language}
                   onPressGuide={onPressGuide}
                 />
               </View>
@@ -220,6 +228,7 @@ export function GuideSectionCard({
               text={line}
               style={[styles.paragraph, { color: palette.textPrimary }]}
               linkColor={palette.accent}
+              language={language}
               onPressGuide={onPressGuide}
             />
           );

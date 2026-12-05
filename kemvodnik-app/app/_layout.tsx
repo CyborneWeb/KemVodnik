@@ -28,8 +28,15 @@ const MIN_SPLASH_MS = 450;
 
 function RootNavigator() {
   const { palette, isDark } = useTheme();
-  const { country, onboardingCompleted, hydrated, completeOnboarding } =
-    useAppPreferences();
+  const {
+    country,
+    language,
+    onboardingCompleted,
+    hydrated,
+    setLanguage,
+    completeOnboarding,
+  } = useAppPreferences();
+  const isEn = language === "en";
   const [ready, setReady] = useState(false);
   const [initError, setInitError] = useState<string | null>(null);
   const nativeSplashHiddenRef = useRef(false);
@@ -82,7 +89,9 @@ function RootNavigator() {
         >
           <AlertTriangle size={36} color={palette.dangerText} strokeWidth={2.2} />
           <Text style={[styles.errorTitle, { color: palette.dangerText }]}>
-            Napaka pri nalaganju baze KemVodnik
+            {isEn
+              ? "Error loading KemVodnik database"
+              : "Napaka pri nalaganju baze KemVodnik"}
           </Text>
           <Text style={[styles.errorDetail, { color: palette.textSecondary }]}>
             {initError}
@@ -93,7 +102,9 @@ function RootNavigator() {
             accessibilityRole="button"
           >
             <RefreshCw size={18} color="#FFFFFF" strokeWidth={2.4} />
-            <Text style={styles.retryBtnText}>Poskusi znova</Text>
+            <Text style={styles.retryBtnText}>
+              {isEn ? "Try again" : "Poskusi znova"}
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -115,7 +126,9 @@ function RootNavigator() {
           />
           <Text style={styles.bootTitle}>KemVodnik</Text>
           <Text style={styles.bootTagline}>
-            Terenski vodnik za nevarne snovi
+            {isEn
+              ? "Field Hazmat Emergency Guide"
+              : "Terenski vodnik za nevarne snovi"}
           </Text>
           <View style={styles.bootBadge}>
             <Text style={styles.bootBadgeText}>ADR 2025 · ERG 2024</Text>
@@ -124,7 +137,9 @@ function RootNavigator() {
 
         <View style={styles.bootFooter}>
           <ActivityIndicator size="small" color="#FF8200" />
-          <Text style={styles.bootSub}>Pripravljam podatkovno bazo...</Text>
+          <Text style={styles.bootSub}>
+            {isEn ? "Preparing offline database..." : "Pripravljam podatkovno bazo..."}
+          </Text>
         </View>
       </View>
     );
@@ -136,6 +151,8 @@ function RootNavigator() {
         <StatusBar style={isDark ? "light" : "dark"} />
         <OnboardingScreen
           initialCountry={country}
+          initialLanguage={language}
+          onChangeLanguage={setLanguage}
           onComplete={completeOnboarding}
         />
       </>
@@ -157,15 +174,15 @@ function RootNavigator() {
         <Stack.Screen
           name="substance/[id]"
           options={{
-            title: "Podrobnosti snovi",
-            headerBackTitle: "Nazaj",
+            title: isEn ? "Substance Details" : "Podrobnosti snovi",
+            headerBackTitle: isEn ? "Back" : "Nazaj",
           }}
         />
         <Stack.Screen
           name="about"
           options={{
-            title: "O aplikaciji",
-            headerBackTitle: "Nazaj",
+            title: isEn ? "About" : "O aplikaciji",
+            headerBackTitle: isEn ? "Back" : "Nazaj",
           }}
         />
       </Stack>
