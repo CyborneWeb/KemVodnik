@@ -6,13 +6,13 @@ import {
   Modal,
   PanResponder,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import {
@@ -1225,6 +1225,7 @@ export function ZoneMapCard({
       >
         <SafeAreaView
           style={[styles.modalRoot, { backgroundColor: palette.background }]}
+          edges={["top", "bottom"]}
         >
           {/* Top Modal Header */}
           <View
