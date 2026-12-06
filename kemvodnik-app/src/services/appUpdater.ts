@@ -3,10 +3,18 @@ import { File, Paths } from "expo-file-system";
 import * as IntentLauncher from "expo-intent-launcher";
 import { Linking, Platform } from "react-native";
 import type { ContentLanguage } from "../types/models";
+import {
+  compareVersions,
+  isPrereleaseVersion,
+  normalizeVersion,
+} from "../utils/versionCompare";
+
+export { compareVersions, isPrereleaseVersion };
 
 export const GITHUB_REPO_OWNER = "CyborneWeb";
 export const GITHUB_REPO_NAME = "KemVodnik";
 export const GITHUB_LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases/latest`;
+export const GITHUB_ALL_RELEASES_API = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases?per_page=10`;
 export const GITHUB_RELEASES_PAGE = `https://github.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/releases`;
 
 const REQUEST_TIMEOUT_MS = 8000;
@@ -48,6 +56,8 @@ interface GithubLatestReleaseResponse {
   tag_name?: string;
   name?: string;
   body?: string;
+  draft?: boolean;
+  prerelease?: boolean;
   published_at?: string;
   html_url?: string;
   assets?: GithubAssetResponse[];
@@ -55,31 +65,6 @@ interface GithubLatestReleaseResponse {
 
 export function getCurrentAppVersion(): string {
   return Constants.expoConfig?.version ?? "1.3.0-beta.2";
-}
-
-function normalizeVersion(raw: string): string {
-  return raw.trim().replace(/^v/i, "");
-}
-
-/**
- * Compares two semantic version strings (e.g. "1.2.0" vs "1.1.0").
- * Returns > 0 if `a > b`, < 0 if `a < b`, 0 if equal.
- */
-export function compareVersions(a: string, b: string): number {
-  const cleanA = normalizeVersion(a).split("-")[0];
-  const cleanB = normalizeVersion(b).split("-")[0];
-  const partsA = cleanA.split(".").map((n) => parseInt(n, 10) || 0);
-  const partsB = cleanB.split(".").map((n) => parseInt(n, 10) || 0);
-  const maxLen = Math.max(partsA.length, partsB.length);
-
-  for (let i = 0; i < maxLen; i++) {
-    const numA = partsA[i] ?? 0;
-    const numB = partsB[i] ?? 0;
-    if (numA !== numB) {
-      return numA - numB;
-    }
-  }
-  return 0;
 }
 
 export function formatMegabytes(
@@ -108,6 +93,9 @@ export function formatReleaseDate(
 
 /**
  * Checks GitHub Releases for a newer version of KemVodnik.
+ * - Stable builds check `/releases/latest` (stable releases only).
+ * - Pre-release / beta builds check `/releases?per_page=10` so testers receive newer betas
+ *   as well as the final stable release.
  * Only called on explicit user action so the app remains 100% offline-first.
  */
 export async function checkForAppUpdate(
@@ -115,11 +103,15 @@ export async function checkForAppUpdate(
 ): Promise<UpdateCheckResult> {
   const isEn = lang === "en";
   const currentVersion = getCurrentAppVersion();
+  const includePrereleases = isPrereleaseVersion(currentVersion);
+  const endpoint = includePrereleases
+    ? GITHUB_ALL_RELEASES_API
+    : GITHUB_LATEST_RELEASE_API;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(GITHUB_LATEST_RELEASE_API, {
+    const response = await fetch(endpoint, {
       method: "GET",
       signal: controller.signal,
       headers: {
@@ -160,7 +152,33 @@ export async function checkForAppUpdate(
       };
     }
 
-    const payload = (await response.json()) as GithubLatestReleaseResponse;
+    let payload: GithubLatestReleaseResponse | null = null;
+    if (includePrereleases) {
+      const releases = (await response.json()) as GithubLatestReleaseResponse[];
+      const published = (Array.isArray(releases) ? releases : []).filter(
+        (r) => !r.draft && Boolean(r.tag_name)
+      );
+      payload =
+        published.reduce<GithubLatestReleaseResponse | null>((best, curr) => {
+          if (!best) return curr;
+          return compareVersions(curr.tag_name ?? "", best.tag_name ?? "") > 0
+            ? curr
+            : best;
+        }, null) ?? null;
+
+      if (!payload) {
+        return {
+          status: "error",
+          currentVersion,
+          message: isEn
+            ? "No release has been published on GitHub Releases yet."
+            : "Na GitHub Releases še ni objavljene izdaje.",
+        };
+      }
+    } else {
+      payload = (await response.json()) as GithubLatestReleaseResponse;
+    }
+
     const tagName = payload.tag_name ?? currentVersion;
     const latestVersion = normalizeVersion(tagName);
     const apkAsset = payload.assets?.find(
