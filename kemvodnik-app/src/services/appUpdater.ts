@@ -64,7 +64,7 @@ interface GithubLatestReleaseResponse {
 }
 
 export function getCurrentAppVersion(): string {
-  return Constants.expoConfig?.version ?? "1.3.0-beta.2";
+  return Constants.expoConfig?.version ?? "1.3.0";
 }
 
 export function formatMegabytes(
@@ -99,11 +99,15 @@ export function formatReleaseDate(
  * Only called on explicit user action so the app remains 100% offline-first.
  */
 export async function checkForAppUpdate(
-  lang: ContentLanguage = "sl"
+  lang: ContentLanguage = "sl",
+  options?: { includePrereleases?: boolean }
 ): Promise<UpdateCheckResult> {
   const isEn = lang === "en";
   const currentVersion = getCurrentAppVersion();
-  const includePrereleases = isPrereleaseVersion(currentVersion);
+  const includePrereleases =
+    options?.includePrereleases !== undefined
+      ? options.includePrereleases
+      : isPrereleaseVersion(currentVersion);
   const endpoint = includePrereleases
     ? GITHUB_ALL_RELEASES_API
     : GITHUB_LATEST_RELEASE_API;

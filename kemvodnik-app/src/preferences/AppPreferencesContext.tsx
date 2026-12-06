@@ -11,9 +11,11 @@ import { CountryCode, DEFAULT_COUNTRY } from "../data/referenceData";
 import type { ContentLanguage } from "../types/models";
 import {
   completeOnboardingPreference,
+  DEFAULT_INCLUDE_PRERELEASES,
   DEFAULT_LANGUAGE,
   loadAppPreferences,
   saveCountryPreference,
+  saveIncludePrereleasesPreference,
   saveLanguagePreference,
 } from "./preferencesStorage";
 
@@ -21,9 +23,11 @@ interface AppPreferencesContextValue {
   country: CountryCode;
   language: ContentLanguage;
   onboardingCompleted: boolean;
+  includePrereleases: boolean;
   hydrated: boolean;
   setCountry: (country: CountryCode) => void;
   setLanguage: (language: ContentLanguage) => void;
+  setIncludePrereleases: (enabled: boolean) => void;
   completeOnboarding: (
     confirmedCountry: CountryCode,
     confirmedLanguage?: ContentLanguage
@@ -34,9 +38,11 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue>({
   country: DEFAULT_COUNTRY,
   language: DEFAULT_LANGUAGE,
   onboardingCompleted: true,
+  includePrereleases: DEFAULT_INCLUDE_PRERELEASES,
   hydrated: false,
   setCountry: () => {},
   setLanguage: () => {},
+  setIncludePrereleases: () => {},
   completeOnboarding: async () => {},
 });
 
@@ -48,6 +54,9 @@ export function AppPreferencesProvider({
   const [country, setCountryState] = useState<CountryCode>(DEFAULT_COUNTRY);
   const [language, setLanguageState] = useState<ContentLanguage>(DEFAULT_LANGUAGE);
   const [onboardingCompleted, setOnboardingCompleted] = useState<boolean>(false);
+  const [includePrereleases, setIncludePrereleasesState] = useState<boolean>(
+    DEFAULT_INCLUDE_PRERELEASES
+  );
   const [hydrated, setHydrated] = useState<boolean>(false);
 
   useEffect(() => {
@@ -58,6 +67,7 @@ export function AppPreferencesProvider({
           setCountryState(prefs.country);
           setLanguageState(prefs.language);
           setOnboardingCompleted(prefs.onboardingCompleted);
+          setIncludePrereleasesState(prefs.includePrereleases);
           setHydrated(true);
         }
       })
@@ -81,6 +91,11 @@ export function AppPreferencesProvider({
     saveLanguagePreference(AsyncStorage, next).catch(() => {});
   }, []);
 
+  const setIncludePrereleases = useCallback((next: boolean) => {
+    setIncludePrereleasesState(next);
+    saveIncludePrereleasesPreference(AsyncStorage, next).catch(() => {});
+  }, []);
+
   const completeOnboarding = useCallback(
     async (
       confirmedCountry: CountryCode,
@@ -95,6 +110,7 @@ export function AppPreferencesProvider({
       setCountryState(saved.country);
       setLanguageState(saved.language);
       setOnboardingCompleted(saved.onboardingCompleted);
+      setIncludePrereleasesState(saved.includePrereleases);
     },
     [language]
   );
@@ -104,18 +120,22 @@ export function AppPreferencesProvider({
       country,
       language,
       onboardingCompleted,
+      includePrereleases,
       hydrated,
       setCountry,
       setLanguage,
+      setIncludePrereleases,
       completeOnboarding,
     }),
     [
       country,
       language,
       onboardingCompleted,
+      includePrereleases,
       hydrated,
       setCountry,
       setLanguage,
+      setIncludePrereleases,
       completeOnboarding,
     ]
   );

@@ -16,14 +16,17 @@ import {
 } from "../src/data/referenceData.ts";
 import {
   COUNTRY_STORAGE_KEY,
+  DEFAULT_INCLUDE_PRERELEASES,
   DEFAULT_LANGUAGE,
   LANGUAGE_STORAGE_KEY,
   ONBOARDING_STORAGE_KEY,
+  PRERELEASE_UPDATES_STORAGE_KEY,
   checkLocationPermissionStatus,
   completeOnboardingPreference,
   loadAppPreferences,
   requestOptionalLocationPermission,
   saveCountryPreference,
+  saveIncludePrereleasesPreference,
   saveLanguagePreference,
 } from "../src/preferences/preferencesStorage.ts";
 import {
@@ -87,6 +90,24 @@ test("Kemler breakdown supports both Slovenian (default) and English text", () =
   const class1En = decodeKemlerDigits("1.5D", "en");
   assert.equal(class1En.length, 1);
   assert.match(class1En[0].role, /Class 1/);
+
+  // Triple identical digits (e.g. pyrophoric 333 / X333) must NOT repeat the doubled-digit note
+  const tripleSl = decodeKemlerDigits("333", "sl");
+  assert.deepEqual(
+    tripleSl.map((p) => p.symbol),
+    ["3", "33"]
+  );
+  const xTripleEn = decodeKemlerDigits("X333", "en");
+  assert.deepEqual(
+    xTripleEn.map((p) => p.symbol),
+    ["X", "3", "33"]
+  );
+  // Non-adjacent repeated digit also appears only once
+  const repeated = decodeKemlerDigits("363", "sl");
+  assert.deepEqual(
+    repeated.map((p) => p.symbol),
+    ["3", "6"]
+  );
 });
 
 test("Country emergency contacts preserve Slovenia and provide verified US and Germany numbers", () => {
@@ -181,14 +202,23 @@ test("App-wide language and country persist independently across onboarding and 
   assert.equal(afterCountryChange.language, "en");
   assert.equal(getPrimaryEmergencyContact(afterCountryChange.country).number, "911");
 
-  // Corrupt stored values fall back safely to SI and sl
+  // Corrupt stored values fall back safely to SI, sl, and false
   const corruptStorage = createMemoryStorage({
     [COUNTRY_STORAGE_KEY]: "INVALID",
     [LANGUAGE_STORAGE_KEY]: "fr",
+    [PRERELEASE_UPDATES_STORAGE_KEY]: "maybe",
   });
   const recovered = await loadAppPreferences(corruptStorage);
   assert.equal(recovered.country, "SI");
   assert.equal(recovered.language, "sl");
+  assert.equal(recovered.includePrereleases, DEFAULT_INCLUDE_PRERELEASES);
+
+  // Pre-release update channel toggle persists independently
+  assert.equal(initial.includePrereleases, false);
+  await saveIncludePrereleasesPreference(storage, true);
+  assert.equal((await loadAppPreferences(storage)).includePrereleases, true);
+  await saveIncludePrereleasesPreference(storage, false);
+  assert.equal((await loadAppPreferences(storage)).includePrereleases, false);
 });
 
 test("Tunnel codes and safety zone helpers support both SL and EN localization", () => {

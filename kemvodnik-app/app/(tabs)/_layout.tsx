@@ -1,7 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
-import { Info, Moon, Search, Settings, Sun, Wrench } from "lucide-react-native";
+import { Menu, Moon, Search, Sun, Wrench } from "lucide-react-native";
+import { AppSidebarDrawer } from "../../src/components/AppSidebarDrawer";
 import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 
@@ -28,18 +29,17 @@ function HeaderBrandTitle({ title }: { title: string }) {
   );
 }
 
-function HeaderActions() {
+function HeaderActions({ onOpenMenu }: { onOpenMenu: () => void }) {
   const { palette, isDark, toggleTheme } = useTheme();
   const { language } = useAppPreferences();
   const isEn = language === "en";
-  const router = useRouter();
 
   return (
     <View style={styles.headerActions}>
       <Pressable
         onPress={toggleTheme}
         style={({ pressed }) => [
-          styles.themeBtn,
+          styles.iconBtn,
           {
             backgroundColor: pressed
               ? palette.surfacePressed
@@ -60,19 +60,16 @@ function HeaderActions() {
         hitSlop={4}
       >
         {isDark ? (
-          <Sun size={18} color={palette.accent} strokeWidth={2.4} />
+          <Sun size={19} color={palette.accent} strokeWidth={2.4} />
         ) : (
-          <Moon size={18} color={palette.textPrimary} strokeWidth={2.4} />
+          <Moon size={19} color={palette.textPrimary} strokeWidth={2.4} />
         )}
-        <Text style={[styles.themeBtnText, { color: palette.textPrimary }]}>
-          {isDark ? (isEn ? "Day" : "Dan") : isEn ? "Night" : "Noč"}
-        </Text>
       </Pressable>
 
       <Pressable
-        onPress={() => router.push("/settings")}
+        onPress={onOpenMenu}
         style={({ pressed }) => [
-          styles.infoIconBtn,
+          styles.iconBtn,
           {
             backgroundColor: pressed
               ? palette.surfacePressed
@@ -81,28 +78,10 @@ function HeaderActions() {
           },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={isEn ? "Settings" : "Nastavitve"}
+        accessibilityLabel={isEn ? "Open menu" : "Odpri meni"}
         hitSlop={4}
       >
-        <Settings size={19} color={palette.textSecondary} strokeWidth={2.4} />
-      </Pressable>
-
-      <Pressable
-        onPress={() => router.push("/about")}
-        style={({ pressed }) => [
-          styles.infoIconBtn,
-          {
-            backgroundColor: pressed
-              ? palette.surfacePressed
-              : palette.surfaceElevated,
-            borderColor: palette.borderStrong,
-          },
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={isEn ? "About KemVodnik" : "O aplikaciji KemVodnik"}
-        hitSlop={4}
-      >
-        <Info size={20} color={palette.textSecondary} strokeWidth={2.4} />
+        <Menu size={20} color={palette.textPrimary} strokeWidth={2.4} />
       </Pressable>
     </View>
   );
@@ -111,21 +90,26 @@ function HeaderActions() {
 export default function TabsLayout() {
   const { palette } = useTheme();
   const { language } = useAppPreferences();
+  const router = useRouter();
   const isEn = language === "en";
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerStyle: {
-          backgroundColor: palette.tabBarBg,
-        },
-        headerTintColor: palette.textPrimary,
-        headerTitleStyle: {
-          fontSize: 20,
-          fontWeight: "900",
-          letterSpacing: 0.3,
-        },
-        headerRight: () => <HeaderActions />,
+    <>
+      <Tabs
+        screenOptions={{
+          headerStyle: {
+            backgroundColor: palette.tabBarBg,
+          },
+          headerTintColor: palette.textPrimary,
+          headerTitleStyle: {
+            fontSize: 20,
+            fontWeight: "900",
+            letterSpacing: 0.3,
+          },
+          headerRight: () => (
+            <HeaderActions onOpenMenu={() => setMenuOpen(true)} />
+          ),
         tabBarStyle: {
           backgroundColor: palette.tabBarBg,
           borderTopColor: palette.tabBarBorder,
@@ -170,6 +154,14 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+
+    <AppSidebarDrawer
+      visible={menuOpen}
+      onClose={() => setMenuOpen(false)}
+      onNavigateSettings={() => router.push("/settings")}
+      onNavigateAbout={() => router.push("/about")}
+    />
+    </>
   );
 }
 
@@ -194,22 +186,7 @@ const styles = StyleSheet.create({
     gap: 6,
     marginRight: 10,
   },
-  themeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    minHeight: 40,
-    minWidth: 62,
-    paddingHorizontal: 9,
-    borderRadius: 10,
-    borderWidth: 1.5,
-  },
-  themeBtnText: {
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  infoIconBtn: {
+  iconBtn: {
     width: 40,
     height: 40,
     borderRadius: 10,

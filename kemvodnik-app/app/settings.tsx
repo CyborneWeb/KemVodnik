@@ -11,6 +11,7 @@ import * as Location from "expo-location";
 import { Stack } from "expo-router";
 import {
   CheckCircle2,
+  FlaskConical,
   Globe,
   Languages,
   MapPin,
@@ -30,7 +31,14 @@ import { useTheme } from "../src/theme/ThemeContext";
 
 export default function SettingsScreen() {
   const { palette, isDark, setThemeMode } = useTheme();
-  const { country, setCountry, language, setLanguage } = useAppPreferences();
+  const {
+    country,
+    setCountry,
+    language,
+    setLanguage,
+    includePrereleases,
+    setIncludePrereleases,
+  } = useAppPreferences();
   const isEn = language === "en";
   const activeCountryInfo = getCountryInfo(country);
 
@@ -276,7 +284,145 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* 4. Optional Location Permission (GPS) */}
+        {/* 4. App Update Channel (Stable vs Pre-releases / Tester Mode) */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.cardTopRow}>
+            <View style={styles.cardHeaderRow}>
+              <FlaskConical size={18} color={palette.accent} strokeWidth={2.4} />
+              <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+                {isEn ? "UPDATE CHANNEL (BETA)" : "KANAL POSODOBITEV (BETA)"}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: includePrereleases
+                    ? palette.warningBg
+                    : palette.surfaceElevated,
+                  borderColor: includePrereleases
+                    ? palette.warningBorder
+                    : palette.borderStrong,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  {
+                    color: includePrereleases
+                      ? palette.warningText
+                      : palette.textSecondary,
+                  },
+                ]}
+              >
+                {includePrereleases
+                  ? isEn
+                    ? "BETA"
+                    : "BETA"
+                  : isEn
+                    ? "STABLE"
+                    : "STABILNO"}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
+            {isEn
+              ? "Choose whether the in-app updater checks only stable full releases or also includes beta pre-releases for testing upcoming features."
+              : "Izberite, ali naj preverjevalnik posodobitev ponuja le stabilne polne različice ali tudi pred-izdaje (beta) za preizkušanje novih funkcij."}
+          </Text>
+
+          <View
+            style={styles.segmentedRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={
+              isEn ? "Update channel selection" : "Izbira kanala posodobitev"
+            }
+          >
+            <Pressable
+              onPress={() => setIncludePrereleases(false)}
+              style={[
+                styles.segmentBtn,
+                {
+                  backgroundColor: !includePrereleases
+                    ? palette.accent
+                    : palette.surfaceElevated,
+                  borderColor: !includePrereleases
+                    ? palette.accent
+                    : palette.borderStrong,
+                },
+              ]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: !includePrereleases }}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  {
+                    color: !includePrereleases
+                      ? palette.accentText
+                      : palette.textPrimary,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {isEn ? "Stable only" : "Samo stabilne"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setIncludePrereleases(true)}
+              style={[
+                styles.segmentBtn,
+                {
+                  backgroundColor: includePrereleases
+                    ? palette.warningSolid
+                    : palette.surfaceElevated,
+                  borderColor: includePrereleases
+                    ? palette.warningBorder
+                    : palette.borderStrong,
+                },
+              ]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: includePrereleases }}
+            >
+              <FlaskConical
+                size={15}
+                color={includePrereleases ? "#FFFFFF" : palette.textPrimary}
+                strokeWidth={2.4}
+              />
+              <Text
+                style={[
+                  styles.segmentText,
+                  {
+                    color: includePrereleases ? "#FFFFFF" : palette.textPrimary,
+                  },
+                ]}
+                numberOfLines={1}
+              >
+                {isEn ? "Include Beta" : "Vključno z Beta"}
+              </Text>
+            </Pressable>
+          </View>
+
+          <Text style={[styles.metaText, { color: palette.textMuted }]}>
+            {includePrereleases
+              ? isEn
+                ? "Tester mode active: the updater will notify you of beta pre-releases as well as full releases."
+                : "Testni način je vklopljen: aplikacija bo obveščala o beta pred-izdajah in polnih različicah."
+              : isEn
+                ? "Recommended for operational field use: only verified full releases are offered."
+                : "Priporočeno za operativno uporabo: na voljo so samo preverjene polne izdaje."}
+          </Text>
+        </View>
+
+        {/* 5. Optional Location Permission (GPS) */}
         <View
           style={[
             styles.card,

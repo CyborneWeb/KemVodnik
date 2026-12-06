@@ -154,13 +154,19 @@ export function decodeKemlerDigits(
     digits = digits.slice(1);
   }
 
+  const seenSingle = new Set<string>();
+  const seenDoubled = new Set<string>();
+
   for (let i = 0; i < digits.length; i++) {
     const ch = digits[i];
     const info = KEMLER_DIGITS.find((d) => d.symbol === ch);
     if (!info) continue;
 
-    // Detect doubled digit intensification (e.g. 33, 66, 88, 688)
+    // Detect doubled digit intensification (e.g. 33, 66, 88, 688, 333)
+    // Emit each doubled-digit note at most once (so triple digits like 333 don't duplicate it)
     if (i > 0 && digits[i - 1] === ch && ch !== "0") {
+      if (seenDoubled.has(ch)) continue;
+      seenDoubled.add(ch);
       parts.push({
         symbol: `${ch}${ch}`,
         role: isEn ? "Doubled digit" : "Podvojena števka",
@@ -170,6 +176,8 @@ export function decodeKemlerDigits(
         isDanger: ch === "6" || ch === "8" || ch === "3" || ch === "5",
       });
     } else {
+      if (seenSingle.has(ch)) continue;
+      seenSingle.add(ch);
       const role =
         i === 0
           ? isEn

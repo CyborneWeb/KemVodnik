@@ -69,7 +69,7 @@ type UpdateUiState =
 
 export default function AboutScreen() {
   const { palette } = useTheme();
-  const { country, language } = useAppPreferences();
+  const { country, language, includePrereleases } = useAppPreferences();
   const router = useRouter();
   const isEn = language === "en";
   const [stats, setStats] = useState<DatabaseStats | null>(null);
@@ -94,7 +94,7 @@ export default function AboutScreen() {
 
   const handleCheckUpdate = async () => {
     setUpdateState({ phase: "checking" });
-    const result = await checkForAppUpdate(language);
+    const result = await checkForAppUpdate(language, { includePrereleases });
 
     if (result.status === "up-to-date") {
       setUpdateState({ phase: "up-to-date", release: result.release });
@@ -219,8 +219,8 @@ export default function AboutScreen() {
           </Text>
           <Text style={[styles.version, { color: palette.accent }]}>
             {isEn
-              ? `Version ${currentVersion} · Offline-First`
-              : `Različica ${currentVersion} · Brez povezave (Offline-First)`}
+              ? `Version ${currentVersion}`
+              : `Različica ${currentVersion}`}
           </Text>
           <Text style={[styles.leadText, { color: palette.textSecondary }]}>
             {isEn
@@ -292,7 +292,7 @@ export default function AboutScreen() {
               ]}
             >
               <Text style={[styles.versionChipText, { color: palette.textSecondary }]}>
-                v{currentVersion}
+                {includePrereleases ? `v${currentVersion} · Beta` : `v${currentVersion}`}
               </Text>
             </View>
           </View>
