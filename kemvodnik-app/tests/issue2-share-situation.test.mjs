@@ -70,22 +70,23 @@ test("buildSituationReport formats a complete Slovenian report matching active Z
   );
   assert.equal(report.title, "KemVodnik – Poročilo o izlivu (UN 1202)");
 
-  assert.match(report.message, /\*Snov:\* UN 1202 – PLINSKO OLJE ali DIZELSKO GORIVO/);
-  assert.match(report.message, /Kemler \/ HIN: \*30\*/);
+  assert.doesNotMatch(report.message, /\*/);
+  assert.match(report.message, /SNOV: UN 1202 – PLINSKO OLJE ali DIZELSKO GORIVO/);
+  assert.match(report.message, /Kemler \/ HIN: 30/);
   assert.match(
     report.message,
-    /ERG vodnik: \*128\* – Vnetljive tekočine \(vodotopne in vodonetopne\)/
+    /ERG vodnik: 128 – Vnetljive tekočine \(vodotopne in vodonetopne\)/
   );
-  assert.match(report.message, /\*Koordinate izliva:\* \*46\.09610, 14\.10734\*/);
+  assert.match(report.message, /KOORDINATE IZLIVA: 46\.09610, 14\.10734/);
   assert.match(
     report.message,
     /Zemljevid: https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=46\.09610,14\.10734/
   );
-  assert.match(report.message, /• Rdeča cona \(izolacija\): \*50 m\*/);
-  assert.match(report.message, /• Rumena cona \(dekontaminacija\): \*75 m\*/);
-  assert.match(report.message, /• Zelena cona \(varna\): \*>75 m\*/);
-  assert.match(report.message, /• Evakuacija: \*300 m\* \(v smeri vetra\)/);
-  assert.match(report.message, /\*Smer vetra \(v smeri vetra\):\* \*SV \(45°\)\*/);
+  assert.match(report.message, /• Rdeča cona \(izolacija\): 50 m/);
+  assert.match(report.message, /• Rumena cona \(dekontaminacija\): 75 m/);
+  assert.match(report.message, /• Zelena cona \(varna\): >75 m/);
+  assert.match(report.message, /• Evakuacija: 300 m \(v smeri vetra\)/);
+  assert.match(report.message, /SMER VETRA \(v smeri vetra\): SV \(45°\)/);
 });
 
 test("buildSituationReport supports English formatting and metric km formatting for large zones", () => {
@@ -105,15 +106,16 @@ test("buildSituationReport supports English formatting and metric km formatting 
     language: "en",
   });
 
-  assert.match(report.message, /\*Substance:\* UN 1202 – GAS OIL or DIESEL FUEL/);
-  assert.match(report.message, /ERG Guide: \*128\* – Flammable Liquids/);
+  assert.doesNotMatch(report.message, /\*/);
+  assert.match(report.message, /SUBSTANCE: UN 1202 – GAS OIL or DIESEL FUEL/);
+  assert.match(report.message, /ERG Guide: 128 – Flammable Liquids/);
   assert.match(report.message, /Scenario: Tank Fire/);
-  assert.match(report.message, /\*Spill coordinates:\* \*46\.05694, 14\.50575\*/);
-  assert.match(report.message, /• Red zone \(isolation\): \*100 m\*/);
-  assert.match(report.message, /• Yellow zone \(decontamination\): \*150 m\*/);
-  assert.match(report.message, /• Green zone \(safe\): \*>150 m\*/);
-  assert.match(report.message, /• Evacuation: \*1\.6 km\*/);
-  assert.match(report.message, /\*Wind direction \(downwind\):\* \*W \(270°\)\*/);
+  assert.match(report.message, /SPILL COORDINATES: 46\.05694, 14\.50575/);
+  assert.match(report.message, /• Red zone \(isolation\): 100 m/);
+  assert.match(report.message, /• Yellow zone \(decontamination\): 150 m/);
+  assert.match(report.message, /• Green zone \(safe\): >150 m/);
+  assert.match(report.message, /• Evacuation: 1\.6 km/);
+  assert.match(report.message, /WIND DIRECTION \(downwind\): W \(270°\)/);
 });
 
 test("buildSituationReport handles missing/invalid coordinates, no wind, and missing optional fields honestly", () => {
@@ -152,12 +154,12 @@ test("buildSituationReport handles missing/invalid coordinates, no wind, and mis
   assert.equal(report.hasCoordinates, false);
   assert.equal(report.formattedCoordinates, null);
   assert.equal(report.mapUrl, null);
-  assert.match(report.message, /\*Koordinate izliva:\* Ni določeno/);
+  assert.match(report.message, /KOORDINATE IZLIVA: Ni določeno/);
   assert.doesNotMatch(report.message, /Zemljevid:/);
   assert.doesNotMatch(report.message, /Kemler \/ HIN:/);
   assert.doesNotMatch(report.message, /ERG vodnik:/);
   assert.doesNotMatch(report.message, /Evakuacija:/);
-  assert.doesNotMatch(report.message, /Smer vetra/);
+  assert.doesNotMatch(report.message, /SMER VETRA/i);
 
   // Screen-pixel-like coordinates must also never appear as GPS
   const pixelReport = buildSituationReport({
@@ -166,7 +168,7 @@ test("buildSituationReport handles missing/invalid coordinates, no wind, and mis
     language: "en",
   });
   assert.equal(pixelReport.hasCoordinates, false);
-  assert.match(pixelReport.message, /\*Spill coordinates:\* Not set/);
+  assert.match(pixelReport.message, /SPILL COORDINATES: Not set/);
   assert.doesNotMatch(pixelReport.message, /340/);
 });
 

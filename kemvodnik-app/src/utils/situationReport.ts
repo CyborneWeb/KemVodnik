@@ -118,30 +118,30 @@ export function buildSituationReport(
   const lines: string[] = [];
   lines.push(
     isEn
-      ? "*KEMVODNIK – SPILL SITUATION REPORT*"
-      : "*KEMVODNIK – POROČILO O IZLIVU*"
+      ? "KEMVODNIK – SPILL SITUATION REPORT"
+      : "KEMVODNIK – POROČILO O IZLIVU"
   );
 
   // Substance identity section (UN + name + Kemler + ERG + scenario)
   const substanceLines: string[] = [];
   if (unNumber && substanceName) {
     substanceLines.push(
-      `${isEn ? "*Substance:*" : "*Snov:*"} UN ${unNumber} – ${substanceName}`
+      `${isEn ? "SUBSTANCE" : "SNOV"}: UN ${unNumber} – ${substanceName}`
     );
   } else if (unNumber) {
-    substanceLines.push(`${isEn ? "*Substance:*" : "*Snov:*"} UN ${unNumber}`);
+    substanceLines.push(`${isEn ? "SUBSTANCE" : "SNOV"}: UN ${unNumber}`);
   } else if (substanceName) {
-    substanceLines.push(`${isEn ? "*Substance:*" : "*Snov:*"} ${substanceName}`);
+    substanceLines.push(`${isEn ? "SUBSTANCE" : "SNOV"}: ${substanceName}`);
   }
 
   if (kemlerHin) {
-    substanceLines.push(`Kemler / HIN: *${kemlerHin}*`);
+    substanceLines.push(`Kemler / HIN: ${kemlerHin}`);
   }
 
   if (ergGuideNumber !== null) {
     const guideLine = ergGuideTitle
-      ? `*${ergGuideNumber}* – ${ergGuideTitle}`
-      : `*${ergGuideNumber}*`;
+      ? `${ergGuideNumber} – ${ergGuideTitle}`
+      : `${ergGuideNumber}`;
     substanceLines.push(`${isEn ? "ERG Guide" : "ERG vodnik"}: ${guideLine}`);
   }
 
@@ -171,14 +171,14 @@ export function buildSituationReport(
   lines.push("");
   if (hasCoordinates && formattedCoordinates) {
     lines.push(
-      `${isEn ? "*Spill coordinates:*" : "*Koordinate izliva:*"} *${formattedCoordinates}*`
+      `${isEn ? "SPILL COORDINATES" : "KOORDINATE IZLIVA"}: ${formattedCoordinates}`
     );
     if (mapUrl) {
       lines.push(`${isEn ? "Map" : "Zemljevid"}: ${mapUrl}`);
     }
   } else {
     lines.push(
-      `${isEn ? "*Spill coordinates:*" : "*Koordinate izliva:*"} ${
+      `${isEn ? "SPILL COORDINATES" : "KOORDINATE IZLIVA"}: ${
         isEn ? "Not set" : "Ni določeno"
       }`
     );
@@ -190,24 +190,24 @@ export function buildSituationReport(
       input.zones;
 
     lines.push("");
-    lines.push(isEn ? "*SAFETY ZONES:*" : "*VARNOSTNE CONE:*");
+    lines.push(isEn ? "SAFETY ZONES:" : "VARNOSTNE CONE:");
     lines.push(
-      `• ${isEn ? "Red zone (isolation)" : "Rdeča cona (izolacija)"}: *${formatDistanceMetric(
+      `• ${isEn ? "Red zone (isolation)" : "Rdeča cona (izolacija)"}: ${formatDistanceMetric(
         redRadiusM,
         lang
-      )}*`
+      )}`
     );
     lines.push(
-      `• ${isEn ? "Yellow zone (decontamination)" : "Rumena cona (dekontaminacija)"}: *${formatDistanceMetric(
+      `• ${isEn ? "Yellow zone (decontamination)" : "Rumena cona (dekontaminacija)"}: ${formatDistanceMetric(
         yellowRadiusM,
         lang
-      )}*`
+      )}`
     );
     lines.push(
-      `• ${isEn ? "Green zone (safe)" : "Zelena cona (varna)"}: *>${formatDistanceMetric(
+      `• ${isEn ? "Green zone (safe)" : "Zelena cona (varna)"}: >${formatDistanceMetric(
         yellowRadiusM,
         lang
-      )}*`
+      )}`
     );
 
     if (
@@ -221,10 +221,10 @@ export function buildSituationReport(
           : " (v smeri vetra)"
         : "";
       lines.push(
-        `• ${isEn ? "Evacuation" : "Evakuacija"}: *${formatDistanceMetric(
+        `• ${isEn ? "Evacuation" : "Evakuacija"}: ${formatDistanceMetric(
           evacuationRadiusM,
           lang
-        )}*${downwindNote}`
+        )}${downwindNote}`
       );
     }
   }
@@ -238,9 +238,9 @@ export function buildSituationReport(
     const windLabel = isEn ? input.wind.labelEn : input.wind.label;
     lines.push("");
     lines.push(
-      `${isEn ? "*Wind direction (downwind):*" : "*Smer vetra (v smeri vetra):*"} *${windLabel} (${Math.round(
+      `${isEn ? "WIND DIRECTION (downwind)" : "SMER VETRA (v smeri vetra)"}: ${windLabel} (${Math.round(
         input.wind.downwindDeg
-      )}°)*`
+      )}°)`
     );
   }
 
