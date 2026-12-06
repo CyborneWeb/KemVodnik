@@ -522,6 +522,10 @@ export default function SubstanceDetailScreen() {
 
             <ZoneMapCard
               substanceLabel={`UN ${substance.un_number} · ${displayName}`}
+              unNumber={substance.un_number}
+              substanceName={displayName}
+              kemlerHin={substance.kemler_hin}
+              ergGuideId={substance.erg_guide_id}
               guide={guide}
               greenDistances={greenDistances}
               tihSelection={tihSelection}

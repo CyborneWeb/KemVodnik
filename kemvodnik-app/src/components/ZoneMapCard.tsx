@@ -20,9 +20,11 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Check,
   ChevronDown,
   ChevronUp,
   Compass,
+  Copy,
   Crosshair,
   Flame,
   LocateFixed,
@@ -30,14 +32,29 @@ import {
   Minus,
   Navigation,
   Plus,
+  Share2,
   SlidersHorizontal,
   Wind,
   X,
 } from "lucide-react-native";
 import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { requestOptionalLocationPermission } from "../preferences/preferencesStorage";
+import {
+  captureZoneMapSnapshot,
+  createRuntimeShareAdapters,
+} from "../services/situationShareRuntime";
 import { useTheme } from "../theme/ThemeContext";
-import { ContentLanguage, ErgGreenDistance, ErgGuide } from "../types/models";
+import {
+  ContentLanguage,
+  ErgGreenDistance,
+  ErgGuide,
+  pickLocalized,
+} from "../types/models";
+import { buildSituationReport } from "../utils/situationReport";
+import {
+  copySituationReport,
+  shareSituationReport,
+} from "../utils/situationShare";
 import {
   ComputedZones,
   computeSafetyZones,
@@ -58,10 +75,19 @@ import {
 
 interface ZoneMapCardProps {
   substanceLabel: string;
+  unNumber?: string | null;
+  substanceName?: string | null;
+  kemlerHin?: string | null;
+  ergGuideId?: number | null;
   guide: ErgGuide | null;
   greenDistances: ErgGreenDistance[];
   tihSelection: TihSelection;
 }
+
+type ShareFeedbackState = {
+  tone: "success" | "info" | "warning" | "error";
+  text: string;
+} | null;
 
 type GpsStatus = "idle" | "locating" | "ready" | "denied" | "unavailable";
 
@@ -116,6 +142,12 @@ interface SatelliteZoneCanvasProps {
   onSnapToMyGps: () => void;
   onCenterOnSpill: () => void;
   gpsLoading: boolean;
+  snapshotRef: React.RefObject<React.ComponentRef<typeof View> | null>;
+  snapshotBanner: {
+    title: string;
+    coordsLine: string | null;
+    zonesLine: string;
+  } | null;
 }
 
 function SatelliteZoneCanvas({
@@ -134,6 +166,8 @@ function SatelliteZoneCanvas({
   onSnapToMyGps,
   onCenterOnSpill,
   gpsLoading,
+  snapshotRef,
+  snapshotBanner,
 }: SatelliteZoneCanvasProps) {
   const { palette } = useTheme();
   const isEn = language === "en";
@@ -433,8 +467,17 @@ function SatelliteZoneCanvas({
         },
       ]}
     >
-      {/* Layer 1: Satellite Tiles (Esri World Imagery) */}
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {/* Capturable Snapshot Surface: Satellite Tiles + SVG Safety Zones + Compass + Scale Bar */}
+      <View
+        ref={snapshotRef}
+        collapsable={false}
+        style={[
+          StyleSheet.absoluteFill,
+          { backgroundColor: isDark ? "#0B111A" : "#1E293B" },
+        ]}
+      >
+        {/* Layer 1: Satellite Tiles (Esri World Imagery) */}
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {tiles.map((tile) => (
           <Image
             key={tile.key}
@@ -751,17 +794,6 @@ function SatelliteZoneCanvas({
         </Svg>
       </View>
 
-      {/* Top-Left: Gesture usage hint pill */}
-      <View style={styles.overlayTopLeft} pointerEvents="none">
-        <View style={styles.hintPill}>
-          <Text style={styles.hintPillText}>
-            {isEn
-              ? "Drag: pan · Pinch: zoom · Tap: spill center"
-              : "Povleci: premik · Ščip: zoom · Tap: center izliva"}
-          </Text>
-        </View>
-      </View>
-
       {/* Top-Right: North Compass Badge */}
       <View style={styles.overlayTopRight} pointerEvents="none">
         <View
@@ -795,6 +827,35 @@ function SatelliteZoneCanvas({
             <Text style={styles.attributionText}>© Esri, Maxar</Text>
           </View>
         ) : null}
+      </View>
+
+      {/* Compact tactical summary banner rendered ONLY during PNG snapshot export */}
+      {snapshotBanner && (
+        <View style={styles.snapshotBanner} pointerEvents="none">
+          <Text style={styles.snapshotBannerTitle} numberOfLines={1}>
+            {snapshotBanner.title}
+          </Text>
+          {snapshotBanner.coordsLine && (
+            <Text style={styles.snapshotBannerMeta} numberOfLines={1}>
+              {snapshotBanner.coordsLine}
+            </Text>
+          )}
+          <Text style={styles.snapshotBannerZones} numberOfLines={2}>
+            {snapshotBanner.zonesLine}
+          </Text>
+        </View>
+      )}
+      </View>
+
+      {/* Top-Left: Gesture usage hint pill (excluded from exported zone sketch snapshot) */}
+      <View style={styles.overlayTopLeft} pointerEvents="none">
+        <View style={styles.hintPill}>
+          <Text style={styles.hintPillText}>
+            {isEn
+              ? "Drag: pan · Pinch: zoom · Tap: spill center"
+              : "Povleci: premik · Ščip: zoom · Tap: center izliva"}
+          </Text>
+        </View>
       </View>
 
       {/* Bottom-Right: Glove-Friendly Quick Map Controls (Center on Spill, GPS, +, -) */}
@@ -866,6 +927,10 @@ function SatelliteZoneCanvas({
  */
 export function ZoneMapCard({
   substanceLabel,
+  unNumber,
+  substanceName,
+  kemlerHin,
+  ergGuideId,
   guide,
   greenDistances,
   tihSelection,
@@ -874,6 +939,9 @@ export function ZoneMapCard({
   const { language } = useAppPreferences();
   const isEn = language === "en";
   const isDark = mode === "dark";
+
+  const mapSnapshotRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [scenario, setScenario] = useState<IncidentScenario>("spill");
@@ -888,6 +956,34 @@ export function ZoneMapCard({
   const [latInput, setLatInput] = useState(DEFAULT_SLOVENIA_CENTER.lat.toFixed(5));
   const [lonInput, setLonInput] = useState(DEFAULT_SLOVENIA_CENTER.lon.toFixed(5));
   const [coordError, setCoordError] = useState<string | null>(null);
+  const [sharingBusy, setSharingBusy] = useState(false);
+  const [capturingSnapshot, setCapturingSnapshot] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState<ShareFeedbackState>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
+
+  const showShareFeedback = useCallback(
+    (next: ShareFeedbackState, autoHideMs = 5000) => {
+      if (feedbackTimerRef.current) {
+        clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = null;
+      }
+      setShareFeedback(next);
+      if (next && autoHideMs > 0) {
+        feedbackTimerRef.current = setTimeout(() => {
+          setShareFeedback(null);
+          feedbackTimerRef.current = null;
+        }, autoHideMs);
+      }
+    },
+    []
+  );
 
   const zones = useMemo(
     () => computeSafetyZones(guide, greenDistances, scenario, tihSelection, language),
@@ -1107,6 +1203,155 @@ export function ZoneMapCard({
     };
   }, [userGps, spillCenter, zones, palette, isEn]);
 
+  const hasConfirmedLocation =
+    isManualCenter || (gpsStatus === "ready" && userGps !== null);
+
+  const situationReport = useMemo(
+    () =>
+      buildSituationReport({
+        unNumber: unNumber ?? null,
+        substanceName: substanceName ?? substanceLabel,
+        kemlerHin: kemlerHin ?? null,
+        ergGuideNumber: guide?.guide_number ?? ergGuideId ?? null,
+        ergGuideTitle: guide
+          ? pickLocalized(guide.title_sl, guide.title_en, language)
+          : null,
+        coordinates: hasConfirmedLocation ? spillCenter : null,
+        zones,
+        wind: selectedWind,
+        scenario,
+        language,
+      }),
+    [
+      unNumber,
+      substanceName,
+      substanceLabel,
+      kemlerHin,
+      ergGuideId,
+      guide,
+      hasConfirmedLocation,
+      spillCenter,
+      zones,
+      selectedWind,
+      scenario,
+      language,
+    ]
+  );
+
+  const snapshotBanner = useMemo(() => {
+    if (!capturingSnapshot) return null;
+    const parts: string[] = [
+      `${isEn ? "Red" : "Rdeča"} ${formatDistanceMetric(zones.redRadiusM, language)}`,
+      `${isEn ? "Yellow" : "Rumena"} ${formatDistanceMetric(zones.yellowRadiusM, language)}`,
+      `${isEn ? "Green" : "Zelena"} >${formatDistanceMetric(zones.yellowRadiusM, language)}`,
+    ];
+    if (zones.evacuationRadiusM !== null) {
+      parts.push(
+        `${isEn ? "Evac" : "Evak"} ${formatDistanceMetric(zones.evacuationRadiusM, language)}`
+      );
+    }
+    if (selectedWind.downwindDeg !== null) {
+      const wLabel = isEn ? selectedWind.labelEn : selectedWind.label;
+      parts.push(`${isEn ? "Wind" : "Veter"} ${wLabel} (${selectedWind.downwindDeg}°)`);
+    }
+    return {
+      title: `${substanceLabel}${guide ? ` · ERG ${guide.guide_number}` : ""}`,
+      coordsLine: situationReport.formattedCoordinates
+        ? `GPS: ${situationReport.formattedCoordinates}`
+        : null,
+      zonesLine: parts.join(" · "),
+    };
+  }, [
+    capturingSnapshot,
+    isEn,
+    zones,
+    language,
+    selectedWind,
+    substanceLabel,
+    guide,
+    situationReport.formattedCoordinates,
+  ]);
+
+  const handleShareSituation = async () => {
+    if (sharingBusy) return;
+    setSharingBusy(true);
+    showShareFeedback(null, 0);
+    let imageUri: string | null = null;
+    try {
+      setCapturingSnapshot(true);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      );
+      imageUri = await captureZoneMapSnapshot(mapSnapshotRef);
+    } finally {
+      setCapturingSnapshot(false);
+    }
+
+    try {
+      const adapters = createRuntimeShareAdapters();
+      const outcome = await shareSituationReport(
+        {
+          report: situationReport,
+          imageUri,
+          language,
+        },
+        adapters
+      );
+
+      if (outcome.status === "dismissed") {
+        // Never show a success message when the user cancels the share dialog
+        showShareFeedback(null, 0);
+      } else if (outcome.status === "shared-image-copied-text") {
+        showShareFeedback(
+          {
+            tone: "info",
+            text: isEn
+              ? "Zone sketch shared; report text copied to clipboard to paste."
+              : "Skica con je pripravljena za deljenje; besedilo poročila je kopirano v odložišče za prilepitev.",
+          },
+          6000
+        );
+      } else if (outcome.status === "copied-fallback") {
+        showShareFeedback(
+          {
+            tone: "warning",
+            text: isEn
+              ? "System sharing unavailable — report copied to clipboard for SMS."
+              : "Sistemsko deljenje ni na voljo — sporočilo je kopirano v odložišče za SMS.",
+          },
+          6000
+        );
+      } else if (outcome.status === "error") {
+        showShareFeedback({ tone: "error", text: outcome.message }, 6000);
+      }
+    } finally {
+      setSharingBusy(false);
+    }
+  };
+
+  const handleCopySituation = async () => {
+    const adapters = createRuntimeShareAdapters();
+    const outcome = await copySituationReport(situationReport, adapters, language);
+    if (outcome.status === "copied") {
+      showShareFeedback(
+        {
+          tone: "success",
+          text: isEn
+            ? "Message copied to clipboard (ready for SMS)."
+            : "Sporočilo kopirano v odložišče (pripravljeno za SMS).",
+        },
+        4500
+      );
+    } else {
+      showShareFeedback({ tone: "error", text: outcome.message }, 6000);
+    }
+  };
+
+  const handleCloseModal = () => {
+    showShareFeedback(null, 0);
+    setModalOpen(false);
+  };
+
   const gpsChipLabel =
     gpsStatus === "locating"
       ? isEn
@@ -1221,7 +1466,7 @@ export function ZoneMapCard({
       <Modal
         visible={modalOpen}
         animationType="slide"
-        onRequestClose={() => setModalOpen(false)}
+        onRequestClose={handleCloseModal}
       >
         <SafeAreaView
           style={[styles.modalRoot, { backgroundColor: palette.background }]}
@@ -1252,7 +1497,7 @@ export function ZoneMapCard({
               </Text>
             </View>
             <Pressable
-              onPress={() => setModalOpen(false)}
+              onPress={handleCloseModal}
               style={[
                 styles.modalCloseBtn,
                 {
@@ -1284,6 +1529,8 @@ export function ZoneMapCard({
               onSnapToMyGps={handleSnapToMyGps}
               onCenterOnSpill={() => setViewCenter(spillCenter)}
               gpsLoading={gpsStatus === "locating"}
+              snapshotRef={mapSnapshotRef}
+              snapshotBanner={snapshotBanner}
             />
           </View>
 
@@ -1415,6 +1662,119 @@ export function ZoneMapCard({
                   </View>
                 )}
               </View>
+
+              {/* Glove-Friendly Share Situation & Copy Offline SMS Template Actions */}
+              <View style={styles.shareActionsRow}>
+                <Pressable
+                  onPress={handleShareSituation}
+                  disabled={sharingBusy}
+                  style={({ pressed }) => [
+                    styles.sharePrimaryBtn,
+                    {
+                      backgroundColor: palette.accent,
+                      opacity: sharingBusy ? 0.7 : pressed ? 0.85 : 1,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isEn
+                      ? "Share spill situation, coordinates, and zone sketch"
+                      : "Deli situacijo, koordinate izliva in skico con"
+                  }
+                >
+                  {sharingBusy ? (
+                    <ActivityIndicator size="small" color={palette.accentText} />
+                  ) : (
+                    <Share2 size={17} color={palette.accentText} strokeWidth={2.5} />
+                  )}
+                  <Text
+                    style={[
+                      styles.sharePrimaryBtnText,
+                      { color: palette.accentText },
+                    ]}
+                  >
+                    {isEn ? "Share" : "Deli"}
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={handleCopySituation}
+                  style={({ pressed }) => [
+                    styles.copySecondaryBtn,
+                    {
+                      backgroundColor: pressed
+                        ? palette.surfacePressed
+                        : palette.surfaceElevated,
+                      borderColor: palette.borderStrong,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isEn
+                      ? "Copy message to clipboard as SMS template"
+                      : "Kopiraj sporočilo v odložišče kot predlogo za SMS"
+                  }
+                >
+                  {shareFeedback?.tone === "success" ? (
+                    <Check size={16} color={palette.tihGreenText} strokeWidth={2.6} />
+                  ) : (
+                    <Copy size={16} color={palette.textPrimary} strokeWidth={2.4} />
+                  )}
+                  <Text
+                    style={[
+                      styles.copySecondaryBtnText,
+                      { color: palette.textPrimary },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {isEn ? "Copy message" : "Kopiraj sporočilo"}
+                  </Text>
+                </Pressable>
+              </View>
+
+              {shareFeedback && (
+                <View
+                  style={[
+                    styles.shareFeedbackBox,
+                    {
+                      backgroundColor:
+                        shareFeedback.tone === "success"
+                          ? palette.tihGreenBg
+                          : shareFeedback.tone === "warning"
+                            ? palette.warningBg
+                            : shareFeedback.tone === "error"
+                              ? palette.dangerBg
+                              : palette.infoBg,
+                      borderColor:
+                        shareFeedback.tone === "success"
+                          ? palette.tihGreenBorder
+                          : shareFeedback.tone === "warning"
+                            ? palette.warningBorder
+                            : shareFeedback.tone === "error"
+                              ? palette.dangerBorder
+                              : palette.infoBorder,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.shareFeedbackText,
+                      {
+                        color:
+                          shareFeedback.tone === "success"
+                            ? palette.tihGreenText
+                            : shareFeedback.tone === "warning"
+                              ? palette.warningText
+                              : shareFeedback.tone === "error"
+                                ? palette.dangerText
+                                : palette.infoText,
+                      },
+                    ]}
+                  >
+                    {shareFeedback.text}
+                  </Text>
+                </View>
+              )}
 
               {/* Spill vs Tank Fire Toggle */}
               {zones.hasFireScenario && (
@@ -2160,5 +2520,79 @@ const styles = StyleSheet.create({
   applyCoordText: {
     fontSize: 13,
     fontWeight: "900",
+  },
+  shareActionsRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  sharePrimaryBtn: {
+    flex: 1,
+    minHeight: 46,
+    borderRadius: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingHorizontal: 12,
+  },
+  sharePrimaryBtnText: {
+    fontSize: 14,
+    fontWeight: "900",
+    letterSpacing: 0.2,
+  },
+  copySecondaryBtn: {
+    flex: 1.25,
+    minHeight: 46,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    paddingHorizontal: 10,
+  },
+  copySecondaryBtnText: {
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  shareFeedbackBox: {
+    borderRadius: 9,
+    borderWidth: 1.2,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  shareFeedbackText: {
+    fontSize: 12,
+    fontWeight: "700",
+    lineHeight: 16,
+  },
+  snapshotBanner: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    right: 60,
+    backgroundColor: "rgba(9, 13, 18, 0.88)",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255, 130, 0, 0.65)",
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+    gap: 2,
+  },
+  snapshotBannerTitle: {
+    color: "#F8FAFC",
+    fontSize: 11,
+    fontWeight: "900",
+  },
+  snapshotBannerMeta: {
+    color: "#FF8200",
+    fontSize: 10,
+    fontWeight: "800",
+  },
+  snapshotBannerZones: {
+    color: "#E2E8F0",
+    fontSize: 10,
+    fontWeight: "700",
+    lineHeight: 14,
   },
 });
