@@ -1,7 +1,7 @@
 import React from "react";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Tabs, useRouter } from "expo-router";
-import { Info, Moon, Search, Sun, Wrench } from "lucide-react-native";
+import { Info, Moon, Search, Settings, Sun, Wrench } from "lucide-react-native";
 import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 
@@ -67,6 +67,24 @@ function HeaderActions() {
         <Text style={[styles.themeBtnText, { color: palette.textPrimary }]}>
           {isDark ? (isEn ? "Day" : "Dan") : isEn ? "Night" : "Noč"}
         </Text>
+      </Pressable>
+
+      <Pressable
+        onPress={() => router.push("/settings")}
+        style={({ pressed }) => [
+          styles.infoIconBtn,
+          {
+            backgroundColor: pressed
+              ? palette.surfacePressed
+              : palette.surfaceElevated,
+            borderColor: palette.borderStrong,
+          },
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={isEn ? "Settings" : "Nastavitve"}
+        hitSlop={4}
+      >
+        <Settings size={19} color={palette.textSecondary} strokeWidth={2.4} />
       </Pressable>
 
       <Pressable
@@ -173,7 +191,7 @@ const styles = StyleSheet.create({
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
     marginRight: 10,
   },
   themeBtn: {
@@ -182,8 +200,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 5,
     minHeight: 40,
-    minWidth: 68,
-    paddingHorizontal: 10,
+    minWidth: 62,
+    paddingHorizontal: 9,
     borderRadius: 10,
     borderWidth: 1.5,
   },

@@ -179,6 +179,13 @@ function RootNavigator() {
           }}
         />
         <Stack.Screen
+          name="settings"
+          options={{
+            title: isEn ? "Settings" : "Nastavitve",
+            headerBackTitle: isEn ? "Back" : "Nazaj",
+          }}
+        />
+        <Stack.Screen
           name="about"
           options={{
             title: isEn ? "About" : "O aplikaciji",

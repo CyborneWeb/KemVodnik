@@ -54,7 +54,7 @@ interface GithubLatestReleaseResponse {
 }
 
 export function getCurrentAppVersion(): string {
-  return Constants.expoConfig?.version ?? "1.3.0-beta.1";
+  return Constants.expoConfig?.version ?? "1.3.0-beta.2";
 }
 
 function normalizeVersion(raw: string): string {

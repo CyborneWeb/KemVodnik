@@ -278,8 +278,8 @@ export function OnboardingScreen({
 
           <Text style={[styles.helperNote, { color: palette.textMuted }]}>
             {isEn
-              ? "You can change the language or country anytime in Tools → Emergency or on the About screen."
-              : "Jezik in državo lahko kadarkoli spremenite v zavihku Orodja → Nujne št. ali na zaslonu O aplikaciji."}
+              ? "You can change the language or country anytime in Settings or in Tools → Emergency."
+              : "Jezik in državo lahko kadarkoli spremenite v Nastavitvah ali v zavihku Orodja → Nujne št."}
           </Text>
         </View>
 

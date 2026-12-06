@@ -143,6 +143,7 @@ interface SatelliteZoneCanvasProps {
   onCenterOnSpill: () => void;
   gpsLoading: boolean;
   snapshotRef: React.RefObject<React.ComponentRef<typeof View> | null>;
+  onCanvasSizeChange?: (size: { width: number; height: number }) => void;
   snapshotBanner: {
     title: string;
     coordsLine: string | null;
@@ -167,6 +168,7 @@ function SatelliteZoneCanvas({
   onCenterOnSpill,
   gpsLoading,
   snapshotRef,
+  onCanvasSizeChange,
   snapshotBanner,
 }: SatelliteZoneCanvasProps) {
   const { palette } = useTheme();
@@ -188,7 +190,9 @@ function SatelliteZoneCanvas({
     const w = Math.round(e.nativeEvent.layout.width);
     const h = Math.round(e.nativeEvent.layout.height);
     if (w > 0 && h > 0 && (w !== size.width || h !== size.height)) {
-      setSize({ width: w, height: h });
+      const next = { width: w, height: h };
+      setSize(next);
+      onCanvasSizeChange?.(next);
     }
   };
 
@@ -941,6 +945,10 @@ export function ZoneMapCard({
   const isDark = mode === "dark";
 
   const mapSnapshotRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const canvasSizeRef = useRef<{ width: number; height: number }>({
+    width: 340,
+    height: 380,
+  });
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -1272,16 +1280,39 @@ export function ZoneMapCard({
     situationReport.formattedCoordinates,
   ]);
 
+  const handleCanvasSizeChange = useCallback(
+    (nextSize: { width: number; height: number }) => {
+      canvasSizeRef.current = nextSize;
+    },
+    []
+  );
+
   const handleShareSituation = async () => {
     if (sharingBusy) return;
     setSharingBusy(true);
     showShareFeedback(null, 0);
     let imageUri: string | null = null;
     try {
+      // Auto-center the map on the spill center and fit all safety zones cleanly inside the frame
+      const { width, height } = canvasSizeRef.current;
+      const effectiveViewportPx = Math.max(200, Math.min(width - 16, height - 108));
+      const fitZoom = pickInitialZoom(maxZoneM, spillCenter.lat, effectiveViewportPx);
+      const needsRecenter =
+        Math.abs(viewCenter.lat - spillCenter.lat) > 1e-6 ||
+        Math.abs(viewCenter.lon - spillCenter.lon) > 1e-6 ||
+        Math.abs(zoom - fitZoom) > 0.05;
+
+      setViewCenter({ lat: spillCenter.lat, lon: spillCenter.lon });
+      setZoom(fitZoom);
       setCapturingSnapshot(true);
+
       await new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
       );
+      if (needsRecenter) {
+        // Give satellite tiles & centered SVG rings a brief window to paint before capture
+        await new Promise<void>((resolve) => setTimeout(resolve, 450));
+      }
       imageUri = await captureZoneMapSnapshot(mapSnapshotRef);
     } finally {
       setCapturingSnapshot(false);
@@ -1530,6 +1561,7 @@ export function ZoneMapCard({
               onCenterOnSpill={() => setViewCenter(spillCenter)}
               gpsLoading={gpsStatus === "locating"}
               snapshotRef={mapSnapshotRef}
+              onCanvasSizeChange={handleCanvasSizeChange}
               snapshotBanner={snapshotBanner}
             />
           </View>

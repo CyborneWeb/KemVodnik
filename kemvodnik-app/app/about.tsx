@@ -11,25 +11,26 @@ import {
   Text,
   View,
 } from "react-native";
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import type { File as ExpoFile } from "expo-file-system";
 import {
   AlertTriangle,
   BookOpen,
   CheckCircle2,
+  ChevronRight,
   Database,
   Download,
   ExternalLink,
-  Globe,
+  FileText,
   Info,
-  Languages,
   RefreshCw,
+  Settings,
   ShieldCheck,
   WifiOff,
   X,
 } from "lucide-react-native";
-import { LanguageToggle } from "../src/components/LanguageToggle";
-import { COUNTRIES, getCountryInfo } from "../src/data/referenceData";
+import { ReleaseNotesModal } from "../src/components/ReleaseNotesModal";
+import { getCountryInfo } from "../src/data/referenceData";
 import { DatabaseStats, getDatabaseStats } from "../src/db/database";
 import { useAppPreferences } from "../src/preferences/AppPreferencesContext";
 import {
@@ -45,6 +46,7 @@ import {
   ReleaseInfo,
 } from "../src/services/appUpdater";
 import { useTheme } from "../src/theme/ThemeContext";
+import { stripMarkdownToPlainText } from "../src/utils/markdownParser";
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const APP_LOGO = require("../assets/splash-icon.png");
@@ -67,10 +69,15 @@ type UpdateUiState =
 
 export default function AboutScreen() {
   const { palette } = useTheme();
-  const { country, setCountry, language, setLanguage } = useAppPreferences();
+  const { country, language } = useAppPreferences();
+  const router = useRouter();
   const isEn = language === "en";
   const [stats, setStats] = useState<DatabaseStats | null>(null);
   const [updateState, setUpdateState] = useState<UpdateUiState>({ phase: "idle" });
+  const [notesModalRelease, setNotesModalRelease] = useState<{
+    release: ReleaseInfo;
+    canInstall: boolean;
+  } | null>(null);
   const downloadAbortRef = useRef<AbortController | null>(null);
   const currentVersion = getCurrentAppVersion();
   const activeCountryInfo = getCountryInfo(country);
@@ -222,140 +229,44 @@ export default function AboutScreen() {
           </Text>
         </View>
 
-        {/* App Language & Country (Emergency Numbers) Settings Card */}
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.surface, borderColor: palette.border },
+        {/* Quick Link to Dedicated Settings Screen */}
+        <Pressable
+          onPress={() => router.push("/settings")}
+          style={({ pressed }) => [
+            styles.settingsNavCard,
+            {
+              backgroundColor: pressed ? palette.surfacePressed : palette.surface,
+              borderColor: palette.borderStrong,
+            },
           ]}
+          accessibilityRole="button"
+          accessibilityLabel={isEn ? "Open app settings" : "Odpri nastavitve aplikacije"}
         >
-          {/* App-Wide Language Section */}
-          <View style={styles.updateHeaderRow}>
-            <View style={styles.cardHeaderRow}>
-              <Languages size={18} color={palette.accent} strokeWidth={2.4} />
-              <Text style={[styles.sectionTitle, { color: palette.accent }]}>
-                {isEn ? "APP LANGUAGE" : "JEZIK APLIKACIJE"}
-              </Text>
-            </View>
+          <View style={styles.settingsNavLeft}>
             <View
               style={[
-                styles.versionChip,
+                styles.settingsNavIconBox,
                 {
                   backgroundColor: palette.surfaceElevated,
                   borderColor: palette.borderStrong,
                 },
               ]}
             >
-              <Text style={[styles.versionChipText, { color: palette.textSecondary }]}>
-                {language.toUpperCase()}
-              </Text>
+              <Settings size={19} color={palette.accent} strokeWidth={2.4} />
             </View>
-          </View>
-
-          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
-            {isEn
-              ? "Changes the language across the entire app interface and offline ERG / Kemler / TIH data. It does not change your selected country or emergency numbers."
-              : "Spremeni jezik celotne aplikacije ter lokalnih podatkov ERG, Kemler in TIH. Ne spreminja izbrane države ali številk za klic v sili."}
-          </Text>
-
-          <LanguageToggle language={language} onChange={setLanguage} />
-
-          {/* Divider between Language and Country */}
-          <View
-            style={[
-              styles.settingsDivider,
-              { borderTopColor: palette.border },
-            ]}
-          />
-
-          {/* Country & Offline Emergency Numbers Section */}
-          <View style={styles.updateHeaderRow}>
-            <View style={styles.cardHeaderRow}>
-              <Globe size={18} color={palette.accent} strokeWidth={2.4} />
-              <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+            <View style={styles.settingsNavTextWrap}>
+              <Text style={[styles.settingsNavTitle, { color: palette.textPrimary }]}>
+                {isEn ? "Settings" : "Nastavitve"}
+              </Text>
+              <Text style={[styles.settingsNavSub, { color: palette.textMuted }]}>
                 {isEn
-                  ? "COUNTRY & EMERGENCY NUMBERS"
-                  : "DRŽAVA IN NUJNE ŠTEVILKE"}
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.versionChip,
-                {
-                  backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                },
-              ]}
-            >
-              <Text style={[styles.versionChipText, { color: palette.textSecondary }]}>
-                {activeCountryInfo.code}
+                  ? `Language (${language.toUpperCase()}) · Country (${activeCountryInfo.code}) · Display & GPS`
+                  : `Jezik (${language.toUpperCase()}) · Država (${activeCountryInfo.code}) · Prikaz in GPS`}
               </Text>
             </View>
           </View>
-
-          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
-            {isEn
-              ? "Selected country determines the offline emergency phone numbers shown in the Tools tab and quick-call button (independent of SL / EN language)."
-              : "Izbrana država določa prikazane številke za klic v sili v zavihku Orodja in na gumbu za hiter klic (neodvisno od jezika SL / EN)."}
-          </Text>
-
-          <View
-            style={styles.countryPillsRow}
-            accessibilityRole="radiogroup"
-            accessibilityLabel={
-              isEn
-                ? "Select country for emergency numbers"
-                : "Izbira države za nujne številke"
-            }
-          >
-            {COUNTRIES.map((item) => {
-              const selected = item.code === country;
-              const countryName = isEn ? item.nameEn : item.nameSl;
-              const pillLabel =
-                item.code === "US"
-                  ? isEn
-                    ? "US · USA"
-                    : "US · ZDA"
-                  : `${item.code} · ${countryName}`;
-              return (
-                <Pressable
-                  key={item.code}
-                  onPress={() => setCountry(item.code)}
-                  style={[
-                    styles.countryPill,
-                    {
-                      backgroundColor: selected
-                        ? palette.accent
-                        : palette.surfaceElevated,
-                      borderColor: selected ? palette.accent : palette.borderStrong,
-                    },
-                  ]}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  accessibilityLabel={
-                    isEn ? `Country ${countryName}` : `Država ${countryName}`
-                  }
-                >
-                  <Text
-                    style={[
-                      styles.countryPillText,
-                      {
-                        color: selected ? palette.accentText : palette.textPrimary,
-                      },
-                    ]}
-                    numberOfLines={1}
-                  >
-                    {pillLabel}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <Text style={[styles.statusMeta, { color: palette.textMuted }]}>
-            {isEn ? activeCountryInfo.summaryEn : activeCountryInfo.summarySl}
-          </Text>
-        </View>
+          <ChevronRight size={20} color={palette.textSecondary} strokeWidth={2.4} />
+        </Pressable>
 
         {/* App Update Check Card (Online on-demand via GitHub Releases) */}
         <View
@@ -479,6 +390,35 @@ export default function AboutScreen() {
                   ? `You have the latest version installed (v${currentVersion}). The latest published release on GitHub is v${updateState.release.version}.`
                   : `Nameščena je najnovejša različica (v${currentVersion}). Najnovejša objavljena izdaja na GitHubu je v${updateState.release.version}.`}
               </Text>
+              {Boolean(updateState.release.notes) && (
+                <Pressable
+                  onPress={() =>
+                    setNotesModalRelease({
+                      release: updateState.release,
+                      canInstall: false,
+                    })
+                  }
+                  style={({ pressed }) => [
+                    styles.secondaryButton,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.tihGreenBorder,
+                      opacity: pressed ? 0.8 : 1,
+                    },
+                  ]}
+                  accessibilityRole="button"
+                >
+                  <FileText size={16} color={palette.tihGreenText} strokeWidth={2.4} />
+                  <Text
+                    style={[
+                      styles.secondaryButtonText,
+                      { color: palette.tihGreenText },
+                    ]}
+                  >
+                    {isEn ? "View Release Notes" : "Prikaži opombe izdaje"}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           )}
 
@@ -595,12 +535,43 @@ export default function AboutScreen() {
               </Text>
 
               {Boolean(updateState.release.notes) && (
-                <Text
-                  numberOfLines={6}
-                  style={[styles.releaseNotes, { color: palette.textPrimary }]}
-                >
-                  {updateState.release.notes}
-                </Text>
+                <>
+                  <Text
+                    numberOfLines={4}
+                    style={[styles.releaseNotes, { color: palette.textPrimary }]}
+                  >
+                    {stripMarkdownToPlainText(updateState.release.notes)}
+                  </Text>
+                  <Pressable
+                    onPress={() =>
+                      setNotesModalRelease({
+                        release: updateState.release,
+                        canInstall: true,
+                      })
+                    }
+                    style={({ pressed }) => [
+                      styles.secondaryButton,
+                      {
+                        backgroundColor: palette.surface,
+                        borderColor: palette.infoBorder,
+                        opacity: pressed ? 0.8 : 1,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                  >
+                    <FileText size={16} color={palette.infoText} strokeWidth={2.4} />
+                    <Text
+                      style={[
+                        styles.secondaryButtonText,
+                        { color: palette.infoText },
+                      ]}
+                    >
+                      {isEn
+                        ? "View Full Release Notes"
+                        : "Prikaži celotne opombe izdaje"}
+                    </Text>
+                  </Pressable>
+                </>
               )}
 
               <Pressable
@@ -1050,6 +1021,14 @@ export default function AboutScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {/* Full Rendered Markdown Release Notes Modal */}
+      <ReleaseNotesModal
+        release={notesModalRelease?.release ?? null}
+        canInstallUpdate={notesModalRelease?.canInstall ?? false}
+        onDownloadAndInstall={handleDownloadAndInstall}
+        onClose={() => setNotesModalRelease(null)}
+      />
     </>
   );
 }
@@ -1104,27 +1083,40 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "800",
   },
-  countryPillsRow: {
+  settingsNavCard: {
+    borderRadius: 14,
+    borderWidth: 1.5,
+    padding: 13,
     flexDirection: "row",
-    gap: 8,
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
   },
-  settingsDivider: {
-    borderTopWidth: 1,
-    marginVertical: 4,
-  },
-  countryPill: {
+  settingsNavLeft: {
     flex: 1,
-    minHeight: 46,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+  },
+  settingsNavIconBox: {
+    width: 40,
+    height: 40,
     borderRadius: 10,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 8,
   },
-  countryPillText: {
-    fontSize: 12,
+  settingsNavTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  settingsNavTitle: {
+    fontSize: 15,
     fontWeight: "900",
-    textAlign: "center",
+  },
+  settingsNavSub: {
+    fontSize: 12,
+    fontWeight: "600",
   },
   actionButton: {
     minHeight: 48,
