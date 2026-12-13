@@ -21,6 +21,7 @@ import {
   Wind,
 } from "lucide-react-native";
 import { AdrLabelList } from "../../src/components/AdrPlacardBadge";
+import { CrisisSummaryCard } from "../../src/components/CrisisSummaryCard";
 import { DistanceCard } from "../../src/components/DistanceCard";
 import { ErgGuideModal } from "../../src/components/ErgGuideModal";
 import { GuideSectionCard } from "../../src/components/GuideSectionCard";
@@ -40,6 +41,7 @@ import {
   hasKemlerWaterX,
   pickLocalized,
 } from "../../src/types/models";
+import type { CrisisTargetTab } from "../../src/utils/crisisSummary";
 import type { TihSelection } from "../../src/utils/zoneCalculator";
 
 type DetailTab = "hazards" | "ppe" | "response";
@@ -50,6 +52,7 @@ export default function SubstanceDetailScreen() {
   const { country, language, setLanguage } = useAppPreferences();
   const isEn = language === "en";
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const tabBarYRef = useRef<number | null>(null);
 
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -128,6 +131,22 @@ export default function SubstanceDetailScreen() {
 
   const handleJumpToTih = () => {
     setActiveTab("ppe");
+    if (tabBarYRef.current !== null) {
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, tabBarYRef.current - 10),
+        animated: true,
+      });
+    }
+  };
+
+  const handleSelectCrisisTile = (targetTab: CrisisTargetTab) => {
+    setActiveTab(targetTab);
+    if (tabBarYRef.current !== null) {
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, tabBarYRef.current - 10),
+        animated: true,
+      });
+    }
   };
 
   const handleCallPrimaryEmergency = () => {
@@ -270,6 +289,16 @@ export default function SubstanceDetailScreen() {
         </View>
 
         {/* ================================================================
+            30-SECOND INCIDENT COMMANDER CRISIS SUMMARY (COLLAPSIBLE 2x2)
+           ================================================================ */}
+        <CrisisSummaryCard
+          detail={detail}
+          tihSelection={tihSelection}
+          language={language}
+          onSelectTile={handleSelectCrisisTile}
+        />
+
+        {/* ================================================================
             CRITICAL SAFETY ALERTS BANNER
            ================================================================ */}
         {(reactsWithWater || isPoly || isTih) && (
@@ -314,6 +343,9 @@ export default function SubstanceDetailScreen() {
             GLOVE-FRIENDLY 3-TAB SEGMENTED VIEW
            ================================================================ */}
         <View
+          onLayout={(event) => {
+            tabBarYRef.current = event.nativeEvent.layout.y;
+          }}
           style={[
             styles.tabBar,
             { backgroundColor: palette.surface, borderColor: palette.borderStrong },
