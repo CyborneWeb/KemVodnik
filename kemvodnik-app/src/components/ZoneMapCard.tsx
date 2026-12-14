@@ -28,6 +28,7 @@ import {
   Crosshair,
   Flame,
   LocateFixed,
+  Lock,
   Map as MapIcon,
   Minus,
   Navigation,
@@ -35,6 +36,7 @@ import {
   Share2,
   SlidersHorizontal,
   Smartphone,
+  Wifi,
   Wind,
   X,
 } from "lucide-react-native";
@@ -45,6 +47,10 @@ import {
   captureZoneMapSnapshot,
   createRuntimeShareAdapters,
 } from "../services/situationShareRuntime";
+import {
+  fetchCurrentWind,
+  type WeatherWindReading,
+} from "../services/windWeatherService";
 import { useTheme } from "../theme/ThemeContext";
 import {
   ContentLanguage,
@@ -58,6 +64,15 @@ import {
   copySituationReport,
   shareSituationReport,
 } from "../utils/situationShare";
+import {
+  buildCustomWindOption,
+  degToCardinal,
+  degToWindOptionId,
+  formatWindSpeed,
+  resolveHeadingDegrees,
+  type ResolvedCompassHeading,
+  type WindSource,
+} from "../utils/windDirection";
 import {
   ComputedZones,
   computeSafetyZones,
@@ -965,6 +980,19 @@ export function ZoneMapCard({
   const [viewCenter, setViewCenter] = useState<GeoPoint>(DEFAULT_SLOVENIA_CENTER);
   const [isManualCenter, setIsManualCenter] = useState(false);
   const [windId, setWindId] = useState<string>("none");
+  const [customDownwindDeg, setCustomDownwindDeg] = useState<number | null>(null);
+  const [windSource, setWindSource] = useState<WindSource>("manual");
+  const [weatherWind, setWeatherWind] = useState<WeatherWindReading | null>(null);
+  const [windLoading, setWindLoading] = useState(false);
+  const [windNotice, setWindNotice] = useState<{
+    tone: "info" | "warning" | "error";
+    text: string;
+  } | null>(null);
+  const [compassActive, setCompassActive] = useState(false);
+  const [compassHeading, setCompassHeading] =
+    useState<ResolvedCompassHeading | null>(null);
+  const compassSubRef = useRef<Location.LocationSubscription | null>(null);
+  const compassCancelledRef = useRef(false);
   const [nudgeStepM, setNudgeStepM] = useState<number>(50);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [latInput, setLatInput] = useState(DEFAULT_SLOVENIA_CENTER.lat.toFixed(5));
@@ -974,13 +1002,28 @@ export function ZoneMapCard({
   const [capturingSnapshot, setCapturingSnapshot] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<ShareFeedbackState>(null);
 
+  const stopCompassWatch = useCallback(() => {
+    compassCancelledRef.current = true;
+    if (compassSubRef.current) {
+      try {
+        compassSubRef.current.remove();
+      } catch {
+        // Ignore cleanup errors if subscription was already removed
+      }
+      compassSubRef.current = null;
+    }
+    setCompassActive(false);
+    setCompassHeading(null);
+  }, []);
+
   useEffect(() => {
     return () => {
       if (feedbackTimerRef.current) {
         clearTimeout(feedbackTimerRef.current);
       }
+      stopCompassWatch();
     };
-  }, []);
+  }, [stopCompassWatch]);
 
   const showShareFeedback = useCallback(
     (next: ShareFeedbackState, autoHideMs = 5000) => {
@@ -1023,10 +1066,140 @@ export function ZoneMapCard({
     setZoom(pickInitialZoom(maxZoneM, spillCenter.lat, 360));
   }, [maxZoneM]);
 
-  const selectedWind = useMemo(
-    () => WIND_OPTIONS.find((w) => w.id === windId) ?? WIND_OPTIONS[0],
-    [windId]
+  const selectedWind = useMemo(() => {
+    if (compassActive && compassHeading) {
+      return buildCustomWindOption(compassHeading.degrees);
+    }
+    if (customDownwindDeg !== null) {
+      return buildCustomWindOption(customDownwindDeg);
+    }
+    return WIND_OPTIONS.find((w) => w.id === windId) ?? WIND_OPTIONS[0];
+  }, [compassActive, compassHeading, customDownwindDeg, windId]);
+
+  const activeWindSpeedMs =
+    windSource === "weather" && weatherWind ? weatherWind.speedMs : null;
+
+  const handleSelectManualWind = useCallback(
+    (optionId: string) => {
+      stopCompassWatch();
+      setWindId(optionId);
+      setCustomDownwindDeg(null);
+      setWindSource("manual");
+      setWeatherWind(null);
+      setWindNotice(null);
+    },
+    [stopCompassWatch]
   );
+
+  const handleFetchWeatherWind = useCallback(async () => {
+    if (windLoading) return;
+    stopCompassWatch();
+    setWindLoading(true);
+    setWindNotice(null);
+    try {
+      const result = await fetchCurrentWind(spillCenter, { language });
+      if (result.status === "ok") {
+        setWeatherWind(result.reading);
+        setCustomDownwindDeg(result.reading.downwindDeg);
+        setWindId(degToWindOptionId(result.reading.downwindDeg));
+        setWindSource("weather");
+      } else if (result.status === "offline") {
+        setWindNotice({ tone: "warning", text: result.message });
+      } else {
+        setWindNotice({ tone: "error", text: result.message });
+      }
+    } finally {
+      setWindLoading(false);
+    }
+  }, [windLoading, stopCompassWatch, spillCenter, language]);
+
+  const handleToggleCompass = useCallback(async () => {
+    if (compassActive) {
+      stopCompassWatch();
+      return;
+    }
+
+    setWindNotice(null);
+    compassCancelledRef.current = false;
+    setCompassActive(true);
+    setCompassHeading(null);
+
+    try {
+      const sub = await Location.watchHeadingAsync(
+        (headingObj) => {
+          if (compassCancelledRef.current) return;
+          const resolved = resolveHeadingDegrees(headingObj);
+          if (resolved) {
+            setCompassHeading(resolved);
+          }
+        },
+        () => {
+          if (compassCancelledRef.current) return;
+          stopCompassWatch();
+          setWindNotice({
+            tone: "warning",
+            text: isEn
+              ? "Compass sensor is unavailable on this device. Use manual direction selection."
+              : "Senzor kompasa ni na voljo na tej napravi. Uporabite ročno izbiro smeri.",
+          });
+        }
+      );
+
+      if (compassCancelledRef.current) {
+        sub.remove();
+        return;
+      }
+      compassSubRef.current = sub;
+
+      // Also request a one-shot heading reading for faster initial lock
+      Location.getHeadingAsync()
+        .then((initialObj) => {
+          if (compassCancelledRef.current) return;
+          const resolved = resolveHeadingDegrees(initialObj);
+          if (resolved) {
+            setCompassHeading((prev) => prev ?? resolved);
+          }
+        })
+        .catch(() => {});
+    } catch {
+      stopCompassWatch();
+      setWindNotice({
+        tone: "warning",
+        text: isEn
+          ? "Could not start the compass sensor on this device. Use manual direction selection."
+          : "Kompasa ni bilo mogoče zagnati na tej napravi. Uporabite ročno izbiro smeri.",
+      });
+    }
+  }, [compassActive, stopCompassWatch, isEn]);
+
+  const handleLockCompassDirection = useCallback(async () => {
+    let headingToLock = compassHeading;
+    if (!headingToLock) {
+      try {
+        const snapshot = await Location.getHeadingAsync();
+        headingToLock = resolveHeadingDegrees(snapshot);
+      } catch {
+        headingToLock = null;
+      }
+    }
+
+    if (!headingToLock) {
+      setWindNotice({
+        tone: "warning",
+        text: isEn
+          ? "Waiting for a compass reading — move phone gently in a figure-8 or use manual selection."
+          : "Čakam na odčitek kompasa — rahlo zavrtite telefon v osmico ali uporabite ročno izbiro.",
+      });
+      return;
+    }
+
+    stopCompassWatch();
+    setCustomDownwindDeg(headingToLock.degrees);
+    setWindId(degToWindOptionId(headingToLock.degrees));
+    setWindSource("compass");
+    setWeatherWind(null);
+    setWindNotice(null);
+  }, [compassHeading, stopCompassWatch, isEn]);
 
   const syncCoordInputs = (pt: GeoPoint) => {
     setLatInput(pt.lat.toFixed(5));
@@ -1233,6 +1406,7 @@ export function ZoneMapCard({
         coordinates: hasConfirmedLocation ? spillCenter : null,
         zones,
         wind: selectedWind,
+        windSpeedMs: activeWindSpeedMs,
         scenario,
         language,
       }),
@@ -1247,6 +1421,7 @@ export function ZoneMapCard({
       spillCenter,
       zones,
       selectedWind,
+      activeWindSpeedMs,
       scenario,
       language,
     ]
@@ -1266,7 +1441,13 @@ export function ZoneMapCard({
     }
     if (selectedWind.downwindDeg !== null) {
       const wLabel = isEn ? selectedWind.labelEn : selectedWind.label;
-      parts.push(`${isEn ? "Wind" : "Veter"} ${wLabel} (${selectedWind.downwindDeg}°)`);
+      const speedPart =
+        activeWindSpeedMs !== null
+          ? ` · ${formatWindSpeed(activeWindSpeedMs, language)}`
+          : "";
+      parts.push(
+        `${isEn ? "Wind" : "Veter"} ${wLabel} (${selectedWind.downwindDeg}°)${speedPart}`
+      );
     }
     return {
       title: `${substanceLabel}${guide ? ` · ERG ${guide.guide_number}` : ""}`,
@@ -1281,6 +1462,7 @@ export function ZoneMapCard({
     zones,
     language,
     selectedWind,
+    activeWindSpeedMs,
     substanceLabel,
     guide,
     situationReport.formattedCoordinates,
@@ -1385,6 +1567,7 @@ export function ZoneMapCard({
   };
 
   const handleCloseModal = () => {
+    stopCompassWatch();
     showShareFeedback(null, 0);
     setModalOpen(false);
   };
@@ -1936,47 +2119,363 @@ export function ZoneMapCard({
                 </View>
               )}
 
-              {/* Wind Direction Bar */}
+              {/* Wind Direction Controls (Weather Auto-Fetch + Offline Compass + Manual Chips) */}
               {zones.evacuationRadiusM !== null && (
-                <View style={styles.windRow}>
-                  <Wind size={14} color={palette.accent} strokeWidth={2.4} />
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.windChipsRow}
+                <View
+                  style={[
+                    styles.windSection,
+                    {
+                      backgroundColor: palette.surfaceElevated,
+                      borderColor: palette.border,
+                    },
+                  ]}
+                >
+                  {/* Quick Auto Wind (Online) & Compass (100% Offline) Action Buttons */}
+                  <View style={styles.windActionsRow}>
+                    <Pressable
+                      onPress={handleFetchWeatherWind}
+                      disabled={windLoading}
+                      style={({ pressed }) => [
+                        styles.windActionBtn,
+                        {
+                          backgroundColor:
+                            windSource === "weather" && weatherWind
+                              ? palette.infoBg
+                              : palette.surface,
+                          borderColor:
+                            windSource === "weather" && weatherWind
+                              ? palette.infoBorder
+                              : palette.borderStrong,
+                          opacity: windLoading ? 0.7 : pressed ? 0.85 : 1,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isEn
+                          ? "Fetch current wind speed and direction from weather service (requires internet)"
+                          : "Pridobi trenutno hitrost in smer vetra iz vremenske storitve (zahteva internet)"
+                      }
+                    >
+                      {windLoading ? (
+                        <ActivityIndicator size="small" color={palette.accent} />
+                      ) : (
+                        <Wind
+                          size={15}
+                          color={
+                            windSource === "weather" && weatherWind
+                              ? palette.infoText
+                              : palette.accent
+                          }
+                          strokeWidth={2.5}
+                        />
+                      )}
+                      <Text
+                        style={[
+                          styles.windActionText,
+                          {
+                            color:
+                              windSource === "weather" && weatherWind
+                                ? palette.infoText
+                                : palette.textPrimary,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {isEn ? "Fetch Wind" : "Pridobi veter"}
+                      </Text>
+                      <Wifi
+                        size={12}
+                        color={palette.textMuted}
+                        strokeWidth={2.3}
+                      />
+                    </Pressable>
+
+                    <Pressable
+                      onPress={handleToggleCompass}
+                      style={({ pressed }) => [
+                        styles.windActionBtn,
+                        {
+                          backgroundColor:
+                            compassActive || windSource === "compass"
+                              ? palette.accent
+                              : palette.surface,
+                          borderColor:
+                            compassActive || windSource === "compass"
+                              ? palette.accent
+                              : palette.borderStrong,
+                          opacity: pressed ? 0.85 : 1,
+                        },
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isEn
+                          ? "Set downwind direction using phone compass (works offline)"
+                          : "Nastavi smer zavetrja s kompasom telefona (deluje offline)"
+                      }
+                    >
+                      <Compass
+                        size={15}
+                        color={
+                          compassActive || windSource === "compass"
+                            ? palette.accentText
+                            : palette.accent
+                        }
+                        strokeWidth={2.5}
+                      />
+                      <Text
+                        style={[
+                          styles.windActionText,
+                          {
+                            color:
+                              compassActive || windSource === "compass"
+                                ? palette.accentText
+                                : palette.textPrimary,
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {compassActive
+                          ? isEn
+                            ? "Stop Compass"
+                            : "Ustavi kompas"
+                          : isEn
+                            ? "Compass"
+                            : "Kompas"}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {/* Explicit Connectivity Note */}
+                  <Text
+                    style={[styles.windConnectivityNote, { color: palette.textMuted }]}
                   >
-                    {WIND_OPTIONS.map((opt) => {
-                      const active = opt.id === windId;
-                      return (
-                        <Pressable
-                          key={opt.id}
-                          onPress={() => setWindId(opt.id)}
+                    {isEn
+                      ? "Live weather wind requires an internet connection · Compass & manual selection work 100% offline."
+                      : "Samodejna pridobitev vetra (vreme) zahteva internet · Kompas in ročna izbira delujeta 100 % offline."}
+                  </Text>
+
+                  {/* Live Compass Aiming & One-Tap Lock Banner */}
+                  {compassActive && (
+                    <View
+                      style={[
+                        styles.compassPanel,
+                        {
+                          backgroundColor: palette.warningBg,
+                          borderColor: palette.accent,
+                        },
+                      ]}
+                    >
+                      <View style={styles.compassPanelTop}>
+                        <Compass
+                          size={16}
+                          color={palette.accent}
+                          strokeWidth={2.5}
+                        />
+                        <Text
                           style={[
-                            styles.windChip,
+                            styles.compassPromptText,
+                            { color: palette.warningText },
+                          ]}
+                        >
+                          {compassHeading
+                            ? isEn
+                              ? `Point phone downwind (cloud/smoke drift): ${compassHeading.cardinalEn} (${compassHeading.degrees}°)`
+                              : `Usmerite telefon v smer širjenja oblaka/dima: ${compassHeading.cardinalSl} (${compassHeading.degrees}°)`
+                            : isEn
+                              ? "Reading phone compass sensor (offline)..."
+                              : "Branje senzorja kompasa (offline)..."}
+                        </Text>
+                      </View>
+                      <View style={styles.compassBtnRow}>
+                        <Pressable
+                          onPress={handleLockCompassDirection}
+                          style={({ pressed }) => [
+                            styles.compassLockBtn,
                             {
-                              backgroundColor: active
-                                ? palette.accent
-                                : palette.surfaceElevated,
-                              borderColor: active ? palette.accent : palette.border,
+                              backgroundColor: palette.accent,
+                              opacity: pressed ? 0.85 : 1,
                             },
                           ]}
+                          accessibilityRole="button"
+                        >
+                          <Lock
+                            size={14}
+                            color={palette.accentText}
+                            strokeWidth={2.6}
+                          />
+                          <Text
+                            style={[
+                              styles.compassLockBtnText,
+                              { color: palette.accentText },
+                            ]}
+                          >
+                            {isEn ? "Lock Direction" : "Zakleni smer"}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={stopCompassWatch}
+                          style={[
+                            styles.compassCancelBtn,
+                            {
+                              backgroundColor: palette.surface,
+                              borderColor: palette.borderStrong,
+                            },
+                          ]}
+                          accessibilityRole="button"
                         >
                           <Text
                             style={[
-                              styles.windChipText,
+                              styles.compassCancelBtnText,
+                              { color: palette.textPrimary },
+                            ]}
+                          >
+                            {isEn ? "Cancel" : "Prekliči"}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  )}
+
+                  {/* Active Weather / Compass Reading Summary */}
+                  {!compassActive &&
+                    windSource === "weather" &&
+                    weatherWind && (
+                      <View
+                        style={[
+                          styles.windReadingBox,
+                          {
+                            backgroundColor: palette.infoBg,
+                            borderColor: palette.infoBorder,
+                          },
+                        ]}
+                      >
+                        <Wind
+                          size={14}
+                          color={palette.infoText}
+                          strokeWidth={2.4}
+                        />
+                        <Text
+                          style={[
+                            styles.windReadingText,
+                            { color: palette.infoText },
+                          ]}
+                        >
+                          {isEn
+                            ? `Weather (${weatherWind.source}): ${formatWindSpeed(weatherWind.speedMs, "en")} · Downwind ${degToCardinal(weatherWind.downwindDeg, "en")} (${weatherWind.downwindDeg}°) · From ${degToCardinal(weatherWind.windFromDeg, "en")} (${weatherWind.windFromDeg}°)`
+                            : `Vreme (${weatherWind.source}): ${formatWindSpeed(weatherWind.speedMs, "sl")} · Zavetrje ${degToCardinal(weatherWind.downwindDeg, "sl")} (${weatherWind.downwindDeg}°) · Veter iz ${degToCardinal(weatherWind.windFromDeg, "sl")} (${weatherWind.windFromDeg}°)`}
+                        </Text>
+                      </View>
+                    )}
+
+                  {!compassActive &&
+                    windSource === "compass" &&
+                    customDownwindDeg !== null && (
+                      <View
+                        style={[
+                          styles.windReadingBox,
+                          {
+                            backgroundColor: palette.tihGreenBg,
+                            borderColor: palette.tihGreenBorder,
+                          },
+                        ]}
+                      >
+                        <Compass
+                          size={14}
+                          color={palette.tihGreenText}
+                          strokeWidth={2.4}
+                        />
+                        <Text
+                          style={[
+                            styles.windReadingText,
+                            { color: palette.tihGreenText },
+                          ]}
+                        >
+                          {isEn
+                            ? `Compass locked (offline): Downwind ${degToCardinal(customDownwindDeg, "en")} (${customDownwindDeg}°)`
+                            : `Kompas zaklenjen (offline): Zavetrje ${degToCardinal(customDownwindDeg, "sl")} (${customDownwindDeg}°)`}
+                        </Text>
+                      </View>
+                    )}
+
+                  {/* Offline / Sensor Warning Notice */}
+                  {windNotice && (
+                    <View
+                      style={[
+                        styles.windReadingBox,
+                        {
+                          backgroundColor:
+                            windNotice.tone === "error"
+                              ? palette.dangerBg
+                              : palette.warningBg,
+                          borderColor:
+                            windNotice.tone === "error"
+                              ? palette.dangerBorder
+                              : palette.warningBorder,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.windReadingText,
+                          {
+                            color:
+                              windNotice.tone === "error"
+                                ? palette.dangerText
+                                : palette.warningText,
+                          },
+                        ]}
+                      >
+                        {windNotice.text}
+                      </Text>
+                    </View>
+                  )}
+
+                  {/* Manual Wind Direction Chips (Always Available: 360°, S–SZ) */}
+                  <View style={styles.windRow}>
+                    <Wind size={14} color={palette.accent} strokeWidth={2.4} />
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      contentContainerStyle={styles.windChipsRow}
+                    >
+                      {WIND_OPTIONS.map((opt) => {
+                        const active =
+                          selectedWind.downwindDeg === null
+                            ? opt.id === "none"
+                            : opt.id === selectedWind.id;
+                        return (
+                          <Pressable
+                            key={opt.id}
+                            onPress={() => handleSelectManualWind(opt.id)}
+                            style={[
+                              styles.windChip,
                               {
-                                color: active
-                                  ? palette.accentText
-                                  : palette.textPrimary,
+                                backgroundColor: active
+                                  ? palette.accent
+                                  : palette.surface,
+                                borderColor: active
+                                  ? palette.accent
+                                  : palette.borderStrong,
                               },
                             ]}
                           >
-                            {isEn ? opt.labelEn : opt.label}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
+                            <Text
+                              style={[
+                                styles.windChipText,
+                                {
+                                  color: active
+                                    ? palette.accentText
+                                    : palette.textPrimary,
+                                },
+                              ]}
+                            >
+                              {isEn ? opt.labelEn : opt.label}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </ScrollView>
+                  </View>
                 </View>
               )}
 
@@ -2514,6 +3013,99 @@ const styles = StyleSheet.create({
   scenarioText: {
     fontSize: 12,
     fontWeight: "800",
+  },
+  windSection: {
+    borderRadius: 10,
+    borderWidth: 1.2,
+    padding: 9,
+    gap: 7,
+  },
+  windActionsRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  windActionBtn: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 9,
+    borderWidth: 1.4,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+  },
+  windActionText: {
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  windConnectivityNote: {
+    fontSize: 10.5,
+    fontWeight: "600",
+    lineHeight: 14,
+  },
+  compassPanel: {
+    borderRadius: 9,
+    borderWidth: 1.5,
+    padding: 9,
+    gap: 8,
+  },
+  compassPanelTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+  },
+  compassPromptText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: "800",
+    lineHeight: 16,
+  },
+  compassBtnRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  compassLockBtn: {
+    flex: 1.4,
+    minHeight: 38,
+    borderRadius: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+  },
+  compassLockBtnText: {
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  compassCancelBtn: {
+    flex: 0.9,
+    minHeight: 38,
+    borderRadius: 8,
+    borderWidth: 1.2,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 10,
+  },
+  compassCancelBtnText: {
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  windReadingBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    borderRadius: 8,
+    borderWidth: 1.2,
+    paddingHorizontal: 9,
+    paddingVertical: 6,
+  },
+  windReadingText: {
+    flex: 1,
+    fontSize: 11,
+    fontWeight: "800",
+    lineHeight: 15,
   },
   windRow: {
     flexDirection: "row",
