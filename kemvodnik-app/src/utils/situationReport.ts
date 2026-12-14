@@ -1,4 +1,5 @@
 import type { ContentLanguage } from "../types/models";
+import { formatWindSpeed } from "./windDirection";
 import {
   type ComputedZones,
   type GeoPoint,
@@ -23,6 +24,8 @@ export interface SituationReportInput {
   zones?: ComputedZones | null;
   /** Active wind direction option; ignored if `downwindDeg` is null (360° / no wind) */
   wind?: WindDirectionOption | null;
+  /** Optional live wind speed in m/s (from weather fetch), included in wind line when present */
+  windSpeedMs?: number | null;
   /** Active scenario displayed on the zone sketch */
   scenario?: IncidentScenario;
   /** Active app language ("sl" default, "en" supported) */
@@ -236,11 +239,17 @@ export function buildSituationReport(
     Number.isFinite(input.wind.downwindDeg)
   ) {
     const windLabel = isEn ? input.wind.labelEn : input.wind.label;
+    const speedSuffix =
+      typeof input.windSpeedMs === "number" &&
+      Number.isFinite(input.windSpeedMs) &&
+      input.windSpeedMs >= 0
+        ? ` · ${formatWindSpeed(input.windSpeedMs, lang)}`
+        : "";
     lines.push("");
     lines.push(
       `${isEn ? "WIND DIRECTION (downwind)" : "SMER VETRA (v smeri vetra)"}: ${windLabel} (${Math.round(
         input.wind.downwindDeg
-      )}°)`
+      )}°)${speedSuffix}`
     );
   }
 
