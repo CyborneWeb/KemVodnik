@@ -17,6 +17,7 @@ import {
   MapPin,
   Moon,
   ShieldCheck,
+  Smartphone,
   Sun,
 } from "lucide-react-native";
 import { LanguageToggle } from "../src/components/LanguageToggle";
@@ -38,6 +39,8 @@ export default function SettingsScreen() {
     setLanguage,
     includePrereleases,
     setIncludePrereleases,
+    keepScreenAwake,
+    setKeepScreenAwake,
   } = useAppPreferences();
   const isEn = language === "en";
   const activeCountryInfo = getCountryInfo(country);
@@ -284,7 +287,132 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* 4. App Update Channel (Stable vs Pre-releases / Tester Mode) */}
+        {/* 4. Keep Screen Awake on Substance Details & Zone Sketch */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.cardTopRow}>
+            <View style={styles.cardHeaderRow}>
+              <Smartphone size={18} color={palette.accent} strokeWidth={2.4} />
+              <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+                {isEn ? "KEEP SCREEN AWAKE" : "OHRANJANJE PRIŽGANEGA ZASLONA"}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.chip,
+                {
+                  backgroundColor: keepScreenAwake
+                    ? palette.tihGreenBg
+                    : palette.surfaceElevated,
+                  borderColor: keepScreenAwake
+                    ? palette.tihGreenBorder
+                    : palette.borderStrong,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.chipText,
+                  {
+                    color: keepScreenAwake
+                      ? palette.tihGreenText
+                      : palette.textSecondary,
+                  },
+                ]}
+              >
+                {keepScreenAwake
+                  ? isEn
+                    ? "ON"
+                    : "VKLOPLJENO"
+                  : isEn
+                    ? "OFF"
+                    : "IZKLOPLJENO"}
+              </Text>
+            </View>
+          </View>
+
+          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
+            {isEn
+              ? "Prevents the screen from turning off automatically while viewing substance details or the satellite zone sketch (ideal when wearing protective gloves). Normal screen sleep resumes automatically on other screens."
+              : "Prepreči samodejni izklop zaslona med ogledom podrobnosti snovi ali satelitske skice con (idealno pri delu v zaščitnih rokavicah). Na začetnem zaslonu in drugje se običajno zaklepanje zaslona samodejno sprosti."}
+          </Text>
+
+          <View
+            style={styles.segmentedRow}
+            accessibilityRole="radiogroup"
+            accessibilityLabel={
+              isEn
+                ? "Keep screen awake on substance and zone screens"
+                : "Ohranjanje prižganega zaslona na zaslonu snovi in skici con"
+            }
+          >
+            <Pressable
+              onPress={() => setKeepScreenAwake(true)}
+              style={[
+                styles.segmentBtn,
+                {
+                  backgroundColor: keepScreenAwake
+                    ? palette.accent
+                    : palette.surfaceElevated,
+                  borderColor: keepScreenAwake
+                    ? palette.accent
+                    : palette.borderStrong,
+                },
+              ]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: keepScreenAwake }}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  {
+                    color: keepScreenAwake
+                      ? palette.accentText
+                      : palette.textPrimary,
+                  },
+                ]}
+              >
+                {isEn ? "Keep awake" : "Ohrani prižgan"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => setKeepScreenAwake(false)}
+              style={[
+                styles.segmentBtn,
+                {
+                  backgroundColor: !keepScreenAwake
+                    ? palette.accent
+                    : palette.surfaceElevated,
+                  borderColor: !keepScreenAwake
+                    ? palette.accent
+                    : palette.borderStrong,
+                },
+              ]}
+              accessibilityRole="radio"
+              accessibilityState={{ selected: !keepScreenAwake }}
+            >
+              <Text
+                style={[
+                  styles.segmentText,
+                  {
+                    color: !keepScreenAwake
+                      ? palette.accentText
+                      : palette.textPrimary,
+                  },
+                ]}
+              >
+                {isEn ? "System default" : "Privzeto (varčevanje)"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* 5. App Update Channel (Stable vs Pre-releases / Tester Mode) */}
         <View
           style={[
             styles.card,

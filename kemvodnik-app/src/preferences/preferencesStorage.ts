@@ -9,9 +9,11 @@ export const COUNTRY_STORAGE_KEY = "kemvodnik:country_code";
 export const LANGUAGE_STORAGE_KEY = "kemvodnik:app_language";
 export const ONBOARDING_STORAGE_KEY = "kemvodnik:onboarding_completed_v1";
 export const PRERELEASE_UPDATES_STORAGE_KEY = "kemvodnik:include_prereleases";
+export const KEEP_SCREEN_AWAKE_STORAGE_KEY = "kemvodnik:keep_screen_awake";
 
 export const DEFAULT_LANGUAGE: ContentLanguage = "sl";
 export const DEFAULT_INCLUDE_PRERELEASES = false;
+export const DEFAULT_KEEP_SCREEN_AWAKE = true;
 
 export function isContentLanguage(value: unknown): value is ContentLanguage {
   return value === "sl" || value === "en";
@@ -27,6 +29,7 @@ export interface PersistedAppPreferences {
   language: ContentLanguage;
   onboardingCompleted: boolean;
   includePrereleases: boolean;
+  keepScreenAwake: boolean;
 }
 
 export async function loadAppPreferences(
@@ -38,11 +41,13 @@ export async function loadAppPreferences(
       savedLanguage,
       savedOnboarding,
       savedPrereleases,
+      savedKeepScreenAwake,
     ] = await Promise.all([
       storage.getItem(COUNTRY_STORAGE_KEY),
       storage.getItem(LANGUAGE_STORAGE_KEY),
       storage.getItem(ONBOARDING_STORAGE_KEY),
       storage.getItem(PRERELEASE_UPDATES_STORAGE_KEY),
+      storage.getItem(KEEP_SCREEN_AWAKE_STORAGE_KEY),
     ]);
     return {
       country: isCountryCode(savedCountry) ? savedCountry : DEFAULT_COUNTRY,
@@ -56,6 +61,12 @@ export async function loadAppPreferences(
           : savedPrereleases === "false"
             ? false
             : DEFAULT_INCLUDE_PRERELEASES,
+      keepScreenAwake:
+        savedKeepScreenAwake === "true"
+          ? true
+          : savedKeepScreenAwake === "false"
+            ? false
+            : DEFAULT_KEEP_SCREEN_AWAKE,
     };
   } catch {
     return {
@@ -63,6 +74,7 @@ export async function loadAppPreferences(
       language: DEFAULT_LANGUAGE,
       onboardingCompleted: false,
       includePrereleases: DEFAULT_INCLUDE_PRERELEASES,
+      keepScreenAwake: DEFAULT_KEEP_SCREEN_AWAKE,
     };
   }
 }
@@ -110,6 +122,19 @@ export async function saveIncludePrereleasesPreference(
   return value;
 }
 
+export async function saveKeepScreenAwakePreference(
+  storage: KeyValueStorage,
+  keepScreenAwake: boolean
+): Promise<boolean> {
+  const value = Boolean(keepScreenAwake);
+  try {
+    await storage.setItem(KEEP_SCREEN_AWAKE_STORAGE_KEY, value ? "true" : "false");
+  } catch {
+    // Non-fatal: keep in-memory selection
+  }
+  return value;
+}
+
 export async function completeOnboardingPreference(
   storage: KeyValueStorage,
   confirmedCountry: CountryCode,
@@ -122,11 +147,15 @@ export async function completeOnboardingPreference(
     ? confirmedLanguage
     : DEFAULT_LANGUAGE;
   let savedPrereleases = DEFAULT_INCLUDE_PRERELEASES;
+  let savedKeepScreenAwake = DEFAULT_KEEP_SCREEN_AWAKE;
   try {
-    const existingPrereleases = await storage.getItem(
-      PRERELEASE_UPDATES_STORAGE_KEY
-    );
+    const [existingPrereleases, existingKeepAwake] = await Promise.all([
+      storage.getItem(PRERELEASE_UPDATES_STORAGE_KEY),
+      storage.getItem(KEEP_SCREEN_AWAKE_STORAGE_KEY),
+    ]);
     savedPrereleases = existingPrereleases === "true";
+    savedKeepScreenAwake =
+      existingKeepAwake === "false" ? false : DEFAULT_KEEP_SCREEN_AWAKE;
     await Promise.all([
       storage.setItem(COUNTRY_STORAGE_KEY, validCountry),
       storage.setItem(LANGUAGE_STORAGE_KEY, validLanguage),
@@ -140,6 +169,7 @@ export async function completeOnboardingPreference(
     language: validLanguage,
     onboardingCompleted: true,
     includePrereleases: savedPrereleases,
+    keepScreenAwake: savedKeepScreenAwake,
   };
 }
 
