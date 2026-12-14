@@ -12,6 +12,7 @@ import {
   Globe,
   Hand,
   Info,
+  Languages,
   Layers,
   Map as MapIcon,
   Moon,
@@ -22,6 +23,7 @@ import {
   Sun,
   WifiOff,
   Wind,
+  Zap,
 } from "lucide-react";
 import {
   formatBytes,
@@ -100,6 +102,30 @@ export default function App() {
           : "The complete ~1.45 MB SQLite + FTS5 database ships inside the app. Works reliably in tunnels, basements, and zero-signal incident zones.",
     },
     {
+      icon: Zap,
+      color: "text-[#F59E0B]",
+      title:
+        lang === "sl"
+          ? "30-sekundni krizni povzetek"
+          : "30-Second Crisis Summary",
+      desc:
+        lang === "sl"
+          ? "Zložljiva 2×2 kartica takoj pod glavo snovi prikaže 4 ključne podatke (Gašenje, OVO, Izolacija, Ključna nevarnost) za hitre prve odločitve vodje intervencije."
+          : "Collapsible 2×2 card right below the substance header highlights Extinguishing, PPE, Isolation, and Key Hazard for rapid first-minute decisions.",
+    },
+    {
+      icon: MapIcon,
+      color: "text-[#EF4444]",
+      title:
+        lang === "sl"
+          ? "Skica con, veter in offline kompas"
+          : "Zone Map, Live Wind & Offline Compass",
+      desc:
+        lang === "sl"
+          ? "Izris con v merilu na satelitski karti s pridobitvijo vetra iz vremena (Open-Meteo, zahteva internet), 100 % offline kompasom z zaklepom smeri ter deljenjem PNG skice in poročila za ReCO 112."
+          : "Scale safety zones on satellite imagery with live Open-Meteo wind (requires internet), 100% offline phone compass lock, and one-tap PNG sketch + report sharing for dispatch.",
+    },
+    {
       icon: Search,
       color: "text-[#FF8200]",
       title:
@@ -124,16 +150,16 @@ export default function App() {
           : "537 metric entries across all 272 Toxic Inhalation Hazard materials with Small/Large spill, Day/Night, and Land/Water toggles plus evolved toxic gases.",
     },
     {
-      icon: MapIcon,
-      color: "text-[#EF4444]",
+      icon: Languages,
+      color: "text-[#38BDF8]",
       title:
         lang === "sl"
-          ? "Satelitska skica varnostnih con (GPS)"
-          : "Satellite Safety Zone Sketch (GPS)",
+          ? "Enoklikni preklop SL / EN (ERG 2024)"
+          : "One-Tap SL / EN (Original ERG 2024)",
       desc:
         lang === "sl"
-          ? "Samodejni izris rdeče, rumene, zelene in evakuacijske cone na satelitski karti s kretnjami premika/zooma, premikom centra izliva, smerjo vetra in offline mrežo."
-          : "Automatically draws Red, Yellow, Green, and Evacuation zones to scale on satellite imagery with pan/pinch gestures, movable spill center, wind cone, and offline grid fallback.",
+          ? "Ob vsakem dvomu v prevod z enim dotikom preklopite na uradno izvirno angleško besedilo ERG 2024, Kemler in TIH — popolnoma lokalno in brez interneta."
+          : "Verify any translated chemical term instantly by switching the UI and local ERG 2024 / Kemler / TIH text between Slovenian and original English offline.",
     },
     {
       icon: Shield,
@@ -152,24 +178,24 @@ export default function App() {
       color: "text-[#F59E0B]",
       title:
         lang === "sl"
-          ? "Rokavicam prijazno & sprotne posodobitve"
-          : "Glove-Friendly UX & In-App Updates",
+          ? "Prižgan zaslon, rokavice & posodobitve"
+          : "Keep Awake, Glove UX & In-App Updates",
       desc:
         lang === "sl"
-          ? "Velike tipke (≥ 48 dp), visokokontrastni nočni in dnevni način ter vgrajen gumb v O aplikaciji za preverjanje in namestitev nove različice APK iz GitHub Releases."
-          : "Oversized touch targets (≥ 48 dp), high-contrast Night/Day themes, plus a built-in update checker in About to download and install new APKs directly from GitHub Releases.",
+          ? "Ohranjanje prižganega zaslona na zaslonu snovi in skici con, velike tipke (≥ 48 dp), dnevni/nočni način, stranski meni z Nastavitvami ter posodobitve APK (Stabilne/Beta) z Markdown opombami."
+          : "Keep Screen Awake on substance & zone map views, ≥ 48 dp touch targets, Night/Day themes, Settings drawer, and in-app APK updater (Stable/Beta) with Markdown release notes.",
     },
     {
       icon: PhoneCall,
       color: "text-[#22C55E]",
       title:
         lang === "sl"
-          ? "Terenska orodja in slovenske nujne št."
-          : "Field Tools & Slovenian Emergency Dial",
+          ? "Terenska orodja in nujne št. (SI/DE/US)"
+          : "Field Tools & Emergency Dial (SI/DE/US)",
       desc:
         lang === "sl"
-          ? "Vgrajen Kemler dekodirnik, referenčni pregled razredov 1–9 in klic na en dotik za 112 (ReCO/ELME), 113, Center za zastrupitve UKC, URSZR, URSJV in PIC."
-          : "Built-in Kemler keypad decoder, ADR Class 1–9 reference, and one-tap dialing for 112 (ReCO/ELME), 113, Poison Center UKC, URSZR, URSJV, and PIC.",
+          ? "Vgrajen Kemler dekodirnik, pregled ADR razredov 1–9 ter preverjene offline nujne številke za Slovenijo (112, 113, UKC, URSZR, URSJV, PIC), Nemčijo in ZDA."
+          : "Built-in Kemler keypad decoder, ADR Class 1–9 reference, and verified offline one-tap emergency contacts for Slovenia (default), Germany, and the USA.",
     },
   ];
 
