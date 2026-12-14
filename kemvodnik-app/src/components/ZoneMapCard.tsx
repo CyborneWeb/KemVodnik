@@ -34,9 +34,11 @@ import {
   Plus,
   Share2,
   SlidersHorizontal,
+  Smartphone,
   Wind,
   X,
 } from "lucide-react-native";
+import { useConditionalKeepAwake } from "../hooks/useConditionalKeepAwake";
 import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { requestOptionalLocationPermission } from "../preferences/preferencesStorage";
 import {
@@ -50,6 +52,7 @@ import {
   ErgGuide,
   pickLocalized,
 } from "../types/models";
+import { KEEP_AWAKE_ZONE_MAP_TAG } from "../utils/keepAwakeController";
 import { buildSituationReport } from "../utils/situationReport";
 import {
   copySituationReport,
@@ -940,7 +943,7 @@ export function ZoneMapCard({
   tihSelection,
 }: ZoneMapCardProps) {
   const { palette, mode } = useTheme();
-  const { language } = useAppPreferences();
+  const { language, keepScreenAwake, setKeepScreenAwake } = useAppPreferences();
   const isEn = language === "en";
   const isDark = mode === "dark";
 
@@ -952,6 +955,9 @@ export function ZoneMapCard({
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [modalOpen, setModalOpen] = useState(false);
+
+  // Keep screen awake while the fullscreen satellite zone sketch is open
+  useConditionalKeepAwake(modalOpen && keepScreenAwake, KEEP_AWAKE_ZONE_MAP_TAG);
   const [scenario, setScenario] = useState<IncidentScenario>("spill");
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>("idle");
   const [userGps, setUserGps] = useState<UserGpsFix | null>(null);
@@ -1527,19 +1533,68 @@ export function ZoneMapCard({
                 {zones.sourceLabel} · {gpsChipLabel}
               </Text>
             </View>
-            <Pressable
-              onPress={handleCloseModal}
-              style={[
-                styles.modalCloseBtn,
-                {
-                  backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                },
-              ]}
-              accessibilityLabel={isEn ? "Close zone sketch" : "Zapri skico con"}
-            >
-              <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
-            </Pressable>
+            <View style={styles.modalHeaderActions}>
+              <Pressable
+                onPress={() => setKeepScreenAwake(!keepScreenAwake)}
+                style={[
+                  styles.modalAwakeBtn,
+                  {
+                    backgroundColor: keepScreenAwake
+                      ? palette.tihGreenBg
+                      : palette.surfaceElevated,
+                    borderColor: keepScreenAwake
+                      ? palette.tihGreenBorder
+                      : palette.borderStrong,
+                  },
+                ]}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: keepScreenAwake }}
+                accessibilityLabel={
+                  isEn
+                    ? "Keep screen awake on satellite zone sketch"
+                    : "Ohrani zaslon prižgan na satelitski skici con"
+                }
+              >
+                <Smartphone
+                  size={15}
+                  color={
+                    keepScreenAwake ? palette.tihGreenText : palette.textMuted
+                  }
+                  strokeWidth={2.5}
+                />
+                <Text
+                  style={[
+                    styles.modalAwakeText,
+                    {
+                      color: keepScreenAwake
+                        ? palette.tihGreenText
+                        : palette.textSecondary,
+                    },
+                  ]}
+                >
+                  {keepScreenAwake
+                    ? isEn
+                      ? "Awake"
+                      : "Prižgan"
+                    : isEn
+                      ? "Sleep"
+                      : "Spanje"}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={handleCloseModal}
+                style={[
+                  styles.modalCloseBtn,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.borderStrong,
+                  },
+                ]}
+                accessibilityLabel={isEn ? "Close zone sketch" : "Zapri skico con"}
+              >
+                <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
+              </Pressable>
+            </View>
           </View>
 
           {/* Main Full-Height Interactive Satellite Canvas (Gesture-first, zero ScrollView conflict!) */}
@@ -2251,6 +2306,25 @@ const styles = StyleSheet.create({
   modalSubtitle: {
     fontSize: 11,
     fontWeight: "800",
+  },
+  modalHeaderActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  modalAwakeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    height: 40,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    borderWidth: 1.5,
+  },
+  modalAwakeText: {
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.2,
   },
   modalCloseBtn: {
     width: 40,

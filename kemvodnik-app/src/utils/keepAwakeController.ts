@@ -48,8 +48,14 @@ export function acquireKeepAwakeTag(
     }
   };
 
-  const activated = Promise.resolve()
-    .then(() => adapter.activateKeepAwakeAsync(tag))
+  let activationPromise: Promise<void>;
+  try {
+    activationPromise = Promise.resolve(adapter.activateKeepAwakeAsync(tag));
+  } catch {
+    activationPromise = Promise.reject(new Error("KeepAwake activation threw"));
+  }
+
+  const activated = activationPromise
     .then(async () => {
       activationSucceeded = true;
       if (released) {
