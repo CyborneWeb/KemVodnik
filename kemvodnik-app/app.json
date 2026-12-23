@@ -2,7 +2,7 @@
   "expo": {
     "name": "KemVodnik",
     "slug": "kemvodnik",
-    "version": "1.3.1",
+    "version": "1.4.0",
     "scheme": "kemvodnik",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "si.kemvodnik.app",
-      "versionCode": 7,
+      "versionCode": 8,
       "permissions": [
         "REQUEST_INSTALL_PACKAGES",
         "ACCESS_COARSE_LOCATION",

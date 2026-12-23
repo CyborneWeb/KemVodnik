@@ -12,10 +12,12 @@ import type { ContentLanguage } from "../types/models";
 import {
   completeOnboardingPreference,
   DEFAULT_INCLUDE_PRERELEASES,
+  DEFAULT_KEEP_SCREEN_AWAKE,
   DEFAULT_LANGUAGE,
   loadAppPreferences,
   saveCountryPreference,
   saveIncludePrereleasesPreference,
+  saveKeepScreenAwakePreference,
   saveLanguagePreference,
 } from "./preferencesStorage";
 
@@ -24,10 +26,12 @@ interface AppPreferencesContextValue {
   language: ContentLanguage;
   onboardingCompleted: boolean;
   includePrereleases: boolean;
+  keepScreenAwake: boolean;
   hydrated: boolean;
   setCountry: (country: CountryCode) => void;
   setLanguage: (language: ContentLanguage) => void;
   setIncludePrereleases: (enabled: boolean) => void;
+  setKeepScreenAwake: (enabled: boolean) => void;
   completeOnboarding: (
     confirmedCountry: CountryCode,
     confirmedLanguage?: ContentLanguage
@@ -39,10 +43,12 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue>({
   language: DEFAULT_LANGUAGE,
   onboardingCompleted: true,
   includePrereleases: DEFAULT_INCLUDE_PRERELEASES,
+  keepScreenAwake: DEFAULT_KEEP_SCREEN_AWAKE,
   hydrated: false,
   setCountry: () => {},
   setLanguage: () => {},
   setIncludePrereleases: () => {},
+  setKeepScreenAwake: () => {},
   completeOnboarding: async () => {},
 });
 
@@ -57,6 +63,9 @@ export function AppPreferencesProvider({
   const [includePrereleases, setIncludePrereleasesState] = useState<boolean>(
     DEFAULT_INCLUDE_PRERELEASES
   );
+  const [keepScreenAwake, setKeepScreenAwakeState] = useState<boolean>(
+    DEFAULT_KEEP_SCREEN_AWAKE
+  );
   const [hydrated, setHydrated] = useState<boolean>(false);
 
   useEffect(() => {
@@ -68,6 +77,7 @@ export function AppPreferencesProvider({
           setLanguageState(prefs.language);
           setOnboardingCompleted(prefs.onboardingCompleted);
           setIncludePrereleasesState(prefs.includePrereleases);
+          setKeepScreenAwakeState(prefs.keepScreenAwake);
           setHydrated(true);
         }
       })
@@ -96,6 +106,11 @@ export function AppPreferencesProvider({
     saveIncludePrereleasesPreference(AsyncStorage, next).catch(() => {});
   }, []);
 
+  const setKeepScreenAwake = useCallback((next: boolean) => {
+    setKeepScreenAwakeState(next);
+    saveKeepScreenAwakePreference(AsyncStorage, next).catch(() => {});
+  }, []);
+
   const completeOnboarding = useCallback(
     async (
       confirmedCountry: CountryCode,
@@ -111,6 +126,7 @@ export function AppPreferencesProvider({
       setLanguageState(saved.language);
       setOnboardingCompleted(saved.onboardingCompleted);
       setIncludePrereleasesState(saved.includePrereleases);
+      setKeepScreenAwakeState(saved.keepScreenAwake);
     },
     [language]
   );
@@ -121,10 +137,12 @@ export function AppPreferencesProvider({
       language,
       onboardingCompleted,
       includePrereleases,
+      keepScreenAwake,
       hydrated,
       setCountry,
       setLanguage,
       setIncludePrereleases,
+      setKeepScreenAwake,
       completeOnboarding,
     }),
     [
@@ -132,10 +150,12 @@ export function AppPreferencesProvider({
       language,
       onboardingCompleted,
       includePrereleases,
+      keepScreenAwake,
       hydrated,
       setCountry,
       setLanguage,
       setIncludePrereleases,
+      setKeepScreenAwake,
       completeOnboarding,
     ]
   );

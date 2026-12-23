@@ -17,6 +17,7 @@ import {
   PhoneCall,
   Shield,
   ShieldAlert,
+  Smartphone,
   Users,
   Wind,
 } from "lucide-react-native";
@@ -34,6 +35,7 @@ import {
   getPrimaryEmergencyContact,
 } from "../../src/data/referenceData";
 import { getSubstanceDetailById } from "../../src/db/queries";
+import { useFocusedKeepAwake } from "../../src/hooks/useConditionalKeepAwake";
 import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 import {
@@ -42,6 +44,7 @@ import {
   pickLocalized,
 } from "../../src/types/models";
 import type { CrisisTargetTab } from "../../src/utils/crisisSummary";
+import { KEEP_AWAKE_SUBSTANCE_TAG } from "../../src/utils/keepAwakeController";
 import type { TihSelection } from "../../src/utils/zoneCalculator";
 
 type DetailTab = "hazards" | "ppe" | "response";
@@ -49,10 +52,19 @@ type DetailTab = "hazards" | "ppe" | "response";
 export default function SubstanceDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { palette } = useTheme();
-  const { country, language, setLanguage } = useAppPreferences();
+  const {
+    country,
+    language,
+    setLanguage,
+    keepScreenAwake,
+    setKeepScreenAwake,
+  } = useAppPreferences();
   const isEn = language === "en";
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const tabBarYRef = useRef<number | null>(null);
+
+  // Keep screen awake while viewing substance details (releases automatically on blur/exit)
+  useFocusedKeepAwake(keepScreenAwake, KEEP_AWAKE_SUBSTANCE_TAG);
 
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -158,6 +170,56 @@ export default function SubstanceDetailScreen() {
       <Stack.Screen
         options={{
           title: `UN ${substance.un_number}${substance.kemler_hin ? ` · ${substance.kemler_hin}` : ""}`,
+          headerRight: () => (
+            <Pressable
+              onPress={() => setKeepScreenAwake(!keepScreenAwake)}
+              style={({ pressed }) => [
+                styles.keepAwakeHeaderBtn,
+                {
+                  backgroundColor: keepScreenAwake
+                    ? palette.tihGreenBg
+                    : palette.surfaceElevated,
+                  borderColor: keepScreenAwake
+                    ? palette.tihGreenBorder
+                    : palette.borderStrong,
+                  opacity: pressed ? 0.8 : 1,
+                },
+              ]}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: keepScreenAwake }}
+              accessibilityLabel={
+                isEn
+                  ? "Keep screen awake while viewing substance"
+                  : "Ohrani zaslon prižgan med ogledom snovi"
+              }
+            >
+              <Smartphone
+                size={14}
+                color={
+                  keepScreenAwake ? palette.tihGreenText : palette.textMuted
+                }
+                strokeWidth={2.5}
+              />
+              <Text
+                style={[
+                  styles.keepAwakeHeaderText,
+                  {
+                    color: keepScreenAwake
+                      ? palette.tihGreenText
+                      : palette.textSecondary,
+                  },
+                ]}
+              >
+                {keepScreenAwake
+                  ? isEn
+                    ? "Awake"
+                    : "Prižgan"
+                  : isEn
+                    ? "Sleep"
+                    : "Spanje"}
+              </Text>
+            </Pressable>
+          ),
         }}
       />
       <ScrollView
@@ -919,5 +981,19 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "900",
     letterSpacing: 0.4,
+  },
+  keepAwakeHeaderBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    minHeight: 34,
+    paddingHorizontal: 9,
+    borderRadius: 9,
+    borderWidth: 1.5,
+  },
+  keepAwakeHeaderText: {
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.2,
   },
 });

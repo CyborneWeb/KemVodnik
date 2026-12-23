@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://cyborneweb.github.io/KemVodnik/"><strong>Predstavitvena spletna stran</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/CyborneWeb/KemVodnik/releases/latest"><strong>Prenesi Android APK (v1.2.0)</strong></a>
+  <a href="https://github.com/CyborneWeb/KemVodnik/releases/latest"><strong>Prenesi Android APK (v1.4.0)</strong></a>
   &nbsp;·&nbsp;
   <a href="#posnetki-zaslona"><strong>Posnetki zaslona</strong></a>
 </p>
@@ -76,7 +76,7 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
   - **98 Kemlerjevih (HIN) kod** z oznako vodoreaktivnosti.
   - **537 metričnih zapisov Zelene tabele (TIH)** iz ERG 2024 Tabele 1 in Tabele 2 (za vseh 272 snovi TIH, vključno s 108 vodoreaktivnimi zapisi in sproščenimi strupenimi plini).
 - **Trenutno FTS5 iskanje (`< 50 ms`)** brez internetne povezave, odporno na šumnike (npr. iskanje `zveplova` najde `ŽVEPLOVA KISLINA`).
-- Celoten vmesnik in vsa vsebina baze sta v **slovenščini** (z ohranjenimi angleškimi imeni za dvojezično iskanje in kot podnaslov).
+- **Enoklikni preklop `SL / EN`**: celoten vmesnik in vsa lokalna baza (ERG 2024 vodniki, Kemler/HIN, Zelena tabela TIH, predorske kode, skica con) delujeta v **slovenščini** (privzeto) ali v **izvirni angleščini ERG 2024** brez ponovnega poizvedovanja baze in brez interneta.
 
 ### 2. Začetni zaslon – Interaktivna ADR oranžna tabla in iskalnik
 - **Interaktivna ADR oranžna tabla**: zvesta grafična ponazoritev evropske oranžne table:
@@ -86,11 +86,13 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
 - **Pogoste intervencije**: hitri gumbi za najpogostejše snovi na terenu (`1202` Kurilno olje/Dizel, `1203` Bencin, `1075` UNP, `1005` Amoniak, `1017` Klor, `1830` Žveplova kislina).
 - **Zadnji ogledi**: samodejno shranjevanje zadnjih 10 pregledanih snovi lokalno na napravi.
 
-### 3. Podroben pregled snovi (3 pregledni zavihki)
+### 3. Podroben pregled snovi (3 pregledni zavihki + 30-sekundni krizni povzetek)
 - **Glava z ADR podatki**:
-  - ADR oranžna tabla, slovensko ime snovi + angleški podnaslov in številka ERG vodnika.
+  - ADR oranžna tabla, slovensko ime snovi + angleški podnaslov, številka ERG vodnika ter hiter gumb za **ohranjanje prižganega zaslona (Keep Screen Awake)**.
   - **ADR razred**, **klasifikacijska oznaka**, **embalažna skupina (PG)** in **predorska omejitvena koda** s slovensko razlago (npr. `(D/E)`, `(B1000C)`).
   - **Vizualne SVG ADR nalepke nevarnosti** (avtomatski izris rombov glede na stolpec nalepk, npr. `2.3+5.1+8`).
+- **30-sekundni krizni povzetek za vodjo intervencije (zložljiva 2×2 kartica)**:
+  - Takoj pod glavo snovi prikaže 4 visokokontrastne ploščice: **Gašenje** (s posebnim opozorilom za prepoved vode / `X`), **OVO** (IDA + gasilska ali kemična obleka), **Izolacija** (dinamični polmer iz TIH ali ERG) in **Ključna nevarnost** (TIH, BLEVE, polimerizacija, vodoreaktivnost, eksplozivnost). Dotik posamezne ploščice takoj skoči na ustrezen zavihek.
 - **Kritični varnostni pasovi**:
   - **`X` / vodoreaktivnost**: rdeč opozorilni pas **»NEVARNA REAKCIJA Z VODO!«**
   - **Polimerizacija (`P`)**: oranžen opozorilni pas **»NEVARNOST POLIMERIZACIJE (P)«**
@@ -108,10 +110,12 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
   - **Satelitska skica varnostnih con (celozaslonski prikaz)**:
     - Samodejno skicira **rdečo** (vročo / izolacijsko), **rumeno** (toplo / dekontaminacijsko), **zeleno** (hladno / varno) cono ter **cono priporočene evakuacije** v natančnem merilu na satelitski podlagi (Esri World Imagery) z avtomatskim preklopom na offline metrično mrežo brez interneta.
     - Podpira tekoče **premikanje karte z enim prstom**, **približevanje/oddaljevanje s ščipom (pinch-to-zoom)** ter **tap za premik centra izliva**, ročne smerne puščice (`25–250 m`) in ročni vnos koordinat (npr. iz ReCO 112).
-    - Prikazuje oddaljenost in smer vašega GPS položaja glede na center izliva, omogoča izbiro **smeri vetra (zavetrja)** in preklop **Razlitje / Požar cisterne**.
+    - **Avtomatski veter (vreme) in offline kompas:** gumb **»Pridobi veter«** (Open-Meteo za koordinate izliva — zahteva internet) samodejno pridobi hitrost (`m/s` in `km/h`) in obrne smer zavetrja; gumb **»Kompas«** (`100 % offline`, brez zahteve po internetu) omogoča usmeritev telefona v smer širjenja oblaka/dima in zaklep smeri z enim dotikom; ročna izbira (`360°`, `S–SZ`) ostane vedno na voljo.
+    - **Deljenje situacije za ReCO 112 in enote (`Deli` / `Kopiraj sporočilo`):** samodejno centrira skico in deli PNG sliko varnostnih con skupaj s čistim strukturiranim poročilom (UN, ime snovi, Kemler/HIN, ERG vodnik, koordinate, povezava na zemljevid, polmeri con, smer in hitrost vetra) ali kopira offline predlogo za SMS.
+    - Prikazuje oddaljenost in smer vašega GPS položaja glede na center izliva ter omogoča preklop **Razlitje / Požar cisterne**.
   - **Osebna varovalna oprema (OVO)** (IDA, gasilska / kemična / termozaščitna obleka), **Evakuacija in izolacija** (izključno metrične enote: `m`, `km`) ter **Varnost ljudi**.
 - **Zavihek 3 – Ukrepi**:
-  - **Gašenje požara**, **Razlitje ali uhajanje**, **Prva pomoč** in hiter gumb za klic **112**.
+  - **Gašenje požara**, **Razlitje ali uhajanje**, **Prva pomoč** in hiter gumb za klic primarne nujne številke izbrane države (privzeto **112**).
 
 ### 4. Terenska orodja (`Orodja`)
 - **Kemler (HIN) dekodirnik**:
@@ -120,18 +124,16 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
 - **ADR razredi in nalepke nevarnosti (1–9)**:
   - Vizualni pregled vseh 15 ADR razredov/podrazredov z SVG nalepkami in opisi nevarnosti.
   - Referenčni pregled **predorskih omejitvenih kod** (`(B)`–`(E)`, `(-)`).
-- **Nujne številke (Slovenija)** s takojšnjim klicem (`tel:`):
-  - **112** (Center za obveščanje – ReCO / Gasilci / NMP / ELME)
-  - **113** (Policija)
-  - **01 522 52 83** (Center za klinično toksikologijo in farmakologijo – UKC Ljubljana)
-  - **01 471 33 22** (URSZR – Uprava RS za zaščito in reševanje)
-  - **01 472 11 00** (URSJV – Uprava RS za jedrsko varnost)
-  - **1970** (Prometno-informacijski center – PIC)
+- **Nujne številke po državah (`SI`, `DE`, `US`)** s takojšnjim klicem (`tel:`), neodvisno od izbranega jezika `SL / EN`:
+  - **Slovenija (`SI`, privzeto)**: **112** (ReCO / Gasilci / NMP / ELME), **113** (Policija), **01 522 52 83** (Center za klinično toksikologijo – UKC Ljubljana), **01 471 33 22** (URSZR), **01 472 11 00** (URSJV), **1970** (PIC).
+  - **Nemčija (`DE`)** in **ZDA (`US`)**: preverjene lokalne številke za klic v sili in zastrupitve (izbira ob prvem zagonu ali v *Nastavitvah*).
 
-### 5. Terensko prilagojen dizajn
+### 5. Terensko prilagojen dizajn, Nastavitve in posodobitve
+- **Ohranjanje prižganega zaslona (Keep Screen Awake):** med ogledom podrobnosti snovi in celozaslonske satelitske skice con zaslon ostane prižgan (idealno za delo v rokavicah), ob vrnitvi na začetni zaslon pa se zaklepanje znova sprosti za varčevanje z baterijo; kadarkoli nastavljivo s hitrim stikalom ali v *Nastavitvah*.
 - **Visokokontrastni nočni način** (privzeto, zmanjša bleščanje pri nočnih intervencijah) z enim klikom na **dnevni način** (`Dan / Noč`) za dobro čitljivost na močnem soncu.
 - **Rokavicam prijazni gumbi** (najmanj `48 × 48 dp`), jasna tipografija in dosledna uporaba **metričnih enot** (`m`, `km`).
-- **Vgrajeno preverjanje posodobitev** na zaslonu *O aplikaciji* (`i`): ob vzpostavljeni povezavi preveri najnovejšo izdajo na GitHub Releases ter (na Androidu) neposredno prenese in zažene namestitev posodobitvenega `.apk`.
+- **Stranski meni & Nastavitve:** hiter dostop do jezika (`SL / EN`), države in nujnih številk, dnevnega/nočnega načina, ohranjanja zaslona, izbire kanala posodobitev (**Stabilne / Beta**) in stanja lokacijskega dovoljenja GPS.
+- **Vgrajeno preverjanje posodobitev** na zaslonu *O aplikaciji*: preveri najnovejšo izdajo na GitHub Releases, prikaže oblikovane opombe izdaje (Markdown) ter (na Androidu) neposredno prenese in zažene namestitev posodobitvenega `.apk`.
 
 ---
 
@@ -187,7 +189,7 @@ npx expo start -c
 cd kemvodnik-app
 ./build-apk.sh
 ```
-Končna namestitvena datoteka se ustvari v `kemvodnik-app/kemvodnik-1.2.0.apk`.
+Končna namestitvena datoteka se samodejno ustvari glede na različico v `package.json` (npr. `kemvodnik-app/kemvodnik-1.4.0.apk`).
 
 ### 4. Predstavitvena spletna stran (`website/` — GitHub Pages)
 ```bash

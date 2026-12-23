@@ -64,7 +64,7 @@ interface GithubLatestReleaseResponse {
 }
 
 export function getCurrentAppVersion(): string {
-  return Constants.expoConfig?.version ?? "1.3.1";
+  return Constants.expoConfig?.version ?? "1.4.0";
 }
 
 export function formatMegabytes(
