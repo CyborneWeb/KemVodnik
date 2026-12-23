@@ -35,7 +35,6 @@ import {
   Plus,
   Share2,
   SlidersHorizontal,
-  Smartphone,
   Wifi,
   Wind,
   X,
@@ -958,7 +957,7 @@ export function ZoneMapCard({
   tihSelection,
 }: ZoneMapCardProps) {
   const { palette, mode } = useTheme();
-  const { language, keepScreenAwake, setKeepScreenAwake } = useAppPreferences();
+  const { language, keepScreenAwake } = useAppPreferences();
   const isEn = language === "en";
   const isDark = mode === "dark";
 
@@ -1716,68 +1715,19 @@ export function ZoneMapCard({
                 {zones.sourceLabel} · {gpsChipLabel}
               </Text>
             </View>
-            <View style={styles.modalHeaderActions}>
-              <Pressable
-                onPress={() => setKeepScreenAwake(!keepScreenAwake)}
-                style={[
-                  styles.modalAwakeBtn,
-                  {
-                    backgroundColor: keepScreenAwake
-                      ? palette.tihGreenBg
-                      : palette.surfaceElevated,
-                    borderColor: keepScreenAwake
-                      ? palette.tihGreenBorder
-                      : palette.borderStrong,
-                  },
-                ]}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: keepScreenAwake }}
-                accessibilityLabel={
-                  isEn
-                    ? "Keep screen awake on satellite zone sketch"
-                    : "Ohrani zaslon prižgan na satelitski skici con"
-                }
-              >
-                <Smartphone
-                  size={15}
-                  color={
-                    keepScreenAwake ? palette.tihGreenText : palette.textMuted
-                  }
-                  strokeWidth={2.5}
-                />
-                <Text
-                  style={[
-                    styles.modalAwakeText,
-                    {
-                      color: keepScreenAwake
-                        ? palette.tihGreenText
-                        : palette.textSecondary,
-                    },
-                  ]}
-                >
-                  {keepScreenAwake
-                    ? isEn
-                      ? "Awake"
-                      : "Prižgan"
-                    : isEn
-                      ? "Sleep"
-                      : "Spanje"}
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={handleCloseModal}
-                style={[
-                  styles.modalCloseBtn,
-                  {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                  },
-                ]}
-                accessibilityLabel={isEn ? "Close zone sketch" : "Zapri skico con"}
-              >
-                <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
-              </Pressable>
-            </View>
+            <Pressable
+              onPress={handleCloseModal}
+              style={[
+                styles.modalCloseBtn,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+              accessibilityLabel={isEn ? "Close zone sketch" : "Zapri skico con"}
+            >
+              <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
+            </Pressable>
           </View>
 
           {/* Main Full-Height Interactive Satellite Canvas (Gesture-first, zero ScrollView conflict!) */}
@@ -2805,25 +2755,6 @@ const styles = StyleSheet.create({
   modalSubtitle: {
     fontSize: 11,
     fontWeight: "800",
-  },
-  modalHeaderActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  modalAwakeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    height: 40,
-    paddingHorizontal: 10,
-    borderRadius: 10,
-    borderWidth: 1.5,
-  },
-  modalAwakeText: {
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.2,
   },
   modalCloseBtn: {
     width: 40,

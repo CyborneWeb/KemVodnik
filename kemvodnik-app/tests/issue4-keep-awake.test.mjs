@@ -166,19 +166,19 @@ test("Keep Screen Awake is wired on substance and zone map screens only (release
     "utf8"
   );
 
-  // Substance detail screen uses focus-aware keep-awake + quick header toggle
+  // Substance detail screen uses focus-aware keep-awake controlled from Settings (no corner header toggle)
   assert.match(
     substanceSrc,
     /useFocusedKeepAwake\(keepScreenAwake,\s*KEEP_AWAKE_SUBSTANCE_TAG\)/
   );
-  assert.match(substanceSrc, /setKeepScreenAwake\(!keepScreenAwake\)/);
+  assert.doesNotMatch(substanceSrc, /setKeepScreenAwake/);
 
-  // Full-screen ZoneMapCard modal uses conditional keep-awake tied to modalOpen
+  // Full-screen ZoneMapCard modal uses conditional keep-awake tied to modalOpen (no corner header toggle)
   assert.match(
     zoneMapSrc,
     /useConditionalKeepAwake\(modalOpen && keepScreenAwake,\s*KEEP_AWAKE_ZONE_MAP_TAG\)/
   );
-  assert.match(zoneMapSrc, /setKeepScreenAwake\(!keepScreenAwake\)/);
+  assert.doesNotMatch(zoneMapSrc, /setKeepScreenAwake/);
 
   // Settings screen exposes the persistent Keep Screen Awake toggle
   assert.match(settingsSrc, /KEEP SCREEN AWAKE/);

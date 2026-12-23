@@ -17,7 +17,6 @@ import {
   PhoneCall,
   Shield,
   ShieldAlert,
-  Smartphone,
   Users,
   Wind,
 } from "lucide-react-native";
@@ -55,7 +54,6 @@ export default function SubstanceDetailScreen() {
     country,
     language,
     keepScreenAwake,
-    setKeepScreenAwake,
   } = useAppPreferences();
   const isEn = language === "en";
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -168,56 +166,6 @@ export default function SubstanceDetailScreen() {
       <Stack.Screen
         options={{
           title: `UN ${substance.un_number}${substance.kemler_hin ? ` · ${substance.kemler_hin}` : ""}`,
-          headerRight: () => (
-            <Pressable
-              onPress={() => setKeepScreenAwake(!keepScreenAwake)}
-              style={({ pressed }) => [
-                styles.keepAwakeHeaderBtn,
-                {
-                  backgroundColor: keepScreenAwake
-                    ? palette.tihGreenBg
-                    : palette.surfaceElevated,
-                  borderColor: keepScreenAwake
-                    ? palette.tihGreenBorder
-                    : palette.borderStrong,
-                  opacity: pressed ? 0.8 : 1,
-                },
-              ]}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: keepScreenAwake }}
-              accessibilityLabel={
-                isEn
-                  ? "Keep screen awake while viewing substance"
-                  : "Ohrani zaslon prižgan med ogledom snovi"
-              }
-            >
-              <Smartphone
-                size={14}
-                color={
-                  keepScreenAwake ? palette.tihGreenText : palette.textMuted
-                }
-                strokeWidth={2.5}
-              />
-              <Text
-                style={[
-                  styles.keepAwakeHeaderText,
-                  {
-                    color: keepScreenAwake
-                      ? palette.tihGreenText
-                      : palette.textSecondary,
-                  },
-                ]}
-              >
-                {keepScreenAwake
-                  ? isEn
-                    ? "Awake"
-                    : "Prižgan"
-                  : isEn
-                    ? "Sleep"
-                    : "Spanje"}
-              </Text>
-            </Pressable>
-          ),
         }}
       />
       <ScrollView
@@ -973,19 +921,5 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "900",
     letterSpacing: 0.4,
-  },
-  keepAwakeHeaderBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    minHeight: 34,
-    paddingHorizontal: 9,
-    borderRadius: 9,
-    borderWidth: 1.5,
-  },
-  keepAwakeHeaderText: {
-    fontSize: 11,
-    fontWeight: "900",
-    letterSpacing: 0.2,
   },
 });
