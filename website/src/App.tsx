@@ -106,24 +106,24 @@ export default function App() {
       color: "text-[#F59E0B]",
       title:
         lang === "sl"
-          ? "30-sekundni krizni povzetek"
-          : "30-Second Crisis Summary",
+          ? "Krizni povzetek za vodjo intervencije"
+          : "Incident Commander Crisis Summary",
       desc:
         lang === "sl"
-          ? "Zložljiva 2×2 kartica takoj pod glavo snovi prikaže 4 ključne podatke (Gašenje, OVO, Izolacija, Ključna nevarnost) za hitre prve odločitve vodje intervencije."
-          : "Collapsible 2×2 card right below the substance header highlights Extinguishing, PPE, Isolation, and Key Hazard for rapid first-minute decisions.",
+          ? "Zložljiva 2×2 kartica takoj pod glavo snovi prikaže 4 ključne podatke (Gašenje, Zaščitna oprema, Izolacija, Ključna nevarnost) za hitre prve odločitve na kraju nesreče."
+          : "Collapsible 2×2 card right below the substance header highlights Extinguishing, Protective Gear, Isolation, and Key Hazard for rapid first-minute decisions.",
     },
     {
       icon: MapIcon,
       color: "text-[#EF4444]",
       title:
         lang === "sl"
-          ? "Skica con, veter in offline kompas"
-          : "Zone Map, Live Wind & Offline Compass",
+          ? "Skica con, veter, kompas & vrtenje karte"
+          : "Zone Map, Wind, Compass & Heading-Up",
       desc:
         lang === "sl"
-          ? "Izris con v merilu na satelitski karti s pridobitvijo vetra iz vremena (Open-Meteo, zahteva internet), 100 % offline kompasom z zaklepom smeri ter deljenjem PNG skice in poročila za ReCO 112."
-          : "Scale safety zones on satellite imagery with live Open-Meteo wind (requires internet), 100% offline phone compass lock, and one-tap PNG sketch + report sharing for dispatch.",
+          ? "Gladko 60 FPS premikanje/ščip, kompasna puščica vaše smeri pogleda z vrtenjem zemljevida, pridobitev vetra iz vremena (Open-Meteo) ali usmerjanje vetra s kompasom telefona ter deljenje PNG skice za ReCO 112."
+          : "Smooth 60 FPS pan/pinch, compass location arrow with Heading-Up map rotation, live Open-Meteo wind or phone compass aiming, and one-tap PNG sketch + report sharing for dispatch.",
     },
     {
       icon: Search,
@@ -154,12 +154,12 @@ export default function App() {
       color: "text-[#38BDF8]",
       title:
         lang === "sl"
-          ? "Enoklikni preklop SL / EN (ERG 2024)"
-          : "One-Tap SL / EN (Original ERG 2024)",
+          ? "Celoten SL / EN preklop (ERG 2024)"
+          : "Full SL / EN Switch (Original ERG 2024)",
       desc:
         lang === "sl"
-          ? "Ob vsakem dvomu v prevod z enim dotikom preklopite na uradno izvirno angleško besedilo ERG 2024, Kemler in TIH — popolnoma lokalno in brez interneta."
-          : "Verify any translated chemical term instantly by switching the UI and local ERG 2024 / Kemler / TIH text between Slovenian and original English offline.",
+          ? "V Nastavitvah (in ob prvem zagonu) kadarkoli preklopite celoten vmesnik ter lokalno bazo ERG 2024, Kemler in TIH med slovenščino in izvirno angleščino — 100 % brez interneta."
+          : "Switch the entire UI and local ERG 2024 / Kemler / TIH text between Slovenian and original English anytime in Settings (or onboarding) — 100% offline.",
     },
     {
       icon: Shield,

@@ -71,7 +71,7 @@ test("buildCrisisSummary returns 4 concise tiles with correct tab targets for fl
   };
 
   const summarySl = buildCrisisSummary(detail, { language: "sl" });
-  assert.equal(summarySl.title, "30-SEKUNDNI KRIZNI POVZETEK");
+  assert.equal(summarySl.title, "KRIZNI POVZETEK");
   assert.equal(summarySl.tiles.length, 4);
 
   const [fire, ppe, iso, hazard] = summarySl.tiles;
@@ -94,7 +94,7 @@ test("buildCrisisSummary returns 4 concise tiles with correct tab targets for fl
   assert.equal(hazard.headline, "VNETLJIVA TEKOČINA");
 
   const summaryEn = buildCrisisSummary(detail, { language: "en" });
-  assert.equal(summaryEn.title, "30-SECOND CRISIS SUMMARY");
+  assert.equal(summaryEn.title, "CRISIS SUMMARY");
   assert.equal(summaryEn.tiles[1].label, "PROTECTIVE GEAR");
   assert.equal(summaryEn.tiles[1].headline, "SCBA + TURNOUT GEAR");
   assert.equal(summaryEn.tiles[2].headline, "50 m");

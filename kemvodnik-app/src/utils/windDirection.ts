@@ -152,22 +152,6 @@ export function formatWindSpeedShort(
 }
 
 /**
- * Computes the animation loop duration (ms) for downwind plume flow particles.
- *
- * - Manual / compass mode (`speedMs` null/undefined): calm, clearly readable 1850 ms cycle.
- * - Live weather auto-wind: scales smoothly from 2700 ms (0 m/s calm) down to 900 ms (≥15 m/s strong wind).
- */
-export function computeWindAnimationDurationMs(
-  speedMs: number | null | undefined
-): number {
-  if (typeof speedMs !== "number" || !Number.isFinite(speedMs) || speedMs < 0) {
-    return 1850;
-  }
-  const clamped = Math.max(0, Math.min(15, speedMs));
-  return Math.round(2700 - (clamped / 15) * 1800);
-}
-
-/**
  * Builds SVG `<Polygon points="...">` string for a bold downwind chevron arrowhead
  * centered at `(tipX, tipY)` pointing along `downwindDeg` (0° = North / up, 90° = East / right).
  */
@@ -193,6 +177,143 @@ export function buildWindArrowheadPoints(
   const notchY = tipY - uy * notchDepth;
   const rightX = tipX - ux * length - px * halfWidth;
   const rightY = tipY - uy * length - py * halfWidth;
+
+  const fmt = (n: number) => Number(n.toFixed(2));
+  return `${fmt(tipX)},${fmt(tipY)} ${fmt(leftX)},${fmt(leftY)} ${fmt(notchX)},${fmt(notchY)} ${fmt(rightX)},${fmt(rightY)}`;
+}
+
+/**
+ * Signed shortest angular difference from `fromDeg` to `toDeg` in `(-180, 180]`.
+ * Prevents 359° -> 1° wraparound jumps when smoothing live compass headings.
+ */
+export function shortestAngleDeltaDeg(fromDeg: number, toDeg: number): number {
+  const diff = ((normalizeAngleDeg(toDeg) - normalizeAngleDeg(fromDeg) + 540) % 360) - 180;
+  return diff === -180 ? 180 : diff;
+}
+
+/**
+ * Circular exponential smoothing filter for live magnetometer headings.
+ * Reduces sensor jitter while preserving shortest-arc continuity across North (0°/360°).
+ */
+export function smoothHeadingDeg(
+  prevDeg: number | null,
+  nextDeg: number,
+  alpha = 0.28,
+  deadbandDeg = 0.8
+): number {
+  const normalizedNext = normalizeAngleDeg(nextDeg);
+  if (prevDeg === null || !Number.isFinite(prevDeg)) {
+    return normalizedNext;
+  }
+  const delta = shortestAngleDeltaDeg(prevDeg, normalizedNext);
+  if (Math.abs(delta) < deadbandDeg) {
+    return normalizeAngleDeg(prevDeg);
+  }
+  return normalizeAngleDeg(prevDeg + delta * alpha);
+}
+
+/**
+ * Converts a screen-space drag or tap offset `(dx, dy)` into geographic North-Up
+ * world pixel delta when the map canvas is rotated counter-clockwise by `mapRotationDeg`
+ * (heading-up mode).
+ */
+export function screenDeltaToWorldDelta(
+  dx: number,
+  dy: number,
+  mapRotationDeg: number
+): { dx: number; dy: number } {
+  const norm = normalizeAngleDeg(mapRotationDeg);
+  if (norm === 0) return { dx, dy };
+  const rad = (norm * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return {
+    dx: dx * c - dy * s,
+    dy: dx * s + dy * c,
+  };
+}
+
+/**
+ * Commits an active GPU gesture transform `(tx, ty, scale)` back into geographic
+ * world coordinates (in `startZoom` pixels) and clamped `nextZoom` with zero
+ * visual jump when the transform resets to `(0, 0, 1)`.
+ */
+export function commitMapGestureTransform(params: {
+  startWorldX: number;
+  startWorldY: number;
+  startZoom: number;
+  tx: number;
+  ty: number;
+  scale: number;
+  mapRotationDeg: number;
+  minZoom: number;
+  maxZoom: number;
+}): { worldX: number; worldY: number; nextZoom: number } {
+  const safeScale =
+    Number.isFinite(params.scale) && params.scale > 0.05 ? params.scale : 1;
+  const nextZoom = Math.max(
+    params.minZoom,
+    Math.min(params.maxZoom, params.startZoom + Math.log2(safeScale))
+  );
+  const effectiveScale = Math.pow(2, nextZoom - params.startZoom);
+  const screenOffsetX = -params.tx / effectiveScale;
+  const screenOffsetY = -params.ty / effectiveScale;
+  const worldOffset = screenDeltaToWorldDelta(
+    screenOffsetX,
+    screenOffsetY,
+    params.mapRotationDeg
+  );
+  return {
+    worldX: params.startWorldX + worldOffset.dx,
+    worldY: params.startWorldY + worldOffset.dy,
+    nextZoom,
+  };
+}
+
+/**
+ * Generates an SVG wedge path for the user's forward field-of-view compass beam.
+ */
+export function buildUserHeadingConePath(
+  cx: number,
+  cy: number,
+  radiusPx: number,
+  headingDeg: number,
+  halfAngleDeg = 28
+): string {
+  const startRad = ((normalizeAngleDeg(headingDeg) - halfAngleDeg - 90) * Math.PI) / 180;
+  const endRad = ((normalizeAngleDeg(headingDeg) + halfAngleDeg - 90) * Math.PI) / 180;
+  const x1 = cx + radiusPx * Math.cos(startRad);
+  const y1 = cy + radiusPx * Math.sin(startRad);
+  const x2 = cx + radiusPx * Math.cos(endRad);
+  const y2 = cy + radiusPx * Math.sin(endRad);
+  const fmt = (n: number) => Number(n.toFixed(2));
+  return `M ${fmt(cx)} ${fmt(cy)} L ${fmt(x1)} ${fmt(y1)} A ${fmt(radiusPx)} ${fmt(radiusPx)} 0 0 1 ${fmt(x2)} ${fmt(y2)} Z`;
+}
+
+/**
+ * Generates SVG `<Polygon points="...">` for a crisp navigation arrow centered on `(cx, cy)`
+ * pointing along `headingDeg` (0° = North / up, 90° = East / right).
+ */
+export function buildUserLocationArrowPoints(
+  cx: number,
+  cy: number,
+  headingDeg: number,
+  sizePx = 19
+): string {
+  const rad = ((normalizeAngleDeg(headingDeg) - 90) * Math.PI) / 180;
+  const ux = Math.cos(rad);
+  const uy = Math.sin(rad);
+  const px = -uy;
+  const py = ux;
+
+  const tipX = cx + ux * (sizePx * 0.62);
+  const tipY = cy + uy * (sizePx * 0.62);
+  const leftX = cx - ux * (sizePx * 0.44) + px * (sizePx * 0.48);
+  const leftY = cy - uy * (sizePx * 0.44) + py * (sizePx * 0.48);
+  const notchX = cx - ux * (sizePx * 0.2);
+  const notchY = cy - uy * (sizePx * 0.2);
+  const rightX = cx - ux * (sizePx * 0.44) - px * (sizePx * 0.48);
+  const rightY = cy - uy * (sizePx * 0.44) - py * (sizePx * 0.48);
 
   const fmt = (n: number) => Number(n.toFixed(2));
   return `${fmt(tipX)},${fmt(tipY)} ${fmt(leftX)},${fmt(leftY)} ${fmt(notchX)},${fmt(notchY)} ${fmt(rightX)},${fmt(rightY)}`;

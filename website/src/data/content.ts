@@ -91,18 +91,18 @@ export const SCREENS: ScreenItem[] = [
       en: "Official ADR 2025 placards, tunnel codes & Kemler breakdown",
     },
     description: {
-      sl: "Glava snovi združuje oranžno tablo, ERG vodnik, ADR razred, embalažno skupino, predorsko omejitveno kodo, uradne ADR nalepke ter zložljiv 30-sekundni krizni povzetek (Gašenje, OVO, Izolacija, Ključna nevarnost). Z enim klikom preklopite med slovenščino in izvirnim angleškim besedilom ERG 2024.",
-      en: "Each substance header unifies the orange plate, ERG guide, ADR class, packing group, tunnel restriction, official placards, and a collapsible 30-second crisis summary (Fire, PPE, Isolation, Key Hazard)—plus one-tap SL/EN switching to the original ERG 2024 text.",
+      sl: "Glava snovi združuje oranžno tablo, ERG vodnik, ADR razred, embalažno skupino, predorsko omejitveno kodo, uradne ADR nalepke ter zložljiv krizni povzetek (Gašenje, Zaščitna oprema, Izolacija, Ključna nevarnost). Jezik (SL / EN) in ohranjanje prižganega zaslona sta na voljo v Nastavitvah.",
+      en: "Each substance header unifies the orange plate, ERG guide, ADR class, packing group, tunnel restriction, official placards, and a collapsible crisis summary (Extinguishing, Protective Gear, Isolation, Key Hazard)—with SL/EN language and Keep Screen Awake configurable in Settings.",
     },
     highlights: {
       sl: [
-        "30-sekundni krizni povzetek za vodjo intervencije (4 ploščice s skokom na zavihke)",
-        "Enoklikni preklop SL / EN (izvirni ERG 2024 brez interneta) in ohranjanje prižganega zaslona",
+        "Krizni povzetek za vodjo intervencije (4 pregledne ploščice s skokom na zavihke)",
+        "Preklop SL / EN (izvirni ERG 2024 brez interneta) in ohranjanje prižganega zaslona v Nastavitvah",
         "Uradni rombi ADR nalepk, predorske kode ter opozorila za X, P in TIH",
       ],
       en: [
-        "30-second incident commander crisis summary (4 tap-to-jump tiles)",
-        "One-tap SL / EN switch to original ERG 2024 offline + Keep Screen Awake",
+        "Incident commander crisis summary (4 clean tap-to-jump tiles)",
+        "App-wide SL / EN switch to original ERG 2024 offline & Keep Screen Awake in Settings",
         "Official ADR 2025 placards, tunnel codes & high-visibility X / P / TIH banners",
       ],
     },
@@ -149,23 +149,23 @@ export const SCREENS: ScreenItem[] = [
       en: "Satellite Zone Sketch, Wind & Sharing",
     },
     subtitle: {
-      sl: "Vreme (Open-Meteo), offline kompas, deljenje za ReCO 112 in zaslon prižgan",
-      en: "Live wind (Open-Meteo), offline compass, ReCO 112 share & keep awake",
+      sl: "Vreme (Open-Meteo), kompasna orientacija, vrtenje karte in deljenje za ReCO 112",
+      en: "Live wind (Open-Meteo), compass arrow & heading-up rotation, ReCO 112 share",
     },
     description: {
-      sl: "V celozaslonskem pogledu izriše rdečo, rumeno, zeleno in evakuacijsko cono v merilu. Smer vetra lahko samodejno pridobite iz vremena (zahteva internet) ali nastavite 100 % offline s kompasom telefona, z enim gumbom pa delite PNG skico in poročilo za ReCO 112 ter enote.",
-      en: "Draws Red, Yellow, Green, and Evacuation radii to scale on satellite imagery with automatic offline grid fallback. Fetch live wind direction & speed (requires internet) or aim 100% offline with the phone compass, and share a PNG sketch + structured report in one tap.",
+      sl: "V celozaslonskem pogledu izriše rdečo, rumeno, zeleno in evakuacijsko cono v merilu z gladkim 60 FPS premikanjem in ščipom. Vašo lokacijo prikaže kot kompasno puščico s snopom pogleda (z opcijo vrtenja karte v smer pogleda), omogoča pridobitev vetra iz vremena ali usmerjanje s kompasom telefona ter deljenje PNG skice in poročila za ReCO 112.",
+      en: "Draws Red, Yellow, Green, and Evacuation radii to scale with smooth 60 FPS GPU pan & pinch-zoom. Displays your position as a compass arrow with optional Heading-Up map rotation, fetches live weather wind or sets wind direction via phone compass, and shares a PNG sketch + structured report in one tap.",
     },
     highlights: {
       sl: [
-        "Gumb »Pridobi veter« (vreme, internet) + »Kompas« z zaklepom smeri (100 % offline) + ročna izbira",
+        "Gumb »Pridobi veter« (vreme, internet) + »Veter s kompasom« (100 % offline) + ročna izbira",
+        "Kompasna puščica vaše lokacije, vrtenje zemljevida v smer pogleda in gladko 60 FPS premikanje/ščip",
         "Deljenje PNG skice con in poročila za ReCO 112 / enote (z offline SMS predlogo)",
-        "Kretnje premika/ščipa, GPS opozorilo aktivne cone in ohranjanje prižganega zaslona",
       ],
       en: [
-        "Live weather wind fetch (requires internet) + 100% offline phone compass lock + manual chips",
+        "Live weather wind fetch (requires internet) + offline Wind via Compass lock + manual chips",
+        "Compass user direction arrow, Heading-Up map rotation & smooth 60 FPS GPU pan/pinch-zoom",
         "One-tap PNG zone sketch & structured report sharing (plus offline SMS clipboard fallback)",
-        "Pan/pinch gestures, live GPS zone alert & Keep Screen Awake while viewing",
       ],
     },
   },

@@ -88,11 +88,10 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
 
 ### 3. Podroben pregled snovi (3 pregledni zavihki + 30-sekundni krizni povzetek)
 - **Glava z ADR podatki**:
-  - ADR oranžna tabla, slovensko ime snovi + angleški podnaslov, številka ERG vodnika ter hiter gumb za **ohranjanje prižganega zaslona (Keep Screen Awake)**.
-  - **ADR razred**, **klasifikacijska oznaka**, **embalažna skupina (PG)** in **predorska omejitvena koda** s slovensko razlago (npr. `(D/E)`, `(B1000C)`).
+  - ADR oranžna tabla, slovensko ime snovi + angleški podnaslov, številka ERG vodnika, **ADR razred**, **klasifikacijska oznaka**, **embalažna skupina (PG)** in **predorska omejitvena koda** s slovensko razlago (npr. `(D/E)`, `(B1000C)`).
   - **Vizualne SVG ADR nalepke nevarnosti** (avtomatski izris rombov glede na stolpec nalepk, npr. `2.3+5.1+8`).
-- **30-sekundni krizni povzetek za vodjo intervencije (zložljiva 2×2 kartica)**:
-  - Takoj pod glavo snovi prikaže 4 visokokontrastne ploščice: **Gašenje** (s posebnim opozorilom za prepoved vode / `X`), **OVO** (IDA + gasilska ali kemična obleka), **Izolacija** (dinamični polmer iz TIH ali ERG) in **Ključna nevarnost** (TIH, BLEVE, polimerizacija, vodoreaktivnost, eksplozivnost). Dotik posamezne ploščice takoj skoči na ustrezen zavihek.
+- **Krizni povzetek za vodjo intervencije (zložljiva 2×2 kartica)**:
+  - Takoj pod glavo snovi prikaže 4 čiste, visokokontrastne ploščice: **Gašenje** (s posebnim opozorilom za prepoved vode / `X`), **Zaščitna oprema** (IDA + gasilska ali kemična obleka), **Izolacija** (dinamični polmer iz TIH ali ERG) in **Ključna nevarnost** (TIH, BLEVE, polimerizacija, vodoreaktivnost, eksplozivnost). Dotik posamezne ploščice takoj skoči na ustrezen zavihek.
 - **Kritični varnostni pasovi**:
   - **`X` / vodoreaktivnost**: rdeč opozorilni pas **»NEVARNA REAKCIJA Z VODO!«**
   - **Polimerizacija (`P`)**: oranžen opozorilni pas **»NEVARNOST POLIMERIZACIJE (P)«**
@@ -109,8 +108,9 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
     - Posebno opozorilo za **ERG Tabelo 3** pri velikem razlitju pogostih plinov TIH (`UN 1005`, `1017`, `1040`, `1050`, `1052`, `1079`, `2186`).
   - **Satelitska skica varnostnih con (celozaslonski prikaz)**:
     - Samodejno skicira **rdečo** (vročo / izolacijsko), **rumeno** (toplo / dekontaminacijsko), **zeleno** (hladno / varno) cono ter **cono priporočene evakuacije** v natančnem merilu na satelitski podlagi (Esri World Imagery) z avtomatskim preklopom na offline metrično mrežo brez interneta.
-    - Podpira tekoče **premikanje karte z enim prstom**, **približevanje/oddaljevanje s ščipom (pinch-to-zoom)** ter **tap za premik centra izliva**, ročne smerne puščice (`25–250 m`) in ročni vnos koordinat (npr. iz ReCO 112).
-    - **Avtomatski veter (vreme) in offline kompas:** gumb **»Pridobi veter«** (Open-Meteo za koordinate izliva — zahteva internet) samodejno pridobi hitrost (`m/s` in `km/h`) in obrne smer zavetrja; gumb **»Kompas«** (`100 % offline`, brez zahteve po internetu) omogoča usmeritev telefona v smer širjenja oblaka/dima in zaklep smeri z enim dotikom; ročna izbira (`360°`, `S–SZ`) ostane vedno na voljo.
+    - Podpira tekoče **60 FPS GPU premikanje karte z enim prstom**, **približevanje/oddaljevanje s ščipom (pinch-to-zoom) v točki dotika** ter **tap za premik centra izliva**, ročne smerne puščice (`25–250 m`) in ročni vnos koordinat (npr. iz ReCO 112).
+    - **Kompasna orientacija na terenu:** lokacija gasilca je prikazana kot **usmerjena puščica s snopom pogleda** glede na kompas telefona, z gumbom na robu zemljevida pa lahko vklopite tudi **samodejno vrtenje zemljevida v smer pogleda (Heading-Up)** za lažjo orientacijo na neznanem terenu (deljenje PNG skice se samodejno zaklene nazaj proti severu).
+    - **Avtomatski veter (vreme) in smer vetra s kompasom:** gumb **»Pridobi veter«** (Open-Meteo za koordinate izliva — zahteva internet) samodejno pridobi hitrost (`m/s` in `km/h`) in obrne smer zavetrja; gumb **»Veter s kompasom«** (`100 % offline`) omogoča ročno usmeritev telefona v smer širjenja oblaka/dima in zaklep smeri z enim dotikom; ročna izbira (`360°`, `S–SZ`) ostane vedno na voljo.
     - **Deljenje situacije za ReCO 112 in enote (`Deli` / `Kopiraj sporočilo`):** samodejno centrira skico in deli PNG sliko varnostnih con skupaj s čistim strukturiranim poročilom (UN, ime snovi, Kemler/HIN, ERG vodnik, koordinate, povezava na zemljevid, polmeri con, smer in hitrost vetra) ali kopira offline predlogo za SMS.
     - Prikazuje oddaljenost in smer vašega GPS položaja glede na center izliva ter omogoča preklop **Razlitje / Požar cisterne**.
   - **Osebna varovalna oprema (OVO)** (IDA, gasilska / kemična / termozaščitna obleka), **Evakuacija in izolacija** (izključno metrične enote: `m`, `km`) ter **Varnost ljudi**.
@@ -129,7 +129,7 @@ Aplikacija je bila **navdihnjena z obstoječo slovensko aplikacijo NevSnov**, ve
   - **Nemčija (`DE`)** in **ZDA (`US`)**: preverjene lokalne številke za klic v sili in zastrupitve (izbira ob prvem zagonu ali v *Nastavitvah*).
 
 ### 5. Terensko prilagojen dizajn, Nastavitve in posodobitve
-- **Ohranjanje prižganega zaslona (Keep Screen Awake):** med ogledom podrobnosti snovi in celozaslonske satelitske skice con zaslon ostane prižgan (idealno za delo v rokavicah), ob vrnitvi na začetni zaslon pa se zaklepanje znova sprosti za varčevanje z baterijo; kadarkoli nastavljivo s hitrim stikalom ali v *Nastavitvah*.
+- **Ohranjanje prižganega zaslona (Keep Screen Awake):** med ogledom podrobnosti snovi in celozaslonske satelitske skice con zaslon ostane prižgan (idealno za delo v rokavicah), ob vrnitvi na začetni zaslon pa se zaklepanje znova sprosti za varčevanje z baterijo; kadarkoli nastavljivo v **Nastavitvah**.
 - **Visokokontrastni nočni način** (privzeto, zmanjša bleščanje pri nočnih intervencijah) z enim klikom na **dnevni način** (`Dan / Noč`) za dobro čitljivost na močnem soncu.
 - **Rokavicam prijazni gumbi** (najmanj `48 × 48 dp`), jasna tipografija in dosledna uporaba **metričnih enot** (`m`, `km`).
 - **Stranski meni & Nastavitve:** hiter dostop do jezika (`SL / EN`), države in nujnih številk, dnevnega/nočnega načina, ohranjanja zaslona, izbire kanala posodobitev (**Stabilne / Beta**) in stanja lokacijskega dovoljenja GPS.

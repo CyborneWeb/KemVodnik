@@ -1,6 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
+  Animated,
   Image,
   LayoutChangeEvent,
   Modal,
@@ -14,7 +22,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
-import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, G, Line, Path, Polygon, Text as SvgText } from "react-native-svg";
 import {
   ArrowDown,
   ArrowLeft,
@@ -65,15 +73,20 @@ import {
 } from "../utils/situationShare";
 import {
   buildCustomWindOption,
+  buildUserHeadingConePath,
+  buildUserLocationArrowPoints,
   buildWindArrowheadPoints,
+  commitMapGestureTransform,
   degToCardinal,
   degToWindOptionId,
   formatWindSpeed,
   resolveHeadingDegrees,
+  screenDeltaToWorldDelta,
+  smoothHeadingDeg,
   type ResolvedCompassHeading,
   type WindSource,
 } from "../utils/windDirection";
-import { WindDirectionBadge, WindFlowOverlay } from "./WindFlowOverlay";
+import { WindDirectionBadge } from "./WindDirectionBadge";
 import {
   ComputedZones,
   computeSafetyZones,
@@ -158,7 +171,10 @@ interface SatelliteZoneCanvasProps {
   windSpeedMs: number | null;
   compassActive: boolean;
   windCardinal: string;
-  animateWind: boolean;
+  userHeadingDeg: number | null;
+  mapRotationDeg: number;
+  rotateMapWithCompass: boolean;
+  onToggleRotateMap: () => void;
   onChangeView: (nextViewCenter: GeoPoint, nextZoom?: number) => void;
   onTapMoveSpill: (newCenter: GeoPoint) => void;
   onZoomIn: () => void;
@@ -175,7 +191,7 @@ interface SatelliteZoneCanvasProps {
   } | null;
 }
 
-function SatelliteZoneCanvas({
+const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
   zones,
   spillCenter,
   viewCenter,
@@ -188,7 +204,10 @@ function SatelliteZoneCanvas({
   windSpeedMs,
   compassActive,
   windCardinal,
-  animateWind,
+  userHeadingDeg,
+  mapRotationDeg,
+  rotateMapWithCompass,
+  onToggleRotateMap,
   onChangeView,
   onTapMoveSpill,
   onZoomIn,
@@ -205,6 +224,15 @@ function SatelliteZoneCanvas({
   const [size, setSize] = useState({ width: 340, height: 380 });
   const [tileErrors, setTileErrors] = useState(0);
   const [tilesLoaded, setTilesLoaded] = useState(0);
+  const [hasEverLoadedTile, setHasEverLoadedTile] = useState(false);
+
+  const canvasWrapRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const canvasCenterPageRef = useRef<{ x: number; y: number }>({ x: 170, y: 240 });
+
+  // 60 FPS GPU-accelerated live gesture transform (zero React re-renders while panning/pinching!)
+  const gestureTx = useRef(new Animated.Value(0)).current;
+  const gestureTy = useRef(new Animated.Value(0)).current;
+  const gestureScale = useRef(new Animated.Value(1)).current;
 
   const tileZoom = Math.min(18, Math.max(10, Math.round(zoom)));
   const scaleFactor = Math.pow(2, zoom - tileZoom);
@@ -215,6 +243,24 @@ function SatelliteZoneCanvas({
     setTilesLoaded(0);
   }, [tileZoom]);
 
+  // Reset GPU gesture transform synchronously right as committed viewCenter/zoom paints (zero flicker!)
+  useLayoutEffect(() => {
+    gestureTx.setValue(0);
+    gestureTy.setValue(0);
+    gestureScale.setValue(1);
+    interactionRef.current.curTx = 0;
+    interactionRef.current.curTy = 0;
+    interactionRef.current.curScale = 1;
+  }, [viewCenter.lat, viewCenter.lon, zoom, gestureTx, gestureTy, gestureScale]);
+
+  const measureCanvasCenter = useCallback(() => {
+    canvasWrapRef.current?.measureInWindow((x, y, w, h) => {
+      if (w > 0 && h > 0) {
+        canvasCenterPageRef.current = { x: x + w / 2, y: y + h / 2 };
+      }
+    });
+  }, []);
+
   const handleLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width);
     const h = Math.round(e.nativeEvent.layout.height);
@@ -223,6 +269,7 @@ function SatelliteZoneCanvas({
       setSize(next);
       onCanvasSizeChange?.(next);
     }
+    measureCanvasCenter();
   };
 
   // Latest state ref for smooth zero-stale-closure PanResponder gestures
@@ -231,6 +278,7 @@ function SatelliteZoneCanvas({
     zoom,
     width: size.width,
     height: size.height,
+    mapRotationDeg,
     onChangeView,
     onTapMoveSpill,
   });
@@ -239,6 +287,7 @@ function SatelliteZoneCanvas({
     zoom,
     width: size.width,
     height: size.height,
+    mapRotationDeg,
     onChangeView,
     onTapMoveSpill,
   };
@@ -249,6 +298,12 @@ function SatelliteZoneCanvas({
     startViewWorldX: number;
     startViewWorldY: number;
     startZoom: number;
+    baseTx: number;
+    baseTy: number;
+    baseScale: number;
+    curTx: number;
+    curTy: number;
+    curScale: number;
     startTouchX: number;
     startTouchY: number;
     startPinchDist: number;
@@ -262,6 +317,12 @@ function SatelliteZoneCanvas({
     startViewWorldX: 0,
     startViewWorldY: 0,
     startZoom: zoom,
+    baseTx: 0,
+    baseTy: 0,
+    baseScale: 1,
+    curTx: 0,
+    curTy: 0,
+    curScale: 1,
     startTouchX: 0,
     startTouchY: 0,
     startPinchDist: 1,
@@ -281,6 +342,7 @@ function SatelliteZoneCanvas({
           const st = gestureStateRef.current;
           const touches = evt.nativeEvent.touches;
           const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
+          const prev = interactionRef.current;
 
           if (touches.length >= 2) {
             const dx = touches[1].pageX - touches[0].pageX;
@@ -291,6 +353,12 @@ function SatelliteZoneCanvas({
               startViewWorldX: world.x,
               startViewWorldY: world.y,
               startZoom: st.zoom,
+              baseTx: prev.curTx,
+              baseTy: prev.curTy,
+              baseScale: prev.curScale,
+              curTx: prev.curTx,
+              curTy: prev.curTy,
+              curScale: prev.curScale,
               startTouchX: 0,
               startTouchY: 0,
               startPinchDist: Math.max(10, Math.hypot(dx, dy)),
@@ -307,6 +375,12 @@ function SatelliteZoneCanvas({
               startViewWorldX: world.x,
               startViewWorldY: world.y,
               startZoom: st.zoom,
+              baseTx: prev.curTx,
+              baseTy: prev.curTy,
+              baseScale: prev.curScale,
+              curTx: prev.curTx,
+              curTy: prev.curTy,
+              curScale: prev.curScale,
               startTouchX: t ? t.pageX : evt.nativeEvent.pageX,
               startTouchY: t ? t.pageY : evt.nativeEvent.pageY,
               startPinchDist: 1,
@@ -329,43 +403,53 @@ function SatelliteZoneCanvas({
             const midX = (touches[0].pageX + touches[1].pageX) / 2;
             const midY = (touches[0].pageY + touches[1].pageY) / 2;
 
-            // Transition smoothly from 1-finger pan into 2-finger pinch
+            // Transition smoothly from 1-finger pan into 2-finger pinch with zero jump
             if (cur.mode !== "pinch") {
-              const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
               cur.mode = "pinch";
               cur.moved = true;
-              cur.startViewWorldX = world.x;
-              cur.startViewWorldY = world.y;
-              cur.startZoom = st.zoom;
+              cur.baseTx = cur.curTx;
+              cur.baseTy = cur.curTy;
+              cur.baseScale = cur.curScale;
               cur.startPinchDist = dist;
               cur.startPinchMidX = midX;
               cur.startPinchMidY = midY;
               return;
             }
 
-            const ratio = dist / cur.startPinchDist;
-            const nextZoom = Math.max(
-              MIN_ZOOM,
-              Math.min(MAX_ZOOM, cur.startZoom + Math.log2(ratio))
+            const rawRatio = dist / cur.startPinchDist;
+            const minScale = Math.pow(2, MIN_ZOOM - cur.startZoom);
+            const maxScale = Math.pow(2, MAX_ZOOM - cur.startZoom);
+            const nextScale = Math.max(
+              minScale,
+              Math.min(maxScale, cur.baseScale * rawRatio)
             );
-            const panDx = midX - cur.startPinchMidX;
-            const panDy = midY - cur.startPinchMidY;
-            const nextCenter = worldPxToLatLon(
-              cur.startViewWorldX - panDx,
-              cur.startViewWorldY - panDy,
-              cur.startZoom
-            );
-            st.onChangeView(nextCenter, nextZoom);
+            const relRatio = nextScale / cur.baseScale;
+
+            // Anchor pinch zoom directly between the user's two fingers
+            const centerPage = canvasCenterPageRef.current;
+            const startFx = cur.startPinchMidX - centerPage.x;
+            const startFy = cur.startPinchMidY - centerPage.y;
+            const curFx = midX - centerPage.x;
+            const curFy = midY - centerPage.y;
+
+            const nextTx = curFx - (startFx - cur.baseTx) * relRatio;
+            const nextTy = curFy - (startFy - cur.baseTy) * relRatio;
+
+            cur.curTx = nextTx;
+            cur.curTy = nextTy;
+            cur.curScale = nextScale;
+            gestureTx.setValue(nextTx);
+            gestureTy.setValue(nextTy);
+            gestureScale.setValue(nextScale);
           } else if (touches.length === 1) {
             const t = touches[0];
-            // If coming down from 2-finger pinch back to 1 finger, re-anchor pan origin
+            // Transition smoothly from 2-finger pinch back to 1-finger pan with zero jump
             if (cur.mode === "pinch") {
-              const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
               cur.mode = "pan";
               cur.moved = true;
-              cur.startViewWorldX = world.x;
-              cur.startViewWorldY = world.y;
-              cur.startZoom = st.zoom;
+              cur.baseTx = cur.curTx;
+              cur.baseTy = cur.curTy;
+              cur.baseScale = cur.curScale;
               cur.startTouchX = t.pageX;
               cur.startTouchY = t.pageY;
               return;
@@ -373,36 +457,116 @@ function SatelliteZoneCanvas({
 
             const dx = t.pageX - cur.startTouchX;
             const dy = t.pageY - cur.startTouchY;
-            if (!cur.moved && Math.hypot(dx, dy) < 8) {
+            if (!cur.moved && Math.hypot(dx, dy) < 7) {
               return;
             }
             cur.moved = true;
-            const nextCenter = worldPxToLatLon(
-              cur.startViewWorldX - dx,
-              cur.startViewWorldY - dy,
-              cur.startZoom
-            );
-            st.onChangeView(nextCenter);
+
+            const nextTx = cur.baseTx + dx;
+            const nextTy = cur.baseTy + dy;
+            cur.curTx = nextTx;
+            cur.curTy = nextTy;
+            gestureTx.setValue(nextTx);
+            gestureTy.setValue(nextTy);
           }
         },
         onPanResponderRelease: () => {
           const st = gestureStateRef.current;
           const cur = interactionRef.current;
           if (cur.mode === "pan" && !cur.moved) {
-            // Crisp single tap -> place spill center at tapped location
+            // Crisp single tap -> place spill center at tapped location (rotation-aware)
             const world = latLonToWorldPx(st.viewCenter.lat, st.viewCenter.lon, st.zoom);
-            const tappedWorldX = world.x + (cur.tapLocationX - st.width / 2);
-            const tappedWorldY = world.y + (cur.tapLocationY - st.height / 2);
+            const localTap = screenDeltaToWorldDelta(
+              cur.tapLocationX - st.width / 2,
+              cur.tapLocationY - st.height / 2,
+              st.mapRotationDeg
+            );
+            const tappedWorldX = world.x + localTap.dx;
+            const tappedWorldY = world.y + localTap.dy;
             const tappedPoint = worldPxToLatLon(tappedWorldX, tappedWorldY, st.zoom);
             st.onTapMoveSpill(tappedPoint);
+          } else if (cur.moved) {
+            const hasChange =
+              Math.abs(cur.curTx) > 0.5 ||
+              Math.abs(cur.curTy) > 0.5 ||
+              Math.abs(cur.curScale - 1) > 0.002;
+            if (hasChange) {
+              const committed = commitMapGestureTransform({
+                startWorldX: cur.startViewWorldX,
+                startWorldY: cur.startViewWorldY,
+                startZoom: cur.startZoom,
+                tx: cur.curTx,
+                ty: cur.curTy,
+                scale: cur.curScale,
+                mapRotationDeg: st.mapRotationDeg,
+                minZoom: MIN_ZOOM,
+                maxZoom: MAX_ZOOM,
+              });
+              const nextCenter = worldPxToLatLon(
+                committed.worldX,
+                committed.worldY,
+                cur.startZoom
+              );
+              st.onChangeView(
+                nextCenter,
+                Math.abs(committed.nextZoom - cur.startZoom) > 0.002
+                  ? committed.nextZoom
+                  : undefined
+              );
+            } else {
+              gestureTx.setValue(0);
+              gestureTy.setValue(0);
+              gestureScale.setValue(1);
+              cur.curTx = 0;
+              cur.curTy = 0;
+              cur.curScale = 1;
+            }
           }
           cur.mode = "none";
         },
         onPanResponderTerminate: () => {
-          interactionRef.current.mode = "none";
+          const st = gestureStateRef.current;
+          const cur = interactionRef.current;
+          if (
+            cur.moved &&
+            (Math.abs(cur.curTx) > 0.5 ||
+              Math.abs(cur.curTy) > 0.5 ||
+              Math.abs(cur.curScale - 1) > 0.002)
+          ) {
+            const committed = commitMapGestureTransform({
+              startWorldX: cur.startViewWorldX,
+              startWorldY: cur.startViewWorldY,
+              startZoom: cur.startZoom,
+              tx: cur.curTx,
+              ty: cur.curTy,
+              scale: cur.curScale,
+              mapRotationDeg: st.mapRotationDeg,
+              minZoom: MIN_ZOOM,
+              maxZoom: MAX_ZOOM,
+            });
+            const nextCenter = worldPxToLatLon(
+              committed.worldX,
+              committed.worldY,
+              cur.startZoom
+            );
+            st.onChangeView(
+              nextCenter,
+              Math.abs(committed.nextZoom - cur.startZoom) > 0.002
+                ? committed.nextZoom
+                : undefined
+            );
+          } else {
+            gestureTx.setValue(0);
+            gestureTy.setValue(0);
+            gestureScale.setValue(1);
+            cur.curTx = 0;
+            cur.curTy = 0;
+            cur.curScale = 1;
+          }
+          cur.mode = "none";
         },
       }),
-    []
+    [gestureTx, gestureTy, gestureScale]
   );
 
   const mpp = useMemo(
@@ -420,28 +584,37 @@ function SatelliteZoneCanvas({
     [spillCenter.lat, spillCenter.lon, zoom]
   );
 
-  const spillX = size.width / 2 + (spillWorld.x - viewWorld.x);
-  const spillY = size.height / 2 + (spillWorld.y - viewWorld.y);
+  const expandSurface =
+    rotateMapWithCompass && userHeadingDeg !== null && !snapshotBanner;
+  const diagSize = Math.ceil(Math.hypot(size.width, size.height)) + 16;
+  const surfaceW = expandSurface ? diagSize : size.width;
+  const surfaceH = expandSurface ? diagSize : size.height;
+  const surfaceLeft = (size.width - surfaceW) / 2;
+  const surfaceTop = (size.height - surfaceH) / 2;
+
+  const spillX = surfaceW / 2 + (spillWorld.x - viewWorld.x);
+  const spillY = surfaceH / 2 + (spillWorld.y - viewWorld.y);
 
   const userScreen = useMemo(() => {
     if (!userGps) return null;
     const uWorld = latLonToWorldPx(userGps.lat, userGps.lon, zoom);
     return {
-      x: size.width / 2 + (uWorld.x - viewWorld.x),
-      y: size.height / 2 + (uWorld.y - viewWorld.y),
+      x: surfaceW / 2 + (uWorld.x - viewWorld.x),
+      y: surfaceH / 2 + (uWorld.y - viewWorld.y),
       accPx: userGps.accuracyM ? userGps.accuracyM / mpp : 0,
     };
-  }, [userGps, zoom, size.width, size.height, viewWorld.x, viewWorld.y, mpp]);
+  }, [userGps, zoom, surfaceW, surfaceH, viewWorld.x, viewWorld.y, mpp]);
 
-  // Compute visible Esri World Imagery satellite tiles aligned to fractional zoom
+  // Compute visible Esri World Imagery satellite tiles + 1-tile overdraw buffer for seamless 60 FPS panning
   const tiles = useMemo(() => {
     const maxTileIdx = Math.pow(2, tileZoom);
-    const leftWorld = viewWorld.x - size.width / 2;
-    const topWorld = viewWorld.y - size.height / 2;
-    const startTileX = Math.floor(leftWorld / effectiveTileSize);
-    const endTileX = Math.floor((leftWorld + size.width) / effectiveTileSize);
-    const startTileY = Math.floor(topWorld / effectiveTileSize);
-    const endTileY = Math.floor((topWorld + size.height) / effectiveTileSize);
+    const tileMargin = expandSurface ? 128 : 220;
+    const leftWorld = viewWorld.x - surfaceW / 2;
+    const topWorld = viewWorld.y - surfaceH / 2;
+    const startTileX = Math.floor((leftWorld - tileMargin) / effectiveTileSize);
+    const endTileX = Math.floor((leftWorld + surfaceW + tileMargin) / effectiveTileSize);
+    const startTileY = Math.floor((topWorld - tileMargin) / effectiveTileSize);
+    const endTileY = Math.floor((topWorld + surfaceH + tileMargin) / effectiveTileSize);
 
     const list: Array<{
       key: string;
@@ -466,7 +639,7 @@ function SatelliteZoneCanvas({
       }
     }
     return list;
-  }, [tileZoom, effectiveTileSize, viewWorld.x, viewWorld.y, size.width, size.height]);
+  }, [tileZoom, effectiveTileSize, viewWorld.x, viewWorld.y, surfaceW, surfaceH, expandSurface]);
 
   const redPx = zones.redRadiusM / mpp;
   const yellowPx = zones.yellowRadiusM / mpp;
@@ -494,16 +667,12 @@ function SatelliteZoneCanvas({
     return buildWindArrowheadPoints(windArrowTip.x, windArrowTip.y, downwindDeg, 16);
   }, [windArrowTip, downwindDeg]);
 
-  const windFlowSpanPx = Math.max(
-    76,
-    Math.min(windReachPx * 0.94, Math.max(size.width, size.height) * 0.56)
-  );
-
   const isOfflineFallback =
     tiles.length > 0 && tileErrors >= tiles.length && tilesLoaded === 0;
 
   return (
     <View
+      ref={canvasWrapRef}
       onLayout={handleLayout}
       style={[
         styles.canvasWrap,
@@ -513,7 +682,7 @@ function SatelliteZoneCanvas({
         },
       ]}
     >
-      {/* Capturable Snapshot Surface: Satellite Tiles + SVG Safety Zones + Compass + Scale Bar */}
+      {/* Capturable Snapshot Surface: GPU-Transformable Satellite Tiles + SVG Zones + HUD */}
       <View
         ref={snapshotRef}
         collapsable={false}
@@ -522,13 +691,35 @@ function SatelliteZoneCanvas({
           { backgroundColor: isDark ? "#0B111A" : "#1E293B" },
         ]}
       >
+        {/* Geographic Map Surface: live GPU pan/pinch transform + Heading-Up rotation */}
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: surfaceLeft,
+            top: surfaceTop,
+            width: surfaceW,
+            height: surfaceH,
+            transform: [
+              { translateX: gestureTx },
+              { translateY: gestureTy },
+              { scale: gestureScale },
+              ...(mapRotationDeg !== 0
+                ? [{ rotate: `${-mapRotationDeg}deg` }]
+                : []),
+            ],
+          }}
+        >
         {/* Layer 1: Satellite Tiles (Esri World Imagery) */}
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
         {tiles.map((tile) => (
           <Image
             key={tile.key}
             source={{ uri: tile.url }}
-            onLoad={() => setTilesLoaded((c) => c + 1)}
+            onLoad={() => {
+              setTilesLoaded((c) => c + 1);
+              if (!hasEverLoadedTile) setHasEverLoadedTile(true);
+            }}
             onError={() => setTileErrors((c) => c + 1)}
             style={{
               position: "absolute",
@@ -537,18 +728,18 @@ function SatelliteZoneCanvas({
               width: tile.tilePx,
               height: tile.tilePx,
             }}
-            fadeDuration={80}
+            fadeDuration={0}
           />
         ))}
       </View>
 
-      {/* Layer 2: Gesture-enabled SVG Safety Zones Overlay (1-finger pan, 2-finger pinch, tap to move spill) */}
-      <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers}>
-        <Svg width={size.width} height={size.height} pointerEvents="none">
-          {/* Automatic offline metric grid if satellite tiles cannot load */}
-          {tilesLoaded === 0 && (
+      {/* Layer 2: SVG Safety Zones, User Compass Arrow & Wind Plume Overlay */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg width={surfaceW} height={surfaceH} pointerEvents="none">
+          {/* Automatic offline metric grid only when satellite tiles cannot load */}
+          {(!hasEverLoadedTile && tilesLoaded === 0) || isOfflineFallback ? (
             <>
-              {Array.from({ length: Math.ceil(size.width / gridStepPx) + 2 }).map((_, i) => {
+              {Array.from({ length: Math.ceil(surfaceW / gridStepPx) + 2 }).map((_, i) => {
                 const offset = (((spillX % gridStepPx) + gridStepPx) % gridStepPx) + (i - 1) * gridStepPx;
                 return (
                   <Line
@@ -556,20 +747,20 @@ function SatelliteZoneCanvas({
                     x1={offset}
                     y1={0}
                     x2={offset}
-                    y2={size.height}
+                    y2={surfaceH}
                     stroke="rgba(148,163,184,0.16)"
                     strokeWidth={1}
                   />
                 );
               })}
-              {Array.from({ length: Math.ceil(size.height / gridStepPx) + 2 }).map((_, i) => {
+              {Array.from({ length: Math.ceil(surfaceH / gridStepPx) + 2 }).map((_, i) => {
                 const offset = (((spillY % gridStepPx) + gridStepPx) % gridStepPx) + (i - 1) * gridStepPx;
                 return (
                   <Line
                     key={`gh-${i}`}
                     x1={0}
                     y1={offset}
-                    x2={size.width}
+                    x2={surfaceW}
                     y2={offset}
                     stroke="rgba(148,163,184,0.16)"
                     strokeWidth={1}
@@ -580,7 +771,7 @@ function SatelliteZoneCanvas({
                 x1={spillX}
                 y1={0}
                 x2={spillX}
-                y2={size.height}
+                y2={surfaceH}
                 stroke="rgba(148,163,184,0.3)"
                 strokeWidth={1}
                 strokeDasharray="4,4"
@@ -588,14 +779,14 @@ function SatelliteZoneCanvas({
               <Line
                 x1={0}
                 y1={spillY}
-                x2={size.width}
+                x2={surfaceW}
                 y2={spillY}
                 stroke="rgba(148,163,184,0.3)"
                 strokeWidth={1}
                 strokeDasharray="4,4"
               />
             </>
-          )}
+          ) : null}
 
           {/* 4. RECOMMENDED EVACUATION ZONE */}
           {evacPx !== null && evacPx > 2 ? (
@@ -683,9 +874,12 @@ function SatelliteZoneCanvas({
             />
           )}
 
-          {/* Zone Radius Labels */}
+          {/* Zone Radius Labels (counter-rotated so text always stays upright) */}
           {redPx >= 26 && (
-            <>
+            <G
+              rotation={mapRotationDeg}
+              origin={`${spillX}, ${spillY - redPx + 14}`}
+            >
               <SvgText
                 x={spillX}
                 y={spillY - redPx + 14}
@@ -708,10 +902,13 @@ function SatelliteZoneCanvas({
               >
                 {formatDistanceMetric(zones.redRadiusM, language)}
               </SvgText>
-            </>
+            </G>
           )}
           {yellowPx - redPx >= 18 && (
-            <>
+            <G
+              rotation={mapRotationDeg}
+              origin={`${spillX}, ${spillY - yellowPx + 13}`}
+            >
               <SvgText
                 x={spillX}
                 y={spillY - yellowPx + 13}
@@ -734,12 +931,15 @@ function SatelliteZoneCanvas({
               >
                 {formatDistanceMetric(zones.yellowRadiusM, language)}
               </SvgText>
-            </>
+            </G>
           )}
           {evacPx !== null &&
             evacPx > greenPx + 16 &&
             evacPx < Math.min(size.width, size.height) * 0.48 && (
-              <>
+              <G
+                rotation={mapRotationDeg}
+                origin={`${spillX}, ${spillY - evacPx + 13}`}
+              >
                 <SvgText
                   x={spillX}
                   y={spillY - evacPx + 13}
@@ -762,10 +962,10 @@ function SatelliteZoneCanvas({
                 >
                   {`${isEn ? "EVAC" : "EVAK"} ${formatDistanceMetric(zones.evacuationRadiusM, language)}`}
                 </SvgText>
-              </>
+              </G>
             )}
 
-          {/* Firefighter GPS Dot + dashed connector to spill center */}
+          {/* Firefighter GPS Directional Arrow (with compass FOV beam) + dashed connector to spill center */}
           {userScreen && (
             <>
               {Math.hypot(userScreen.x - spillX, userScreen.y - spillY) > 10 && (
@@ -785,20 +985,48 @@ function SatelliteZoneCanvas({
                   cy={userScreen.y}
                   r={userScreen.accPx}
                   fill="#38BDF8"
-                  fillOpacity={0.16}
+                  fillOpacity={0.14}
                   stroke="#38BDF8"
-                  strokeOpacity={0.55}
+                  strokeOpacity={0.5}
                   strokeWidth={1.2}
                 />
               )}
-              <Circle
-                cx={userScreen.x}
-                cy={userScreen.y}
-                r={7.5}
-                fill="#0284C7"
-                stroke="#FFFFFF"
-                strokeWidth={2.5}
-              />
+              {userHeadingDeg !== null ? (
+                <>
+                  <Path
+                    d={buildUserHeadingConePath(
+                      userScreen.x,
+                      userScreen.y,
+                      38,
+                      userHeadingDeg,
+                      28
+                    )}
+                    fill="#38BDF8"
+                    fillOpacity={0.28}
+                  />
+                  <Polygon
+                    points={buildUserLocationArrowPoints(
+                      userScreen.x,
+                      userScreen.y,
+                      userHeadingDeg,
+                      20
+                    )}
+                    fill="#0284C7"
+                    stroke="#FFFFFF"
+                    strokeWidth={2.4}
+                    strokeLinejoin="round"
+                  />
+                </>
+              ) : (
+                <Circle
+                  cx={userScreen.x}
+                  cy={userScreen.y}
+                  r={7.5}
+                  fill="#0284C7"
+                  stroke="#FFFFFF"
+                  strokeWidth={2.5}
+                />
+              )}
             </>
           )}
 
@@ -869,33 +1097,29 @@ function SatelliteZoneCanvas({
           />
         </Svg>
       </View>
+      </Animated.View>
 
-      {/* Layer 2.5: Animated Downwind Flow Chevrons & Streamlines (paused cleanly during PNG export) */}
-      {downwindDeg !== null && (
-        <WindFlowOverlay
-          spillX={spillX}
-          spillY={spillY}
-          downwindDeg={downwindDeg}
-          flowSpanPx={windFlowSpanPx}
-          windSpeedMs={windSpeedMs}
-          windSource={windSource}
-          compassActive={compassActive}
-          active={animateWind}
-        />
-      )}
-
-      {/* Top-Right: North Compass Badge + Active Wind Direction HUD Pill */}
+      {/* Top-Right: Rotating North Compass Badge + Active Wind Direction HUD Pill */}
       <View style={styles.overlayTopRight} pointerEvents="none">
         <View
           style={[
             styles.compassBadge,
             {
-              backgroundColor: "rgba(9, 13, 18, 0.82)",
-              borderColor: palette.borderStrong,
+              backgroundColor: "rgba(9, 13, 18, 0.84)",
+              borderColor:
+                rotateMapWithCompass && mapRotationDeg !== 0
+                  ? "#38BDF8"
+                  : palette.borderStrong,
             },
           ]}
         >
-          <Compass size={13} color="#FF8200" strokeWidth={2.4} />
+          <View
+            style={{
+              transform: [{ rotate: `${-mapRotationDeg}deg` }],
+            }}
+          >
+            <ArrowUp size={13} color="#FF8200" strokeWidth={3} />
+          </View>
           <Text style={styles.compassText}>{isEn ? "N" : "S"}</Text>
         </View>
         {downwindDeg !== null && (
@@ -906,8 +1130,8 @@ function SatelliteZoneCanvas({
             windSource={windSource}
             compassActive={compassActive}
             language={language}
-            animatePulse={animateWind}
             borderColor={palette.borderStrong}
+            mapRotationDeg={mapRotationDeg}
           />
         )}
       </View>
@@ -948,6 +1172,9 @@ function SatelliteZoneCanvas({
         </View>
       )}
       </View>
+
+      {/* Unrotated Touch Gesture Layer (1-finger pan, 2-finger pinch, tap to place spill) */}
+      <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers} />
 
       {/* Top-Left: Gesture usage hint pill (excluded from exported zone sketch snapshot) */}
       <View style={styles.overlayTopLeft} pointerEvents="none">
@@ -993,6 +1220,39 @@ function SatelliteZoneCanvas({
           )}
         </Pressable>
         <Pressable
+          onPress={onToggleRotateMap}
+          style={[
+            styles.zoomBtn,
+            {
+              backgroundColor: rotateMapWithCompass
+                ? "rgba(2, 132, 199, 0.36)"
+                : "rgba(9, 13, 18, 0.86)",
+              borderColor: rotateMapWithCompass
+                ? "#38BDF8"
+                : palette.borderStrong,
+            },
+          ]}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: rotateMapWithCompass }}
+          accessibilityLabel={
+            isEn
+              ? "Rotate map with compass (heading up)"
+              : "Vrti zemljevid s kompasom (smer pogleda gor)"
+          }
+        >
+          <View
+            style={{
+              transform: [{ rotate: `${-mapRotationDeg}deg` }],
+            }}
+          >
+            <Compass
+              size={18}
+              color={rotateMapWithCompass ? "#38BDF8" : "#F8FAFC"}
+              strokeWidth={2.5}
+            />
+          </View>
+        </Pressable>
+        <Pressable
           onPress={onZoomIn}
           style={[
             styles.zoomBtn,
@@ -1021,7 +1281,7 @@ function SatelliteZoneCanvas({
       </View>
     </View>
   );
-}
+});
 
 /**
  * Compact Safety Zone Launcher Card inside Tab 2 ("Zaščita & Razdalje")
@@ -1069,10 +1329,16 @@ export function ZoneMapCard({
     text: string;
   } | null>(null);
   const [compassActive, setCompassActive] = useState(false);
-  const [compassHeading, setCompassHeading] =
-    useState<ResolvedCompassHeading | null>(null);
-  const compassSubRef = useRef<Location.LocationSubscription | null>(null);
-  const compassCancelledRef = useRef(false);
+  const [liveHeading, setLiveHeading] = useState<ResolvedCompassHeading | null>(null);
+  const [smoothedHeadingDeg, setSmoothedHeadingDeg] = useState<number | null>(null);
+  const [compassUnavailable, setCompassUnavailable] = useState(false);
+  const [locationPermGranted, setLocationPermGranted] = useState(false);
+  const [rotateMapWithCompass, setRotateMapWithCompass] = useState(false);
+  const compassActiveRef = useRef(false);
+  compassActiveRef.current = compassActive;
+  const latestHeadingRef = useRef<ResolvedCompassHeading | null>(null);
+  const smoothedHeadingRef = useRef<number | null>(null);
+  const lastCompassUiUpdateRef = useRef(0);
   const [nudgeStepM, setNudgeStepM] = useState<number>(50);
   const [toolsExpanded, setToolsExpanded] = useState(false);
   const [latInput, setLatInput] = useState(DEFAULT_SLOVENIA_CENTER.lat.toFixed(5));
@@ -1082,28 +1348,114 @@ export function ZoneMapCard({
   const [capturingSnapshot, setCapturingSnapshot] = useState(false);
   const [shareFeedback, setShareFeedback] = useState<ShareFeedbackState>(null);
 
+  const compassHeading = compassActive ? liveHeading : null;
+
   const stopCompassWatch = useCallback(() => {
-    compassCancelledRef.current = true;
-    if (compassSubRef.current) {
-      try {
-        compassSubRef.current.remove();
-      } catch {
-        // Ignore cleanup errors if subscription was already removed
-      }
-      compassSubRef.current = null;
-    }
     setCompassActive(false);
-    setCompassHeading(null);
   }, []);
+
+  // Passively watch device compass heading while the full-screen map modal is open
+  // to orient the firefighter location arrow, enable heading-up map rotation,
+  // and provide instant compass wind-direction aiming (zero battery use when modal is closed).
+  useEffect(() => {
+    if (!modalOpen) {
+      setCompassActive(false);
+      setRotateMapWithCompass(false);
+      setLiveHeading(null);
+      setSmoothedHeadingDeg(null);
+      latestHeadingRef.current = null;
+      smoothedHeadingRef.current = null;
+      lastCompassUiUpdateRef.current = 0;
+      return;
+    }
+
+    let cancelled = false;
+    let subscription: Location.LocationSubscription | null = null;
+    setCompassUnavailable(false);
+
+    (async () => {
+      try {
+        // On Android, expo-location's startHeadingUpdate() silently skips sensor registration
+        // if foreground location permission is not granted yet. Check permission first so the
+        // watcher automatically starts right after GPS permission is granted.
+        if (!locationPermGranted) {
+          const existing = await Location.getForegroundPermissionsAsync().catch(
+            () => null
+          );
+          if (cancelled) return;
+          if (existing?.status === "granted") {
+            setLocationPermGranted(true);
+            return;
+          }
+          return;
+        }
+
+        // IMPORTANT: Never call getHeadingAsync alongside watchHeadingAsync.
+        // On Android, expo-location tracks only a single scalar mHeadingId; calling a second
+        // one-shot heading fetch overwrites mHeadingId and then destroys the live watcher.
+        const sub = await Location.watchHeadingAsync(
+          (headingObj) => {
+            if (cancelled) return;
+            const resolved = resolveHeadingDegrees(headingObj);
+            if (!resolved) return;
+
+            latestHeadingRef.current = resolved;
+            const prevSmooth = smoothedHeadingRef.current;
+            const nextSmooth = smoothHeadingDeg(prevSmooth, resolved.degrees, 0.45, 2.5);
+
+            // Throttle React state updates (~7 Hz + 2.5° deadband) so compass events never
+            // stall the JS thread or re-render the map at 20 Hz while panning/animating.
+            const now = Date.now();
+            const isInitial = prevSmooth === null;
+            const changed = isInitial || nextSmooth !== prevSmooth;
+            if (changed && (isInitial || now - lastCompassUiUpdateRef.current >= 140)) {
+              lastCompassUiUpdateRef.current = now;
+              smoothedHeadingRef.current = nextSmooth;
+              setSmoothedHeadingDeg(nextSmooth);
+              if (compassActiveRef.current) {
+                setLiveHeading(resolved);
+              }
+            }
+          },
+          () => {
+            if (cancelled) return;
+            setCompassUnavailable(true);
+            setCompassActive(false);
+            setRotateMapWithCompass(false);
+          }
+        );
+
+        if (cancelled) {
+          sub.remove();
+          return;
+        }
+        subscription = sub;
+      } catch {
+        if (!cancelled) {
+          setCompassUnavailable(true);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (subscription) {
+        try {
+          subscription.remove();
+        } catch {
+          // Ignore cleanup errors if subscription was already removed
+        }
+      }
+    };
+  }, [modalOpen, locationPermGranted]);
 
   useEffect(() => {
     return () => {
       if (feedbackTimerRef.current) {
         clearTimeout(feedbackTimerRef.current);
       }
-      stopCompassWatch();
     };
-  }, [stopCompassWatch]);
+  }, []);
 
   const showShareFeedback = useCallback(
     (next: ShareFeedbackState, autoHideMs = 5000) => {
@@ -1193,76 +1545,72 @@ export function ZoneMapCard({
     }
   }, [windLoading, stopCompassWatch, spillCenter, language]);
 
+  const ensureCompassPermission = useCallback(async (): Promise<boolean> => {
+    if (locationPermGranted) return true;
+    const perm = await requestOptionalLocationPermission(Location);
+    if (perm.status === "granted") {
+      setLocationPermGranted(true);
+      return true;
+    }
+    setWindNotice({
+      tone: "warning",
+      text: isEn
+        ? "Location permission is required by Android to read the compass sensor. You can still select wind direction manually."
+        : "Android zahteva dovoljenje za lokacijo za branje senzorja kompasa. Smer vetra lahko še vedno izberete ročno.",
+    });
+    return false;
+  }, [locationPermGranted, isEn]);
+
   const handleToggleCompass = useCallback(async () => {
     if (compassActive) {
       stopCompassWatch();
       return;
     }
 
-    setWindNotice(null);
-    compassCancelledRef.current = false;
-    setCompassActive(true);
-    setCompassHeading(null);
-
-    try {
-      const sub = await Location.watchHeadingAsync(
-        (headingObj) => {
-          if (compassCancelledRef.current) return;
-          const resolved = resolveHeadingDegrees(headingObj);
-          if (resolved) {
-            setCompassHeading(resolved);
-          }
-        },
-        () => {
-          if (compassCancelledRef.current) return;
-          stopCompassWatch();
-          setWindNotice({
-            tone: "warning",
-            text: isEn
-              ? "Compass sensor is unavailable on this device. Use manual direction selection."
-              : "Senzor kompasa ni na voljo na tej napravi. Uporabite ročno izbiro smeri.",
-          });
-        }
-      );
-
-      if (compassCancelledRef.current) {
-        sub.remove();
-        return;
-      }
-      compassSubRef.current = sub;
-
-      // Also request a one-shot heading reading for faster initial lock
-      Location.getHeadingAsync()
-        .then((initialObj) => {
-          if (compassCancelledRef.current) return;
-          const resolved = resolveHeadingDegrees(initialObj);
-          if (resolved) {
-            setCompassHeading((prev) => prev ?? resolved);
-          }
-        })
-        .catch(() => {});
-    } catch {
-      stopCompassWatch();
+    if (compassUnavailable) {
       setWindNotice({
         tone: "warning",
         text: isEn
-          ? "Could not start the compass sensor on this device. Use manual direction selection."
-          : "Kompasa ni bilo mogoče zagnati na tej napravi. Uporabite ročno izbiro smeri.",
+          ? "Compass sensor is unavailable on this device. Use manual direction selection."
+          : "Senzor kompasa ni na voljo na tej napravi. Uporabite ročno izbiro smeri.",
       });
-    }
-  }, [compassActive, stopCompassWatch, isEn]);
-
-  const handleLockCompassDirection = useCallback(async () => {
-    let headingToLock = compassHeading;
-    if (!headingToLock) {
-      try {
-        const snapshot = await Location.getHeadingAsync();
-        headingToLock = resolveHeadingDegrees(snapshot);
-      } catch {
-        headingToLock = null;
-      }
+      return;
     }
 
+    const granted = await ensureCompassPermission();
+    if (!granted) return;
+
+    setWindNotice(null);
+    if (latestHeadingRef.current) {
+      setLiveHeading(latestHeadingRef.current);
+    }
+    setCompassActive(true);
+  }, [compassActive, compassUnavailable, ensureCompassPermission, stopCompassWatch, isEn]);
+
+  const handleToggleRotateMap = useCallback(async () => {
+    if (rotateMapWithCompass) {
+      setRotateMapWithCompass(false);
+      return;
+    }
+    if (compassUnavailable) {
+      setRotateMapWithCompass(false);
+      setWindNotice({
+        tone: "warning",
+        text: isEn
+          ? "Compass sensor is unavailable on this device — map stays North-up."
+          : "Senzor kompasa ni na voljo na tej napravi — zemljevid ostaja usmerjen proti severu.",
+      });
+      return;
+    }
+    const granted = await ensureCompassPermission();
+    if (!granted) return;
+
+    setWindNotice(null);
+    setRotateMapWithCompass(true);
+  }, [rotateMapWithCompass, compassUnavailable, ensureCompassPermission, isEn]);
+
+  const handleLockCompassDirection = useCallback(() => {
+    const headingToLock = compassHeading;
     if (!headingToLock) {
       setWindNotice({
         tone: "warning",
@@ -1293,9 +1641,11 @@ export function ZoneMapCard({
       try {
         const perm = await requestOptionalLocationPermission(Location);
         if (perm.status !== "granted") {
+          setLocationPermGranted(false);
           setGpsStatus("denied");
           return;
         }
+        setLocationPermGranted(true);
 
         const lastKnown = await Location.getLastKnownPositionAsync({
           maxAge: 180_000,
@@ -1365,6 +1715,18 @@ export function ZoneMapCard({
     },
     []
   );
+
+  const handleZoomIn = useCallback(() => {
+    setZoom((z) => Math.min(MAX_ZOOM, Math.round(z) + 1));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoom((z) => Math.max(MIN_ZOOM, Math.round(z) - 1));
+  }, []);
+
+  const handleCenterOnSpill = useCallback(() => {
+    setViewCenter(spillCenter);
+  }, [spillCenter]);
 
   const handleTapMoveSpill = useCallback((newPoint: GeoPoint) => {
     setSpillCenter(newPoint);
@@ -1826,13 +2188,22 @@ export function ZoneMapCard({
               windSpeedMs={activeWindSpeedMs}
               compassActive={compassActive}
               windCardinal={isEn ? selectedWind.labelEn : selectedWind.label}
-              animateWind={modalOpen && !capturingSnapshot}
+              userHeadingDeg={smoothedHeadingDeg}
+              mapRotationDeg={
+                capturingSnapshot
+                  ? 0
+                  : rotateMapWithCompass && smoothedHeadingDeg !== null
+                    ? smoothedHeadingDeg
+                    : 0
+              }
+              rotateMapWithCompass={rotateMapWithCompass}
+              onToggleRotateMap={handleToggleRotateMap}
               onChangeView={handleChangeView}
               onTapMoveSpill={handleTapMoveSpill}
-              onZoomIn={() => setZoom((z) => Math.min(MAX_ZOOM, Math.round(z) + 1))}
-              onZoomOut={() => setZoom((z) => Math.max(MIN_ZOOM, Math.round(z) - 1))}
+              onZoomIn={handleZoomIn}
+              onZoomOut={handleZoomOut}
               onSnapToMyGps={handleSnapToMyGps}
-              onCenterOnSpill={() => setViewCenter(spillCenter)}
+              onCenterOnSpill={handleCenterOnSpill}
               gpsLoading={gpsStatus === "locating"}
               snapshotRef={mapSnapshotRef}
               onCanvasSizeChange={handleCanvasSizeChange}
@@ -2269,14 +2640,16 @@ export function ZoneMapCard({
                           },
                         ]}
                         numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.82}
                       >
                         {compassActive
                           ? isEn
-                            ? "Stop Compass"
-                            : "Ustavi kompas"
+                            ? "Stop Aiming"
+                            : "Ustavi usmerjanje"
                           : isEn
-                            ? "Compass"
-                            : "Kompas"}
+                            ? "Wind via Compass"
+                            : "Veter s kompasom"}
                       </Text>
                     </Pressable>
                   </View>
@@ -2286,8 +2659,8 @@ export function ZoneMapCard({
                     style={[styles.windConnectivityNote, { color: palette.textMuted }]}
                   >
                     {isEn
-                      ? "Live weather wind requires an internet connection · Compass & manual selection work 100% offline."
-                      : "Samodejna pridobitev vetra (vreme) zahteva internet · Kompas in ročna izbira delujeta 100 % offline."}
+                      ? "Live weather wind requires an internet connection · Setting wind direction via phone compass & manual selection work 100% offline."
+                      : "Samodejna pridobitev vetra (vreme) zahteva internet · Določitev smeri vetra s kompasom telefona in ročna izbira delujeta 100 % offline."}
                   </Text>
 
                   {/* Live Compass Aiming & One-Tap Lock Banner */}

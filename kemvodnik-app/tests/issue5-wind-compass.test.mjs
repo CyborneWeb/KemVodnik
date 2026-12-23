@@ -11,8 +11,10 @@ import {
 import { buildSituationReport } from "../src/utils/situationReport.ts";
 import {
   buildCustomWindOption,
+  buildUserHeadingConePath,
+  buildUserLocationArrowPoints,
   buildWindArrowheadPoints,
-  computeWindAnimationDurationMs,
+  commitMapGestureTransform,
   degToCardinal,
   degToWindOptionId,
   formatWindSpeed,
@@ -20,6 +22,9 @@ import {
   meteoFromToDownwindDeg,
   normalizeAngleDeg,
   resolveHeadingDegrees,
+  screenDeltaToWorldDelta,
+  shortestAngleDeltaDeg,
+  smoothHeadingDeg,
 } from "../src/utils/windDirection.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -227,31 +232,22 @@ test("ZoneMapCard integrates Fetch Wind, internet requirement note, offline Comp
 
   assert.match(zoneMapSrc, /Pridobi veter/);
   assert.match(zoneMapSrc, /Fetch Wind/);
-  assert.match(zoneMapSrc, /Kompas/);
+  assert.match(zoneMapSrc, /Veter s kompasom/);
+  assert.match(zoneMapSrc, /Wind via Compass/);
   assert.match(zoneMapSrc, /Zakleni smer/);
   assert.match(zoneMapSrc, /Lock Direction/);
   assert.match(zoneMapSrc, /zahteva internet/);
   assert.match(zoneMapSrc, /requires an internet connection/);
   assert.match(zoneMapSrc, /Location\.watchHeadingAsync/);
-  assert.match(zoneMapSrc, /Location\.getHeadingAsync/);
+  // Must NOT call getHeadingAsync() concurrently: on Android expo-location stores a single mHeadingId
+  // and getHeadingAsync() overwrites it and destroys the live compass watcher after 1 reading.
+  assert.doesNotMatch(zoneMapSrc, /Location\.getHeadingAsync\s*\(/);
   assert.match(zoneMapSrc, /WIND_OPTIONS\.map/);
-  assert.match(zoneMapSrc, /WindFlowOverlay/);
   assert.match(zoneMapSrc, /WindDirectionBadge/);
   assert.match(zoneMapSrc, /buildWindArrowheadPoints/);
 });
 
-test("Wind flow animation helpers scale cadence with wind speed and compute valid arrowhead geometry", () => {
-  // Manual / compass fallback cadence
-  assert.equal(computeWindAnimationDurationMs(null), 1850);
-  assert.equal(computeWindAnimationDurationMs(undefined), 1850);
-
-  // Live weather speed scales monotonically from calm (2700 ms) to strong wind (900 ms)
-  assert.equal(computeWindAnimationDurationMs(0), 2700);
-  assert.ok(computeWindAnimationDurationMs(5) < computeWindAnimationDurationMs(1));
-  assert.ok(computeWindAnimationDurationMs(12) < computeWindAnimationDurationMs(5));
-  assert.equal(computeWindAnimationDurationMs(15), 900);
-  assert.equal(computeWindAnimationDurationMs(30), 900);
-
+test("Wind HUD formatting and static arrowhead geometry work accurately", () => {
   // Compact speed formatting
   assert.equal(formatWindSpeedShort(4.2, "sl"), "4,2 m/s");
   assert.equal(formatWindSpeedShort(4.2, "en"), "4.2 m/s");
@@ -271,4 +267,85 @@ test("Wind flow animation helpers scale cadence with wind speed and compute vali
     .map((pair) => pair.split(",").map(Number));
   assert.deepEqual(eastPts[0], [100, 50]);
   assert.ok(eastPts[1][0] < 100 && eastPts[3][0] < 100);
+});
+
+test("Compass user arrow, heading smoothing, and heading-up rotated gesture projection work cleanly", () => {
+  // Shortest-arc angle delta wraps cleanly across North (359° <-> 1°)
+  assert.equal(shortestAngleDeltaDeg(355, 5), 10);
+  assert.equal(shortestAngleDeltaDeg(5, 355), -10);
+  assert.equal(shortestAngleDeltaDeg(90, 270), 180);
+
+  // Circular smoothing moves across 0° without spinning backwards and ignores micro-jitter
+  assert.equal(smoothHeadingDeg(null, 123), 123);
+  assert.equal(smoothHeadingDeg(100, 100.4, 0.28, 0.8), 100);
+  const smoothedAcrossNorth = smoothHeadingDeg(358, 8, 0.5, 0.5);
+  assert.equal(smoothedAcrossNorth, 3);
+
+  // Heading-up rotated touch projection:
+  // When facing East (90°), map is rotated -90° (East is UP on screen).
+  // Tapping straight UP on screen (dx=0, dy=-100) maps to geographic East (dx=+100, dy=0).
+  const eastUpTap = screenDeltaToWorldDelta(0, -100, 90);
+  assert.ok(Math.abs(eastUpTap.dx - 100) < 0.001);
+  assert.ok(Math.abs(eastUpTap.dy) < 0.001);
+
+  // When facing South (180°), tapping UP (dx=0, dy=-100) maps to geographic South (dx=0, dy=+100).
+  const southUpTap = screenDeltaToWorldDelta(0, -100, 180);
+  assert.ok(Math.abs(southUpTap.dx) < 0.001);
+  assert.ok(Math.abs(southUpTap.dy - 100) < 0.001);
+
+  // North-up (0°) leaves deltas unchanged
+  assert.deepEqual(screenDeltaToWorldDelta(25, -40, 0), { dx: 25, dy: -40 });
+
+  // User location arrow points forward along headingDeg and FOV cone builds valid SVG arc path
+  const arrowPts = buildUserLocationArrowPoints(100, 100, 0, 20)
+    .split(" ")
+    .map((p) => p.split(",").map(Number));
+  assert.equal(arrowPts.length, 4);
+  assert.ok(arrowPts[0][1] < 100); // nose points North (-Y)
+  assert.ok(arrowPts[1][1] > 100 && arrowPts[3][1] > 100); // wings behind center
+
+  const conePath = buildUserHeadingConePath(100, 100, 38, 90, 28);
+  assert.match(conePath, /^M 100 100 L .+ A 38 38 0 0 1 .+ Z$/);
+
+  const zoneMapSrc = fs.readFileSync(
+    path.join(APP_ROOT, "src", "components", "ZoneMapCard.tsx"),
+    "utf8"
+  );
+  assert.match(zoneMapSrc, /buildUserLocationArrowPoints/);
+  assert.match(zoneMapSrc, /buildUserHeadingConePath/);
+  assert.match(zoneMapSrc, /screenDeltaToWorldDelta/);
+  assert.match(zoneMapSrc, /rotateMapWithCompass/);
+  assert.match(zoneMapSrc, /commitMapGestureTransform/);
+
+  // GPU gesture commit math: pure pan (+100px right) moves center left by 100 world px
+  const panCommit = commitMapGestureTransform({
+    startWorldX: 1000,
+    startWorldY: 2000,
+    startZoom: 15,
+    tx: 100,
+    ty: -50,
+    scale: 1,
+    mapRotationDeg: 0,
+    minZoom: 10,
+    maxZoom: 18.5,
+  });
+  assert.equal(panCommit.worldX, 900);
+  assert.equal(panCommit.worldY, 2050);
+  assert.equal(panCommit.nextZoom, 15);
+
+  // Focal pinch zoom (2x around +100px right -> tx = -100) advances zoom by +1 and shifts center +50px right
+  const pinchCommit = commitMapGestureTransform({
+    startWorldX: 1000,
+    startWorldY: 2000,
+    startZoom: 15,
+    tx: -100,
+    ty: 0,
+    scale: 2,
+    mapRotationDeg: 0,
+    minZoom: 10,
+    maxZoom: 18.5,
+  });
+  assert.equal(pinchCommit.nextZoom, 16);
+  assert.equal(pinchCommit.worldX, 1050);
+  assert.equal(pinchCommit.worldY, 2000);
 });
