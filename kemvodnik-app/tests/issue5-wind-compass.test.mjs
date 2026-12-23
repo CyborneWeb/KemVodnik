@@ -11,9 +11,12 @@ import {
 import { buildSituationReport } from "../src/utils/situationReport.ts";
 import {
   buildCustomWindOption,
+  buildWindArrowheadPoints,
+  computeWindAnimationDurationMs,
   degToCardinal,
   degToWindOptionId,
   formatWindSpeed,
+  formatWindSpeedShort,
   meteoFromToDownwindDeg,
   normalizeAngleDeg,
   resolveHeadingDegrees,
@@ -232,4 +235,40 @@ test("ZoneMapCard integrates Fetch Wind, internet requirement note, offline Comp
   assert.match(zoneMapSrc, /Location\.watchHeadingAsync/);
   assert.match(zoneMapSrc, /Location\.getHeadingAsync/);
   assert.match(zoneMapSrc, /WIND_OPTIONS\.map/);
+  assert.match(zoneMapSrc, /WindFlowOverlay/);
+  assert.match(zoneMapSrc, /WindDirectionBadge/);
+  assert.match(zoneMapSrc, /buildWindArrowheadPoints/);
+});
+
+test("Wind flow animation helpers scale cadence with wind speed and compute valid arrowhead geometry", () => {
+  // Manual / compass fallback cadence
+  assert.equal(computeWindAnimationDurationMs(null), 1850);
+  assert.equal(computeWindAnimationDurationMs(undefined), 1850);
+
+  // Live weather speed scales monotonically from calm (2700 ms) to strong wind (900 ms)
+  assert.equal(computeWindAnimationDurationMs(0), 2700);
+  assert.ok(computeWindAnimationDurationMs(5) < computeWindAnimationDurationMs(1));
+  assert.ok(computeWindAnimationDurationMs(12) < computeWindAnimationDurationMs(5));
+  assert.equal(computeWindAnimationDurationMs(15), 900);
+  assert.equal(computeWindAnimationDurationMs(30), 900);
+
+  // Compact speed formatting
+  assert.equal(formatWindSpeedShort(4.2, "sl"), "4,2 m/s");
+  assert.equal(formatWindSpeedShort(4.2, "en"), "4.2 m/s");
+
+  // Northward arrowhead (0°): tip at (100, 50), barbs below (y > 50)
+  const northPts = buildWindArrowheadPoints(100, 50, 0, 16)
+    .split(" ")
+    .map((pair) => pair.split(",").map(Number));
+  assert.equal(northPts.length, 4);
+  assert.deepEqual(northPts[0], [100, 50]);
+  assert.ok(northPts[1][1] > 50 && northPts[3][1] > 50);
+  assert.ok(northPts[1][0] !== northPts[3][0]);
+
+  // Eastward arrowhead (90°): tip at (100, 50), barbs to the left (x < 100)
+  const eastPts = buildWindArrowheadPoints(100, 50, 90, 16)
+    .split(" ")
+    .map((pair) => pair.split(",").map(Number));
+  assert.deepEqual(eastPts[0], [100, 50]);
+  assert.ok(eastPts[1][0] < 100 && eastPts[3][0] < 100);
 });

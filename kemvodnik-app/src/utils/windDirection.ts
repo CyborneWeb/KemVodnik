@@ -137,3 +137,63 @@ export function formatWindSpeed(
   const kmhRounded = Math.round(msToKmh(safeMs));
   return `${msFormatted} m/s (${kmhRounded} km/h)`;
 }
+
+/**
+ * Formats compact wind speed in m/s for tight map overlays (e.g. `4,2 m/s` or `4.2 m/s`).
+ */
+export function formatWindSpeedShort(
+  speedMs: number,
+  lang: ContentLanguage = "sl"
+): string {
+  const safeMs = Number.isFinite(speedMs) && speedMs >= 0 ? speedMs : 0;
+  const msRaw = safeMs.toFixed(1);
+  const msFormatted = lang === "en" ? msRaw : msRaw.replace(".", ",");
+  return `${msFormatted} m/s`;
+}
+
+/**
+ * Computes the animation loop duration (ms) for downwind plume flow particles.
+ *
+ * - Manual / compass mode (`speedMs` null/undefined): calm, clearly readable 1850 ms cycle.
+ * - Live weather auto-wind: scales smoothly from 2700 ms (0 m/s calm) down to 900 ms (≥15 m/s strong wind).
+ */
+export function computeWindAnimationDurationMs(
+  speedMs: number | null | undefined
+): number {
+  if (typeof speedMs !== "number" || !Number.isFinite(speedMs) || speedMs < 0) {
+    return 1850;
+  }
+  const clamped = Math.max(0, Math.min(15, speedMs));
+  return Math.round(2700 - (clamped / 15) * 1800);
+}
+
+/**
+ * Builds SVG `<Polygon points="...">` string for a bold downwind chevron arrowhead
+ * centered at `(tipX, tipY)` pointing along `downwindDeg` (0° = North / up, 90° = East / right).
+ */
+export function buildWindArrowheadPoints(
+  tipX: number,
+  tipY: number,
+  downwindDeg: number,
+  sizePx = 15
+): string {
+  const rad = ((normalizeAngleDeg(downwindDeg) - 90) * Math.PI) / 180;
+  const ux = Math.cos(rad);
+  const uy = Math.sin(rad);
+  const px = -uy;
+  const py = ux;
+
+  const length = Math.max(6, sizePx);
+  const halfWidth = length * 0.56;
+  const notchDepth = length * 0.68;
+
+  const leftX = tipX - ux * length + px * halfWidth;
+  const leftY = tipY - uy * length + py * halfWidth;
+  const notchX = tipX - ux * notchDepth;
+  const notchY = tipY - uy * notchDepth;
+  const rightX = tipX - ux * length - px * halfWidth;
+  const rightY = tipY - uy * length - py * halfWidth;
+
+  const fmt = (n: number) => Number(n.toFixed(2));
+  return `${fmt(tipX)},${fmt(tipY)} ${fmt(leftX)},${fmt(leftY)} ${fmt(notchX)},${fmt(notchY)} ${fmt(rightX)},${fmt(rightY)}`;
+}

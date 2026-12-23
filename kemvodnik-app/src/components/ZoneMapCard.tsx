@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
-import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Line, Path, Polygon, Text as SvgText } from "react-native-svg";
 import {
   ArrowDown,
   ArrowLeft,
@@ -65,6 +65,7 @@ import {
 } from "../utils/situationShare";
 import {
   buildCustomWindOption,
+  buildWindArrowheadPoints,
   degToCardinal,
   degToWindOptionId,
   formatWindSpeed,
@@ -72,6 +73,7 @@ import {
   type ResolvedCompassHeading,
   type WindSource,
 } from "../utils/windDirection";
+import { WindDirectionBadge, WindFlowOverlay } from "./WindFlowOverlay";
 import {
   ComputedZones,
   computeSafetyZones,
@@ -152,6 +154,11 @@ interface SatelliteZoneCanvasProps {
   isDark: boolean;
   language: ContentLanguage;
   downwindDeg: number | null;
+  windSource: WindSource;
+  windSpeedMs: number | null;
+  compassActive: boolean;
+  windCardinal: string;
+  animateWind: boolean;
   onChangeView: (nextViewCenter: GeoPoint, nextZoom?: number) => void;
   onTapMoveSpill: (newCenter: GeoPoint) => void;
   onZoomIn: () => void;
@@ -177,6 +184,11 @@ function SatelliteZoneCanvas({
   isDark,
   language,
   downwindDeg,
+  windSource,
+  windSpeedMs,
+  compassActive,
+  windCardinal,
+  animateWind,
   onChangeView,
   onTapMoveSpill,
   onZoomIn,
@@ -464,15 +476,28 @@ function SatelliteZoneCanvas({
   const scaleBar = useMemo(() => pickScaleBar(mpp, 92, language), [mpp, language]);
   const gridStepPx = Math.max(36, scaleBar.widthPx);
 
+  const windReachPx =
+    evacPx !== null && evacPx > 2 ? evacPx : Math.max(greenPx * 1.45, 95);
+
   const windArrowTip = useMemo(() => {
-    if (downwindDeg === null || !evacPx) return null;
+    if (downwindDeg === null) return null;
     const rad = ((downwindDeg - 90) * Math.PI) / 180;
-    const len = Math.min(evacPx * 0.86, Math.min(size.width, size.height) * 0.44);
+    const len = Math.min(windReachPx * 0.88, Math.min(size.width, size.height) * 0.44);
     return {
       x: spillX + len * Math.cos(rad),
       y: spillY + len * Math.sin(rad),
     };
-  }, [downwindDeg, evacPx, size.width, size.height, spillX, spillY]);
+  }, [downwindDeg, windReachPx, size.width, size.height, spillX, spillY]);
+
+  const windArrowheadPoints = useMemo(() => {
+    if (!windArrowTip || downwindDeg === null) return null;
+    return buildWindArrowheadPoints(windArrowTip.x, windArrowTip.y, downwindDeg, 16);
+  }, [windArrowTip, downwindDeg]);
+
+  const windFlowSpanPx = Math.max(
+    76,
+    Math.min(windReachPx * 0.94, Math.max(size.width, size.height) * 0.56)
+  );
 
   const isOfflineFallback =
     tiles.length > 0 && tileErrors >= tiles.length && tilesLoaded === 0;
@@ -573,7 +598,7 @@ function SatelliteZoneCanvas({
           )}
 
           {/* 4. RECOMMENDED EVACUATION ZONE */}
-          {evacPx !== null && evacPx > 2 && (
+          {evacPx !== null && evacPx > 2 ? (
             <>
               {downwindDeg !== null ? (
                 <>
@@ -590,21 +615,10 @@ function SatelliteZoneCanvas({
                   <Path
                     d={buildWindConePath(spillX, spillY, evacPx, downwindDeg, 30)}
                     fill="#FF8200"
-                    fillOpacity={0.24}
+                    fillOpacity={0.26}
                     stroke="#FF8200"
-                    strokeWidth={2.4}
+                    strokeWidth={2.5}
                   />
-                  {windArrowTip && (
-                    <Line
-                      x1={spillX}
-                      y1={spillY}
-                      x2={windArrowTip.x}
-                      y2={windArrowTip.y}
-                      stroke="#FF8200"
-                      strokeWidth={2.2}
-                      strokeDasharray="5,4"
-                    />
-                  )}
                 </>
               ) : (
                 <Circle
@@ -619,7 +633,16 @@ function SatelliteZoneCanvas({
                 />
               )}
             </>
-          )}
+          ) : downwindDeg !== null ? (
+            <Path
+              d={buildWindConePath(spillX, spillY, windReachPx, downwindDeg, 30)}
+              fill="#FF8200"
+              fillOpacity={0.18}
+              stroke="#FF8200"
+              strokeWidth={2}
+              strokeDasharray="6,4"
+            />
+          ) : null}
 
           {/* 3. GREEN ZONE (Cold / Safe outer zone) */}
           {greenPx > 2 && (
@@ -779,6 +802,38 @@ function SatelliteZoneCanvas({
             </>
           )}
 
+          {/* Wind Centerline & Bold Downwind Arrowhead (always crisp in live view & PNG snapshot) */}
+          {windArrowTip && windArrowheadPoints && (
+            <>
+              <Line
+                x1={spillX}
+                y1={spillY}
+                x2={windArrowTip.x}
+                y2={windArrowTip.y}
+                stroke="#431407"
+                strokeOpacity={0.65}
+                strokeWidth={4.5}
+                strokeDasharray="6,5"
+              />
+              <Line
+                x1={spillX}
+                y1={spillY}
+                x2={windArrowTip.x}
+                y2={windArrowTip.y}
+                stroke="#FF9F1C"
+                strokeWidth={2.5}
+                strokeDasharray="6,5"
+              />
+              <Polygon
+                points={windArrowheadPoints}
+                fill="#FFFBEB"
+                stroke="#C2410C"
+                strokeWidth={2}
+                strokeLinejoin="round"
+              />
+            </>
+          )}
+
           {/* Spill Origin Target Crosshair */}
           <Circle
             cx={spillX}
@@ -815,7 +870,21 @@ function SatelliteZoneCanvas({
         </Svg>
       </View>
 
-      {/* Top-Right: North Compass Badge */}
+      {/* Layer 2.5: Animated Downwind Flow Chevrons & Streamlines (paused cleanly during PNG export) */}
+      {downwindDeg !== null && (
+        <WindFlowOverlay
+          spillX={spillX}
+          spillY={spillY}
+          downwindDeg={downwindDeg}
+          flowSpanPx={windFlowSpanPx}
+          windSpeedMs={windSpeedMs}
+          windSource={windSource}
+          compassActive={compassActive}
+          active={animateWind}
+        />
+      )}
+
+      {/* Top-Right: North Compass Badge + Active Wind Direction HUD Pill */}
       <View style={styles.overlayTopRight} pointerEvents="none">
         <View
           style={[
@@ -829,6 +898,18 @@ function SatelliteZoneCanvas({
           <Compass size={13} color="#FF8200" strokeWidth={2.4} />
           <Text style={styles.compassText}>{isEn ? "N" : "S"}</Text>
         </View>
+        {downwindDeg !== null && (
+          <WindDirectionBadge
+            downwindDeg={downwindDeg}
+            cardinal={windCardinal}
+            windSpeedMs={windSpeedMs}
+            windSource={windSource}
+            compassActive={compassActive}
+            language={language}
+            animatePulse={animateWind}
+            borderColor={palette.borderStrong}
+          />
+        )}
       </View>
 
       {/* Bottom-Left: Metric Scale Bar + Attribution / Offline Notice */}
@@ -1741,6 +1822,11 @@ export function ZoneMapCard({
               isDark={isDark}
               language={language}
               downwindDeg={selectedWind.downwindDeg}
+              windSource={windSource}
+              windSpeedMs={activeWindSpeedMs}
+              compassActive={compassActive}
+              windCardinal={isEn ? selectedWind.labelEn : selectedWind.label}
+              animateWind={modalOpen && !capturingSnapshot}
               onChangeView={handleChangeView}
               onTapMoveSpill={handleTapMoveSpill}
               onZoomIn={() => setZoom((z) => Math.min(MAX_ZOOM, Math.round(z) + 1))}
@@ -2796,6 +2882,8 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     right: 10,
+    alignItems: "flex-end",
+    gap: 6,
   },
   compassBadge: {
     flexDirection: "row",
