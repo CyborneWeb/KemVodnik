@@ -35,8 +35,6 @@ interface TileColors {
   bg: string;
   border: string;
   accent: string;
-  badgeBg: string;
-  badgeText: string;
 }
 
 function getTileColors(
@@ -49,24 +47,18 @@ function getTileColors(
         bg: palette.dangerBg,
         border: palette.dangerBorder,
         accent: palette.dangerText,
-        badgeBg: palette.dangerSolid,
-        badgeText: "#FFFFFF",
       };
     case "warning":
       return {
         bg: palette.warningBg,
         border: palette.warningBorder,
         accent: palette.warningText,
-        badgeBg: palette.warningSolid,
-        badgeText: "#FFFFFF",
       };
     case "tih":
       return {
         bg: palette.tihGreenBg,
         border: palette.tihGreenBorder,
         accent: palette.tihGreenText,
-        badgeBg: palette.tihGreenSolid,
-        badgeText: "#FFFFFF",
       };
     case "info":
     default:
@@ -74,8 +66,6 @@ function getTileColors(
         bg: palette.infoBg,
         border: palette.infoBorder,
         accent: palette.infoText,
-        badgeBg: palette.infoBorder,
-        badgeText: palette.mode === "dark" ? "#090D12" : "#FFFFFF",
       };
   }
 }
@@ -145,30 +135,15 @@ export function CrisisSummaryCard({
         accessibilityHint={summary.subtitle}
       >
         <View style={styles.tileHeaderRow}>
-          <View style={styles.tileLabelWrap}>
-            {renderTileIcon(tile.key, colors.accent)}
-            <Text
-              style={[styles.tileLabel, { color: colors.accent }]}
-              numberOfLines={1}
-            >
-              {tile.label}
-            </Text>
-          </View>
-          {tile.tag ? (
-            <View
-              style={[
-                styles.tileTag,
-                { backgroundColor: colors.badgeBg },
-              ]}
-            >
-              <Text
-                style={[styles.tileTagText, { color: colors.badgeText }]}
-                numberOfLines={1}
-              >
-                {tile.tag}
-              </Text>
-            </View>
-          ) : null}
+          {renderTileIcon(tile.key, colors.accent)}
+          <Text
+            style={[styles.tileLabel, { color: colors.accent }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.82}
+          >
+            {tile.label}
+          </Text>
         </View>
 
         <Text
@@ -375,29 +350,11 @@ const styles = StyleSheet.create({
   tileHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    gap: 4,
-  },
-  tileLabelWrap: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    flexShrink: 1,
+    gap: 5,
   },
   tileLabel: {
+    flex: 1,
     fontSize: 10,
-    fontWeight: "900",
-    letterSpacing: 0.5,
-    flexShrink: 1,
-  },
-  tileTag: {
-    paddingHorizontal: 5,
-    paddingVertical: 2,
-    borderRadius: 4,
-    flexShrink: 0,
-  },
-  tileTagText: {
-    fontSize: 9,
     fontWeight: "900",
     letterSpacing: 0.4,
   },

@@ -80,6 +80,7 @@ test("buildCrisisSummary returns 4 concise tiles with correct tab targets for fl
   assert.match(fire.headline, /PENA|PRAH/i);
 
   assert.equal(ppe.key, "ppe");
+  assert.equal(ppe.label, "ZAŠČITNA OPREMA");
   assert.equal(ppe.targetTab, "ppe");
   assert.equal(ppe.headline, "IDA + GASILSKA OBLEKA");
 
@@ -94,6 +95,7 @@ test("buildCrisisSummary returns 4 concise tiles with correct tab targets for fl
 
   const summaryEn = buildCrisisSummary(detail, { language: "en" });
   assert.equal(summaryEn.title, "30-SECOND CRISIS SUMMARY");
+  assert.equal(summaryEn.tiles[1].label, "PROTECTIVE GEAR");
   assert.equal(summaryEn.tiles[1].headline, "SCBA + TURNOUT GEAR");
   assert.equal(summaryEn.tiles[2].headline, "50 m");
   assert.equal(summaryEn.tiles[3].headline, "FLAMMABLE LIQUID");

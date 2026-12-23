@@ -15,7 +15,7 @@ export type CrisisTargetTab = "hazards" | "ppe" | "response";
 
 export interface CrisisSummaryTile {
   key: CrisisTileKey;
-  /** Short uppercase tile heading (e.g. "GAŠENJE", "OVO", "IZOLACIJA", "NEVARNOST") */
+  /** Short uppercase tile heading (e.g. "GAŠENJE", "ZAŠČITNA OPREMA", "IZOLACIJA", "KLJUČNA NEVARNOST") */
   label: string;
   /** Concise 1–4 word primary decision readable within seconds */
   headline: string;
@@ -459,7 +459,7 @@ function buildPpeTile(
   const un = substance.un_number.trim();
   const guideNum = guide?.guide_number ?? substance.erg_guide_id;
   const ppeEn = guide?.protective_clothing_en ?? "";
-  const label = isEn ? "PPE" : "OVO";
+  const label = isEn ? "PROTECTIVE GEAR" : "ZAŠČITNA OPREMA";
 
   // 1. Chemical protective clothing + SCBA
   if (/chemical protective clothing/i.test(ppeEn)) {
@@ -521,7 +521,7 @@ function buildPpeTile(
     return {
       key: "ppe",
       label,
-      headline: isEn ? "SCBA + FLAME-RETARDANT" : "IDA + OGNJEVARNA OVO",
+      headline: isEn ? "SCBA + FLAME-RETARDANT" : "IDA + OGNJEVARNA OBLEKA",
       detail: isEn
         ? "Faceshield, helmet, gloves – molten!"
         : "Vizir, čelada, rokavice – talina!",
