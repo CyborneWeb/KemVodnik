@@ -1099,7 +1099,7 @@ export function buildCrisisSummary(
   const hazard = buildHazardTile(detail, lang);
 
   return {
-    title: isEn ? "30-SECOND CRISIS SUMMARY" : "30-SEKUNDNI KRIZNI POVZETEK",
+    title: isEn ? "CRISIS SUMMARY" : "KRIZNI POVZETEK",
     subtitle: isEn
       ? "Tap a tile to open full details"
       : "Tapni ploščico za podrobnosti",

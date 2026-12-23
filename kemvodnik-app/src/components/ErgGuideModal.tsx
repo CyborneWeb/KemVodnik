@@ -25,14 +25,12 @@ import { useAppPreferences } from "../preferences/AppPreferencesContext";
 import { useTheme } from "../theme/ThemeContext";
 import { ContentLanguage, ErgGuide, pickLocalized } from "../types/models";
 import { GuideSectionCard } from "./GuideSectionCard";
-import { LanguageToggle } from "./LanguageToggle";
 
 type ModalTab = "hazards" | "ppe" | "response";
 
 interface ErgGuideModalProps {
   guideNumber: number | null;
   language?: ContentLanguage;
-  onChangeLanguage?: (lang: ContentLanguage) => void;
   onClose: () => void;
 }
 
@@ -43,11 +41,10 @@ interface ErgGuideModalProps {
 export function ErgGuideModal({
   guideNumber,
   language,
-  onChangeLanguage,
   onClose,
 }: ErgGuideModalProps) {
   const { palette } = useTheme();
-  const { language: appLanguage, setLanguage: setAppLanguage } = useAppPreferences();
+  const { language: appLanguage } = useAppPreferences();
   const [history, setHistory] = useState<number[]>([]);
   const [activeTab, setActiveTab] = useState<ModalTab>("hazards");
   const [guide, setGuide] = useState<ErgGuide | null>(null);
@@ -55,13 +52,6 @@ export function ErgGuideModal({
 
   const activeLanguage: ContentLanguage = language ?? appLanguage;
   const isEn = activeLanguage === "en";
-  const handleChangeLanguage = (next: ContentLanguage) => {
-    if (onChangeLanguage) {
-      onChangeLanguage(next);
-    } else {
-      setAppLanguage(next);
-    }
-  };
 
   // Sync modal history stack whenever the parent opens a guide number
   useEffect(() => {
@@ -207,12 +197,8 @@ export function ErgGuideModal({
           </Pressable>
         </View>
 
-        {/* SL / EN Language Toggle + 3-Tab Switcher */}
+        {/* 3-Tab Switcher */}
         <View style={[styles.tabWrap, { backgroundColor: palette.background }]}>
-          <LanguageToggle
-            language={activeLanguage}
-            onChange={handleChangeLanguage}
-          />
           <View
             style={[
               styles.tabBar,

@@ -27,7 +27,6 @@ import { DistanceCard } from "../../src/components/DistanceCard";
 import { ErgGuideModal } from "../../src/components/ErgGuideModal";
 import { GuideSectionCard } from "../../src/components/GuideSectionCard";
 import { HazardBadge } from "../../src/components/HazardBadge";
-import { LanguageToggle } from "../../src/components/LanguageToggle";
 import { ZoneMapCard } from "../../src/components/ZoneMapCard";
 import {
   decodeKemlerDigits,
@@ -55,7 +54,6 @@ export default function SubstanceDetailScreen() {
   const {
     country,
     language,
-    setLanguage,
     keepScreenAwake,
     setKeepScreenAwake,
   } = useAppPreferences();
@@ -395,11 +393,6 @@ export default function SubstanceDetailScreen() {
             )}
           </View>
         )}
-
-        {/* ================================================================
-            GLOVE-FRIENDLY SL / EN APP LANGUAGE SWITCH (NO DB RE-QUERY)
-           ================================================================ */}
-        <LanguageToggle language={language} onChange={setLanguage} />
 
         {/* ================================================================
             GLOVE-FRIENDLY 3-TAB SEGMENTED VIEW
@@ -767,7 +760,6 @@ export default function SubstanceDetailScreen() {
       <ErgGuideModal
         guideNumber={modalGuideNumber}
         language={language}
-        onChangeLanguage={setLanguage}
         onClose={() => setModalGuideNumber(null)}
       />
     </>
