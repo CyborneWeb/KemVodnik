@@ -249,4 +249,12 @@ test("Walkthrough spotlights target components and auto-scrolls them into view a
   );
   assert.match(contextSrc, /zoneMapModalOpenRef/);
   assert.match(contextSrc, /deferredNavTimerRef/);
+
+  // Regression guard: React Native Fabric throws TypeError in processTransform when
+  // `transform` transitions from an array to `undefined`. Always keep an array.
+  const zoneMapSrc = fs.readFileSync(
+    path.join(APP_ROOT, "src", "components", "ZoneMapCard.tsx"),
+    "utf8"
+  );
+  assert.doesNotMatch(zoneMapSrc, /transform:\s*[^,\n]+:\s*undefined/);
 });

@@ -1453,7 +1453,7 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
                       ? "#FDE68A"
                       : palette.borderStrong,
                   borderWidth: highlightSketchLock ? 2.8 : 1.3,
-                  transform: highlightSketchLock ? [{ scale: 1.1 }] : undefined,
+                  transform: [{ scale: highlightSketchLock ? 1.1 : 1 }],
                 },
               ]}
               accessibilityRole="switch"
