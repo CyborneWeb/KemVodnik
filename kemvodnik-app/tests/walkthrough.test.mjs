@@ -178,4 +178,35 @@ test("Walkthrough overlay, root layout, Settings, and About support opt-out and 
   assert.match(overlaySrc, /dismissPendingPrompt/);
   assert.match(overlaySrc, /skipTour/);
   assert.match(overlaySrc, /pointerEvents="box-none"/);
+  assert.match(overlaySrc, /export function WalkthroughCoachCard/);
+  assert.match(overlaySrc, /zoneMapModalOpen/);
+});
+
+test("Zone map walkthrough steps auto-open the satellite sketch modal and render the coach card inside it", () => {
+  const fullZoneSteps = FULL_WALKTHROUGH_STEPS.filter((s) => s.openZoneMap);
+  assert.ok(fullZoneSteps.length >= 2);
+  for (const step of fullZoneSteps) {
+    assert.equal(step.route, "substance");
+    assert.equal(step.substanceTab, "ppe");
+  }
+
+  const latest = getLatestWhatsNewTour("1.4.0");
+  assert.ok(latest);
+  const whatsNewZoneSteps = latest.steps.filter((s) => s.openZoneMap);
+  assert.ok(whatsNewZoneSteps.length >= 2);
+  for (const step of whatsNewZoneSteps) {
+    assert.equal(step.route, "substance");
+    assert.equal(step.substanceTab, "ppe");
+  }
+
+  const zoneMapSrc = fs.readFileSync(
+    path.join(APP_ROOT, "src", "components", "ZoneMapCard.tsx"),
+    "utf8"
+  );
+  assert.match(zoneMapSrc, /WalkthroughCoachCard/);
+  assert.match(zoneMapSrc, /setZoneMapModalOpen/);
+  assert.match(zoneMapSrc, /openZoneMap/);
+  assert.match(zoneMapSrc, /set-demo-wind-se/);
+  assert.match(zoneMapSrc, /zone-wind-set/);
+  assert.match(zoneMapSrc, /zone-tactical-used/);
 });

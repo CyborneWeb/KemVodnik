@@ -108,6 +108,7 @@ import {
   type WindSource,
 } from "../utils/windDirection";
 import { WindDirectionBadge } from "./WindDirectionBadge";
+import { WalkthroughCoachCard } from "./WalkthroughOverlay";
 import { useWalkthrough } from "../walkthrough/WalkthroughContext";
 import {
   ComputedZones,
@@ -1600,7 +1601,13 @@ export function ZoneMapCard({
 }: ZoneMapCardProps) {
   const { palette, mode } = useTheme();
   const { language, keepScreenAwake } = useAppPreferences();
-  const { notifyAction } = useWalkthrough();
+  const {
+    isActive: tourActive,
+    currentStep: tourStep,
+    demoCommand: tourDemoCommand,
+    notifyAction,
+    setZoneMapModalOpen,
+  } = useWalkthrough();
   const isEn = language === "en";
   const isDark = mode === "dark";
 
@@ -1610,6 +1617,8 @@ export function ZoneMapCard({
     height: 380,
   });
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoOpenedByTourRef = useRef(false);
+  const lastDemoCmdIdRef = useRef(0);
 
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -1617,6 +1626,8 @@ export function ZoneMapCard({
   useConditionalKeepAwake(modalOpen && keepScreenAwake, KEEP_AWAKE_ZONE_MAP_TAG);
   const [scenario, setScenario] = useState<IncidentScenario>("spill");
   const [gpsStatus, setGpsStatus] = useState<GpsStatus>("idle");
+  const gpsStatusRef = useRef<GpsStatus>(gpsStatus);
+  gpsStatusRef.current = gpsStatus;
   const [userGps, setUserGps] = useState<UserGpsFix | null>(null);
   const [spillCenter, setSpillCenter] = useState<GeoPoint>(DEFAULT_SLOVENIA_CENTER);
   const [viewCenter, setViewCenter] = useState<GeoPoint>(DEFAULT_SLOVENIA_CENTER);
@@ -1827,8 +1838,11 @@ export function ZoneMapCard({
       setWindSource("manual");
       setWeatherWind(null);
       setWindNotice(null);
+      if (optionId !== "none") {
+        notifyAction("zone-wind-set");
+      }
     },
-    [stopCompassWatch]
+    [stopCompassWatch, notifyAction]
   );
 
   const handleFetchWeatherWind = useCallback(async () => {
@@ -1843,6 +1857,7 @@ export function ZoneMapCard({
         setCustomDownwindDeg(result.reading.downwindDeg);
         setWindId(degToWindOptionId(result.reading.downwindDeg));
         setWindSource("weather");
+        notifyAction("zone-wind-set");
       } else if (result.status === "offline") {
         setWindNotice({ tone: "warning", text: result.message });
       } else {
@@ -1851,7 +1866,7 @@ export function ZoneMapCard({
     } finally {
       setWindLoading(false);
     }
-  }, [windLoading, stopCompassWatch, spillCenter, language]);
+  }, [windLoading, stopCompassWatch, spillCenter, language, notifyAction]);
 
   const ensureCompassPermission = useCallback(async (): Promise<boolean> => {
     if (locationPermGranted) return true;
@@ -1935,7 +1950,8 @@ export function ZoneMapCard({
     setWindSource("compass");
     setWeatherWind(null);
     setWindNotice(null);
-  }, [compassHeading, stopCompassWatch, isEn]);
+    notifyAction("zone-wind-set");
+  }, [compassHeading, stopCompassWatch, isEn, notifyAction]);
 
   const syncCoordInputs = (pt: GeoPoint) => {
     setLatInput(pt.lat.toFixed(5));
@@ -2015,6 +2031,58 @@ export function ZoneMapCard({
     }
   };
 
+  // Let WalkthroughOverlay know when ZoneMapCard's native <Modal> is hosting the coach card
+  useEffect(() => {
+    setZoneMapModalOpen(modalOpen);
+    return () => setZoneMapModalOpen(false);
+  }, [modalOpen, setZoneMapModalOpen]);
+
+  const requestGpsFixRef = useRef(requestGpsFix);
+  requestGpsFixRef.current = requestGpsFix;
+
+  // Auto-open the satellite zone sketch modal on walkthrough steps that explain map features,
+  // and cleanly close it again once the tour advances past those steps or ends.
+  useEffect(() => {
+    const shouldOpen = tourActive && Boolean(tourStep?.openZoneMap);
+    if (shouldOpen) {
+      autoOpenedByTourRef.current = true;
+      setModalOpen(true);
+      if (gpsStatusRef.current === "idle") {
+        Location.getForegroundPermissionsAsync()
+          .then((perm) => {
+            if (perm.status === "granted") {
+              requestGpsFixRef.current(false);
+            }
+          })
+          .catch(() => {});
+      }
+    } else if (autoOpenedByTourRef.current) {
+      autoOpenedByTourRef.current = false;
+      stopCompassWatch();
+      showShareFeedback(null, 0);
+      setFullscreenPinsOpen(false);
+      setMapFullscreen(false);
+      setModalOpen(false);
+    }
+  }, [
+    tourActive,
+    tourStep?.id,
+    tourStep?.openZoneMap,
+    stopCompassWatch,
+    showShareFeedback,
+  ]);
+
+  // Execute one-tap demo commands targeted at the open Zone Map
+  useEffect(() => {
+    if (!tourDemoCommand || tourDemoCommand.id === lastDemoCmdIdRef.current) {
+      return;
+    }
+    if (tourDemoCommand.command === "set-demo-wind-se") {
+      lastDemoCmdIdRef.current = tourDemoCommand.id;
+      handleSelectManualWind("SE");
+    }
+  }, [tourDemoCommand, handleSelectManualWind]);
+
   const handleChangeView = useCallback(
     (nextViewCenter: GeoPoint, nextZoom?: number) => {
       setViewCenter(nextViewCenter);
@@ -2045,7 +2113,8 @@ export function ZoneMapCard({
       }
       return next;
     });
-  }, []);
+    notifyAction("zone-tactical-used");
+  }, [notifyAction]);
 
   const handleSelectPinPlacement = useCallback(
     (kind: TacticalMarkerKind) => {
@@ -2093,6 +2162,7 @@ export function ZoneMapCard({
         setTacticalMarkers((prev) =>
           upsertTacticalMarker(prev, action.kind, tappedPoint)
         );
+        notifyAction("zone-tactical-used");
         // Keep placement active for multi-pin water sources so user can drop several in a row
         if (!TACTICAL_MARKER_META[action.kind].allowMultiple) {
           setActivePinPlacement(null);
@@ -2103,7 +2173,7 @@ export function ZoneMapCard({
       setIsManualCenter(true);
       syncCoordInputs(tappedPoint);
     },
-    [sketchLocked, activePinPlacement]
+    [sketchLocked, activePinPlacement, notifyAction]
   );
 
   const handleNudge = (eastM: number, northM: number) => {
@@ -2387,6 +2457,7 @@ export function ZoneMapCard({
   };
 
   const handleCloseModal = () => {
+    autoOpenedByTourRef.current = false;
     stopCompassWatch();
     showShareFeedback(null, 0);
     setFullscreenPinsOpen(false);
@@ -4015,6 +4086,9 @@ export function ZoneMapCard({
               )}
             </ScrollView>
           </View>
+          )}
+          {modalOpen && !capturingSnapshot && (
+            <WalkthroughCoachCard insideModal />
           )}
         </SafeAreaView>
       </Modal>

@@ -25,16 +25,16 @@ import { useTheme } from "../theme/ThemeContext";
 import { useWalkthrough } from "../walkthrough/WalkthroughContext";
 
 /**
- * Global non-blocking interactive walkthrough coach card & opt-in prompt.
- *
- * - Before starting (first launch or major update), shows a clean opt-in/opt-out modal
- *   so users can either start the guided tour or skip immediately.
- * - During an active tour, renders inside a `pointerEvents="box-none"` overlay so the
- *   real app screens underneath stay 100% interactive (tappable, scrollable, typeable).
- * - Includes a 1-tap top/bottom flip button so the card never blocks any UI control,
- *   plus a persistent Skip button to opt out at any point.
+ * Reusable non-blocking floating interactive coach card.
+ * Mounted at the app root during normal screens, AND mounted inside ZoneMapCard's
+ * native `<Modal>` while the zone sketch modal is open so the coach card stays
+ * visible and interactive right above the live satellite map!
  */
-export function WalkthroughOverlay() {
+export function WalkthroughCoachCard({
+  insideModal = false,
+}: {
+  insideModal?: boolean;
+}) {
   const { palette } = useTheme();
   const { language } = useAppPreferences();
   const insets = useSafeAreaInsets();
@@ -47,13 +47,9 @@ export function WalkthroughOverlay() {
     stepIndex,
     currentStep,
     currentStepCompleted,
-    pendingPrompt,
-    startFullTour,
-    startWhatsNewTour,
     nextStep,
     prevStep,
     skipTour,
-    dismissPendingPrompt,
     triggerStepDemo,
   } = useWalkthrough();
 
@@ -66,187 +62,15 @@ export function WalkthroughOverlay() {
     setPositionOverride(null);
   }, [currentStep?.id]);
 
-  // 1. Pre-start opt-in / opt-out invite modal (First-run OR Major Update What's New)
-  if (!isActive && pendingPrompt.kind !== "none") {
-    const isWhatsNew = pendingPrompt.kind === "whats-new";
-    const tour = isWhatsNew ? pendingPrompt.tour : null;
-
-    return (
-      <Modal
-        visible
-        transparent
-        animationType="fade"
-        onRequestClose={dismissPendingPrompt}
-      >
-        <View style={styles.modalBackdrop}>
-          <View
-            style={[
-              styles.promptCard,
-              {
-                backgroundColor: palette.surface,
-                borderColor: palette.accent,
-              },
-            ]}
-          >
-            <View style={styles.promptHeaderRow}>
-              <View
-                style={[
-                  styles.promptIconCircle,
-                  {
-                    backgroundColor: palette.warningBg,
-                    borderColor: palette.accent,
-                  },
-                ]}
-              >
-                {isWhatsNew ? (
-                  <Sparkles size={22} color={palette.accent} strokeWidth={2.4} />
-                ) : (
-                  <Compass size={22} color={palette.accent} strokeWidth={2.4} />
-                )}
-              </View>
-              <Pressable
-                onPress={dismissPendingPrompt}
-                style={[
-                  styles.closeMiniBtn,
-                  {
-                    backgroundColor: palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                  },
-                ]}
-                accessibilityLabel={isEn ? "Skip tour" : "Preskoči vodnik"}
-              >
-                <X size={18} color={palette.textSecondary} strokeWidth={2.5} />
-              </Pressable>
-            </View>
-
-            <Text style={[styles.promptKicker, { color: palette.accent }]}>
-              {isWhatsNew && tour
-                ? isEn
-                  ? `NEW UPDATE · v${tour.version}`
-                  : `NOVA POSODOBITEV · v${tour.version}`
-                : isEn
-                  ? "QUICK INTERACTIVE GUIDE"
-                  : "KRATEK INTERAKTIVNI VODNIK"}
-            </Text>
-
-            <Text style={[styles.promptTitle, { color: palette.textPrimary }]}>
-              {isWhatsNew && tour
-                ? isEn
-                  ? tour.titleEn
-                  : tour.titleSl
-                : isEn
-                  ? "Take a quick tour of KemVodnik?"
-                  : "Želite kratek vodnik po aplikaciji KemVodnik?"}
-            </Text>
-
-            <Text style={[styles.promptBody, { color: palette.textSecondary }]}>
-              {isWhatsNew && tour
-                ? isEn
-                  ? tour.summaryEn
-                  : tour.summarySl
-                : isEn
-                  ? "We'll walk you through the live ADR orange plate, Crisis Summary, satellite safety zone map, Kemler decoder, emergency contacts, and Settings in about 1 minute. You can skip at any time."
-                  : "V približno minuti vas interaktivno popeljemo skozi ADR oranžno tablo, krizni povzetek, satelitsko skico con, Kemler dekodirnik, nujne številke in Nastavitve. Vodnik lahko kadarkoli preskočite."}
-            </Text>
-
-            {isWhatsNew && tour && (
-              <ScrollView
-                style={styles.highlightsScroll}
-                contentContainerStyle={styles.highlightsList}
-              >
-                {(isEn ? tour.highlightsEn : tour.highlightsSl).map((item, idx) => (
-                  <View key={idx} style={styles.highlightRow}>
-                    <CheckCircle2
-                      size={15}
-                      color={palette.tihGreenText}
-                      strokeWidth={2.5}
-                    />
-                    <Text
-                      style={[
-                        styles.highlightText,
-                        { color: palette.textPrimary },
-                      ]}
-                    >
-                      {item}
-                    </Text>
-                  </View>
-                ))}
-              </ScrollView>
-            )}
-
-            <View style={styles.promptActions}>
-              <Pressable
-                onPress={() => {
-                  if (isWhatsNew && tour) {
-                    startWhatsNewTour(tour);
-                  } else {
-                    startFullTour();
-                  }
-                }}
-                style={({ pressed }) => [
-                  styles.primaryBtn,
-                  {
-                    backgroundColor: palette.accent,
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-                accessibilityRole="button"
-              >
-                <Play size={16} color={palette.accentText} strokeWidth={2.6} />
-                <Text
-                  style={[
-                    styles.primaryBtnText,
-                    { color: palette.accentText },
-                  ]}
-                >
-                  {isWhatsNew
-                    ? isEn
-                      ? "Show Where New Features Are"
-                      : "Pokaži novosti v aplikaciji"
-                    : isEn
-                      ? "Start Interactive Tour"
-                      : "Začni interaktivni vodnik"}
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={dismissPendingPrompt}
-                style={({ pressed }) => [
-                  styles.secondaryBtn,
-                  {
-                    backgroundColor: pressed
-                      ? palette.surfacePressed
-                      : palette.surfaceElevated,
-                    borderColor: palette.borderStrong,
-                  },
-                ]}
-                accessibilityRole="button"
-              >
-                <Text
-                  style={[
-                    styles.secondaryBtnText,
-                    { color: palette.textSecondary },
-                  ]}
-                >
-                  {isEn
-                    ? "Skip (relaunch anytime in Settings)"
-                    : "Preskoči (kadarkoli v Nastavitvah)"}
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
-    );
-  }
-
-  // 2. Non-blocking floating interactive coach card during an active walkthrough
   if (!isActive || !currentStep) return null;
 
   const effectivePlacement = positionOverride ?? currentStep.placement;
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === steps.length - 1;
   const hasInteractiveTask = Boolean(currentStep.tryPromptSl || currentStep.tryPromptEn);
+
+  const topPadding = insideModal ? 64 : Math.max(insets.top + 56, 68);
+  const bottomPadding = insideModal ? 14 : Math.max(insets.bottom + 14, 18);
 
   return (
     <View
@@ -256,11 +80,11 @@ export function WalkthroughOverlay() {
         effectivePlacement === "top"
           ? {
               justifyContent: "flex-start",
-              paddingTop: Math.max(insets.top + 56, 68),
+              paddingTop: topPadding,
             }
           : {
               justifyContent: "flex-end",
-              paddingBottom: Math.max(insets.bottom + 14, 18),
+              paddingBottom: bottomPadding,
             },
       ]}
     >
@@ -500,6 +324,209 @@ export function WalkthroughOverlay() {
       </View>
     </View>
   );
+}
+
+/**
+ * Global non-blocking interactive walkthrough coach card & opt-in prompt.
+ *
+ * - Before starting (first launch or major update), shows a clean opt-in/opt-out modal
+ *   so users can either start the guided tour or skip immediately.
+ * - During an active tour, renders `<WalkthroughCoachCard />` at the root (except while
+ *   ZoneMapCard's native `<Modal>` is open, which renders `<WalkthroughCoachCard insideModal />`
+ *   directly inside the modal window so it stays on top of the satellite map).
+ */
+export function WalkthroughOverlay() {
+  const { palette } = useTheme();
+  const { language } = useAppPreferences();
+  const isEn = language === "en";
+
+  const {
+    isActive,
+    pendingPrompt,
+    zoneMapModalOpen,
+    startFullTour,
+    startWhatsNewTour,
+    dismissPendingPrompt,
+  } = useWalkthrough();
+
+  // 1. Pre-start opt-in / opt-out invite modal (First-run OR Major Update What's New)
+  if (!isActive && pendingPrompt.kind !== "none") {
+    const isWhatsNew = pendingPrompt.kind === "whats-new";
+    const tour = isWhatsNew ? pendingPrompt.tour : null;
+
+    return (
+      <Modal
+        visible
+        transparent
+        animationType="fade"
+        onRequestClose={dismissPendingPrompt}
+      >
+        <View style={styles.modalBackdrop}>
+          <View
+            style={[
+              styles.promptCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.accent,
+              },
+            ]}
+          >
+            <View style={styles.promptHeaderRow}>
+              <View
+                style={[
+                  styles.promptIconCircle,
+                  {
+                    backgroundColor: palette.warningBg,
+                    borderColor: palette.accent,
+                  },
+                ]}
+              >
+                {isWhatsNew ? (
+                  <Sparkles size={22} color={palette.accent} strokeWidth={2.4} />
+                ) : (
+                  <Compass size={22} color={palette.accent} strokeWidth={2.4} />
+                )}
+              </View>
+              <Pressable
+                onPress={dismissPendingPrompt}
+                style={[
+                  styles.closeMiniBtn,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.borderStrong,
+                  },
+                ]}
+                accessibilityLabel={isEn ? "Skip tour" : "Preskoči vodnik"}
+              >
+                <X size={18} color={palette.textSecondary} strokeWidth={2.5} />
+              </Pressable>
+            </View>
+
+            <Text style={[styles.promptKicker, { color: palette.accent }]}>
+              {isWhatsNew && tour
+                ? isEn
+                  ? `NEW UPDATE · v${tour.version}`
+                  : `NOVA POSODOBITEV · v${tour.version}`
+                : isEn
+                  ? "QUICK INTERACTIVE GUIDE"
+                  : "KRATEK INTERAKTIVNI VODNIK"}
+            </Text>
+
+            <Text style={[styles.promptTitle, { color: palette.textPrimary }]}>
+              {isWhatsNew && tour
+                ? isEn
+                  ? tour.titleEn
+                  : tour.titleSl
+                : isEn
+                  ? "Take a quick tour of KemVodnik?"
+                  : "Želite kratek vodnik po aplikaciji KemVodnik?"}
+            </Text>
+
+            <Text style={[styles.promptBody, { color: palette.textSecondary }]}>
+              {isWhatsNew && tour
+                ? isEn
+                  ? tour.summaryEn
+                  : tour.summarySl
+                : isEn
+                  ? "We'll walk you through the live ADR orange plate, Crisis Summary, satellite safety zone map, Kemler decoder, emergency contacts, and Settings in about 1 minute. You can skip at any time."
+                  : "V približno minuti vas interaktivno popeljemo skozi ADR oranžno tablo, krizni povzetek, satelitsko skico con, Kemler dekodirnik, nujne številke in Nastavitve. Vodnik lahko kadarkoli preskočite."}
+            </Text>
+
+            {isWhatsNew && tour && (
+              <ScrollView
+                style={styles.highlightsScroll}
+                contentContainerStyle={styles.highlightsList}
+              >
+                {(isEn ? tour.highlightsEn : tour.highlightsSl).map((item, idx) => (
+                  <View key={idx} style={styles.highlightRow}>
+                    <CheckCircle2
+                      size={15}
+                      color={palette.tihGreenText}
+                      strokeWidth={2.5}
+                    />
+                    <Text
+                      style={[
+                        styles.highlightText,
+                        { color: palette.textPrimary },
+                      ]}
+                    >
+                      {item}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+            )}
+
+            <View style={styles.promptActions}>
+              <Pressable
+                onPress={() => {
+                  if (isWhatsNew && tour) {
+                    startWhatsNewTour(tour);
+                  } else {
+                    startFullTour();
+                  }
+                }}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  {
+                    backgroundColor: palette.accent,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+                accessibilityRole="button"
+              >
+                <Play size={16} color={palette.accentText} strokeWidth={2.6} />
+                <Text
+                  style={[
+                    styles.primaryBtnText,
+                    { color: palette.accentText },
+                  ]}
+                >
+                  {isWhatsNew
+                    ? isEn
+                      ? "Show Where New Features Are"
+                      : "Pokaži novosti v aplikaciji"
+                    : isEn
+                      ? "Start Interactive Tour"
+                      : "Začni interaktivni vodnik"}
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={dismissPendingPrompt}
+                style={({ pressed }) => [
+                  styles.secondaryBtn,
+                  {
+                    backgroundColor: pressed
+                      ? palette.surfacePressed
+                      : palette.surfaceElevated,
+                    borderColor: palette.borderStrong,
+                  },
+                ]}
+                accessibilityRole="button"
+              >
+                <Text
+                  style={[
+                    styles.secondaryBtnText,
+                    { color: palette.textSecondary },
+                  ]}
+                >
+                  {isEn
+                    ? "Skip (relaunch anytime in Settings)"
+                    : "Preskoči (kadarkoli v Nastavitvah)"}
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    );
+  }
+
+  // 2. Render root coach card only when ZoneMapCard's native modal isn't hosting it
+  if (!isActive || zoneMapModalOpen) return null;
+
+  return <WalkthroughCoachCard />;
 }
 
 const styles = StyleSheet.create({

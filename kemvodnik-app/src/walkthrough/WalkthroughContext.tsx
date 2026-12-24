@@ -52,6 +52,9 @@ interface WalkthroughContextValue {
   requestedToolsTab: { id: number; tab: ToolsTourTab } | null;
   /** Latest one-tap auto-demo command triggered by the user from the coach card */
   demoCommand: DemoCommandEvent | null;
+  /** True while ZoneMapCard's native <Modal> is open (hosts WalkthroughCoachCard inside the modal) */
+  zoneMapModalOpen: boolean;
+  setZoneMapModalOpen: (open: boolean) => void;
   /** Start the full interactive walkthrough from any screen (Settings, About, prompt) */
   startFullTour: () => void;
   /** Start the focused What's New tour for the latest (or specified) major version */
@@ -84,6 +87,8 @@ const WalkthroughContext = createContext<WalkthroughContextValue>({
   requestedSubstanceTab: null,
   requestedToolsTab: null,
   demoCommand: null,
+  zoneMapModalOpen: false,
+  setZoneMapModalOpen: () => {},
   startFullTour: () => {},
   startWhatsNewTour: () => {},
   nextStep: () => {},
@@ -134,6 +139,7 @@ export function WalkthroughProvider({
     tab: ToolsTourTab;
   } | null>(null);
   const [demoCommand, setDemoCommand] = useState<DemoCommandEvent | null>(null);
+  const [zoneMapModalOpen, setZoneMapModalOpen] = useState(false);
 
   const cmdSeqRef = useRef(0);
   const demoSubstanceIdRef = useRef<string | null>(null);
@@ -343,6 +349,8 @@ export function WalkthroughProvider({
       requestedSubstanceTab,
       requestedToolsTab,
       demoCommand,
+      zoneMapModalOpen,
+      setZoneMapModalOpen,
       startFullTour,
       startWhatsNewTour,
       nextStep,
@@ -366,6 +374,7 @@ export function WalkthroughProvider({
       requestedSubstanceTab,
       requestedToolsTab,
       demoCommand,
+      zoneMapModalOpen,
       startFullTour,
       startWhatsNewTour,
       nextStep,

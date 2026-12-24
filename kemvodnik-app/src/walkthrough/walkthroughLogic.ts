@@ -15,10 +15,13 @@ export type WalkthroughActionId =
   | "home-substance-opened"
   | "crisis-tile-tapped"
   | "zone-map-opened"
+  | "zone-wind-set"
+  | "zone-tactical-used"
   | "kemler-key-pressed";
 
 export type WalkthroughDemoCommandType =
   | "fill-un-1202"
+  | "set-demo-wind-se"
   | "fill-kemler-x33";
 
 export interface WalkthroughStep {
@@ -28,6 +31,8 @@ export interface WalkthroughStep {
   substanceTab?: SubstanceTourTab;
   /** Optional target sub-tab on ToolsScreen */
   toolsTab?: ToolsTourTab;
+  /** When true, automatically opens the full-screen Satellite Zone Sketch modal for this step */
+  openZoneMap?: boolean;
   /** Preferred placement of the floating guide card */
   placement: "top" | "bottom";
   /** Short badge text shown on the card */
@@ -170,23 +175,47 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
       "All isolation and evacuation distances are strictly metric (m, km). For Toxic Inhalation Hazards (TIH, e.g. UN 1017 Chlorine), this tab adds interactive Small/Large, Day/Night, and Water spill toggles.",
   },
   {
-    id: "substance-zone-map",
+    id: "substance-zone-map-wind",
     route: "substance",
     substanceTab: "ppe",
+    openZoneMap: true,
     placement: "top",
-    badgeSl: "SATELITSKA SKICA CON",
-    badgeEn: "SATELLITE ZONE SKETCH",
-    titleSl: "Skica con, veter, kompas, taktične točke & deljenje",
-    titleEn: "Zone Sketch, Wind, Compass, Tactical Pins & Sharing",
+    badgeSl: "SKICA CON · VETER & KOMPAS",
+    badgeEn: "ZONE MAP · WIND & COMPASS",
+    titleSl: "Satelitska skica con, veter in kompasna navigacija",
+    titleEn: "Satellite Zone Sketch, Wind & Compass Navigation",
     bodySl:
-      "Gumb »Odpri satelitsko skico« izriše rdečo, rumeno, zeleno in evakuacijsko cono v merilu. Omogoča pridobitev vetra (vreme ali kompas), zeleno puščico PRISTOP (PROTI VETRU), zaklep za dež, taktične točke (PM, DEKON, več vodnih virov), vrtenje karte s kompasom, celozaslonski pogled in deljenje PNG + poročila za ReCO 112.",
+      "Skica izriše rdečo, rumeno, zeleno in evakuacijsko cono v merilu z gladkim 60 FPS premikanjem in ščipom. Spodaj izberite smer vetra (»Pridobi veter« iz vremena, »Veter s kompasom« offline ali ročno), ob desnem robu pa lahko vklopite tudi vrtenje karte s kompasom.",
     bodyEn:
-      "The Satellite Zone Sketch draws Red, Yellow, Green, and Evacuation rings to scale. It supports live weather or phone compass wind, green APPROACH (UPWIND) arrow, rain lock, tactical pins (CP, DECON, multiple Water Sources), Heading-Up compass rotation, fullscreen view, and one-tap PNG + report sharing.",
+      "This sketch draws Red, Yellow, Green, and Evacuation rings to scale with smooth 60 FPS pan/pinch. Pick a wind direction below (“Fetch Wind” online, “Wind via Compass” offline, or manual chips) and use the compass button on the right for Heading-Up map rotation.",
     tryPromptSl:
-      "Po želji tapnite »Odpri satelitsko skico« za preizkus v živo ali pritisnite Naprej.",
+      "Poskusite: izberite smer vetra spodaj (npr. JV) in opazujte oranžni sektor ter zeleno puščico PRISTOP!",
     tryPromptEn:
-      "Optionally tap “Open Satellite Zone Sketch” to explore it live, or press Next.",
-    expectedAction: "zone-map-opened",
+      "Try it: pick a wind direction below (e.g. SE) to see the orange plume and green APPROACH arrow!",
+    expectedAction: "zone-wind-set",
+    demoCommand: "set-demo-wind-se",
+    demoButtonSl: "Nastavi veter JV zame",
+    demoButtonEn: "Set SE wind for me",
+  },
+  {
+    id: "substance-zone-map-tactical",
+    route: "substance",
+    substanceTab: "ppe",
+    openZoneMap: true,
+    placement: "top",
+    badgeSl: "SKICA CON · TAKTIČNA ORODJA",
+    badgeEn: "ZONE MAP · TACTICAL TOOLS",
+    titleSl: "Pristop proti vetru, zaklep, taktične točke & deljenje",
+    titleEn: "Upwind Approach, Lock, Tactical Pins & Sharing",
+    bodySl:
+      "Zelena puščica PRISTOP (PROTI VETRU) kaže varno privetrno smer. Ključavnica zaklene skico pred dežjem, spodaj dodate PM, DEKON in več vodnih virov, z ikono zgoraj desno razširite karto čez celoten zaslon (in skrijete gumbe z ikono očesa), z gumbom »Deli« pa pošljete PNG skico in poročilo za ReCO 112.",
+    bodyEn:
+      "The green APPROACH (UPWIND) arrow marks the safe upwind side. Lock the sketch in rain, drop CP, DECON, and multiple Water Sources below, expand fullscreen in the header (or hide map buttons with the eye icon), and tap Share to send a PNG + report.",
+    tryPromptSl:
+      "Poskusite: zaklenite ključavnico na desni ali postavite taktično točko (PM / Vodni vir)!",
+    tryPromptEn:
+      "Try it: tap the lock button on the right or place a tactical pin (CP / Water Source)!",
+    expectedAction: "zone-tactical-used",
   },
   {
     id: "substance-response",
@@ -301,34 +330,44 @@ export const WHATS_NEW_TOURS: readonly VersionFeatureTour[] = [
         id: "wn-140-wind-compass",
         route: "substance",
         substanceTab: "ppe",
+        openZoneMap: true,
         placement: "top",
         badgeSl: "NOVO v1.4 · VETER & KOMPAS",
         badgeEn: "NEW IN v1.4 · WIND & COMPASS",
         titleSl: "Veter, kompasna navigacija in 60 FPS karta",
         titleEn: "Wind, Compass Navigation & 60 FPS Map",
         bodySl:
-          "V satelitski skici con sta nova gumba »Pridobi veter« (vreme) in »Veter s kompasom« (offline). Vaša GPS lokacija je zdaj usmerjena kompasna puščica, z gumbom kompasa na karti pa lahko vklopite vrtenje zemljevida v smer pogleda. Premikanje in ščip zdaj tečeta gladko na 60 FPS.",
+          "V satelitski skici con sta nova gumba »Pridobi veter« (vreme) in »Veter s kompasom« (offline). Vaša GPS lokacija je zdaj usmerjena kompasna puščica, z gumbom kompasa na karti pa vklopite vrtenje zemljevida v smer pogleda. Premikanje in ščip tečeta gladko na 60 FPS.",
         bodyEn:
-          "Inside the satellite zone sketch, use “Fetch Wind” (live weather) or “Wind via Compass” (offline). Your GPS marker is now a live compass arrow, and a new map button enables Heading-Up rotation with buttery 60 FPS GPU panning and pinch-zoom.",
+          "Inside the satellite zone sketch, use “Fetch Wind” (live weather) or “Wind via Compass” (offline). Your GPS marker is now a live compass arrow, and the right-side compass button enables Heading-Up rotation with 60 FPS GPU pan and pinch-zoom.",
+        tryPromptSl:
+          "Poskusite izbrati smer vetra spodaj (npr. JV) ali pritisnite gumb za hiter prikaz!",
+        tryPromptEn:
+          "Try picking a wind direction below (e.g. SE) or tap the quick demo button!",
+        expectedAction: "zone-wind-set",
+        demoCommand: "set-demo-wind-se",
+        demoButtonSl: "Nastavi veter JV zame",
+        demoButtonEn: "Set SE wind for me",
       },
       {
         id: "wn-140-tactical",
         route: "substance",
         substanceTab: "ppe",
+        openZoneMap: true,
         placement: "top",
         badgeSl: "NOVO v1.4 · TAKTIČNA SKICA",
         badgeEn: "NEW IN v1.4 · TACTICAL SKETCH",
         titleSl: "Pristop proti vetru, zaklep, taktične točke & celoten zaslon",
         titleEn: "Upwind Approach, Sketch Lock, Tactical Pins & Fullscreen",
         bodySl:
-          "Ob smeri vetra se na varni privetrni strani izriše zelena puščica PRISTOP (PROTI VETRU). Ključavnica zaklene skico pred dežjem, dodate lahko PM, DEKON in neomejeno vodnih virov, s tipko v glavi pa zemljevid razširite čez celoten zaslon in po potrebi skrijete gumbe na karti.",
+          "Ob smeri vetra se na varni privetrni strani izriše zelena puščica PRISTOP (PROTI VETRU). Ključavnica na desni zaklene skico pred dežjem, dodate lahko PM, DEKON in neomejeno vodnih virov, s tipko v glavi razširite zemljevid čez celoten zaslon, z ikono očesa pa skrijete gumbe na karti.",
         bodyEn:
-          "When wind is set, a green APPROACH (UPWIND) arrow marks the safe upwind side. Use the lock icon in rain, drop CP, DECON, and multiple Water Sources, expand to fullscreen, and collapse map buttons for an unobstructed view.",
+          "When wind is set, a green APPROACH (UPWIND) arrow marks the safe upwind side. Lock the sketch in rain, drop CP, DECON, and multiple Water Sources, expand fullscreen from the header, or hide map buttons with the eye icon.",
         tryPromptSl:
-          "Tapnite »Odpri satelitsko skico« za preizkus novih orodij ali Naprej.",
+          "Poskusite zakleniti ključavnico ali dodati taktično točko (PM / Vodni vir)!",
         tryPromptEn:
-          "Tap “Open Satellite Zone Sketch” to try the new tools, or press Next.",
-        expectedAction: "zone-map-opened",
+          "Try tapping the lock button or dropping a tactical pin (CP / Water Source)!",
+        expectedAction: "zone-tactical-used",
       },
       {
         id: "wn-140-settings",
