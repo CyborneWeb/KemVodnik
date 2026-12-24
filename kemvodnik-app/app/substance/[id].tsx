@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Linking,
@@ -26,6 +26,7 @@ import { DistanceCard } from "../../src/components/DistanceCard";
 import { ErgGuideModal } from "../../src/components/ErgGuideModal";
 import { GuideSectionCard } from "../../src/components/GuideSectionCard";
 import { HazardBadge } from "../../src/components/HazardBadge";
+import { WalkthroughSpotlight } from "../../src/components/WalkthroughSpotlight";
 import { ZoneMapCard } from "../../src/components/ZoneMapCard";
 import {
   decodeKemlerDigits,
@@ -56,26 +57,30 @@ export default function SubstanceDetailScreen() {
     language,
     keepScreenAwake,
   } = useAppPreferences();
-  const { requestedSubstanceTab, notifyAction } = useWalkthrough();
+  const {
+    isActive: tourActive,
+    requestedSubstanceTab,
+    notifyAction,
+  } = useWalkthrough();
   const isEn = language === "en";
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const tabBarYRef = useRef<number | null>(null);
+
+  const scrollSubstanceToY = useCallback((y: number) => {
+    scrollRef.current?.scrollTo({
+      y: Math.max(0, y),
+      animated: true,
+    });
+  }, []);
 
   // Keep screen awake while viewing substance details (releases automatically on blur/exit)
   useFocusedKeepAwake(keepScreenAwake, KEEP_AWAKE_SUBSTANCE_TAG);
 
   // Sync active tab automatically when guided by the interactive walkthrough
+  // (exact target scrolling is handled smoothly by WalkthroughSpotlight)
   useEffect(() => {
     if (!requestedSubstanceTab) return;
     setActiveTab(requestedSubstanceTab.tab);
-    if (requestedSubstanceTab.tab === "hazards") {
-      scrollRef.current?.scrollTo({ y: 0, animated: true });
-    } else if (tabBarYRef.current !== null) {
-      scrollRef.current?.scrollTo({
-        y: Math.max(0, tabBarYRef.current - 10),
-        animated: true,
-      });
-    }
   }, [requestedSubstanceTab]);
 
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
@@ -188,7 +193,10 @@ export default function SubstanceDetailScreen() {
       <ScrollView
         ref={scrollRef}
         style={{ backgroundColor: palette.background }}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          tourActive && { paddingBottom: 260 },
+        ]}
       >
         {/* ================================================================
             HEADER: ADR Orange Plate + Identity + Metadata + Danger Labels
@@ -316,12 +324,21 @@ export default function SubstanceDetailScreen() {
         {/* ================================================================
             30-SECOND INCIDENT COMMANDER CRISIS SUMMARY (COLLAPSIBLE 2x2)
            ================================================================ */}
-        <CrisisSummaryCard
-          detail={detail}
-          tihSelection={tihSelection}
-          language={language}
-          onSelectTile={handleSelectCrisisTile}
-        />
+        <WalkthroughSpotlight
+          targetId="substance-crisis"
+          scrollToY={scrollSubstanceToY}
+          scrollOffsetTop={12}
+          borderRadius={16}
+          badgeLabelSl="KRIZNI POVZETEK"
+          badgeLabelEn="CRISIS SUMMARY"
+        >
+          <CrisisSummaryCard
+            detail={detail}
+            tihSelection={tihSelection}
+            language={language}
+            onSelectTile={handleSelectCrisisTile}
+          />
+        </WalkthroughSpotlight>
 
         {/* ================================================================
             CRITICAL SAFETY ALERTS BANNER
@@ -441,6 +458,14 @@ export default function SubstanceDetailScreen() {
             TAB 1: NEVARNOSTI (Hazards + Kemler Breakdown)
            ================================================================ */}
         {activeTab === "hazards" && (
+          <WalkthroughSpotlight
+            targetId="substance-hazards"
+            scrollToY={scrollSubstanceToY}
+            scrollOffsetTop={14}
+            borderRadius={16}
+            badgeLabelSl="NEVARNOSTI"
+            badgeLabelEn="HAZARDS"
+          >
           <View style={styles.tabContent}>
             {/* Kemler Code Breakdown Card */}
             {(kemler || kemlerBreakdown.length > 0) && (
@@ -557,12 +582,21 @@ export default function SubstanceDetailScreen() {
               </>
             )}
           </View>
+          </WalkthroughSpotlight>
         )}
 
         {/* ================================================================
             TAB 2: ZAŠČITA & RAZDALJE (TIH Green Distances + PPE + Evacuation)
            ================================================================ */}
         {activeTab === "ppe" && (
+          <WalkthroughSpotlight
+            targetId="substance-protection"
+            scrollToY={scrollSubstanceToY}
+            scrollOffsetTop={14}
+            borderRadius={16}
+            badgeLabelSl="ZAŠČITA & RAZDALJE"
+            badgeLabelEn="PROTECTION"
+          >
           <View style={styles.tabContent}>
             {greenDistances.length > 0 && (
               <DistanceCard
@@ -632,12 +666,21 @@ export default function SubstanceDetailScreen() {
               </>
             )}
           </View>
+          </WalkthroughSpotlight>
         )}
 
         {/* ================================================================
             TAB 3: UKREPI (Fire + Spill/Leak + First Aid + Country Emergency Call)
            ================================================================ */}
         {activeTab === "response" && (
+          <WalkthroughSpotlight
+            targetId="substance-response"
+            scrollToY={scrollSubstanceToY}
+            scrollOffsetTop={14}
+            borderRadius={16}
+            badgeLabelSl="UKREPI"
+            badgeLabelEn="RESPONSE"
+          >
           <View style={styles.tabContent}>
             {guide && (
               <>
@@ -718,6 +761,7 @@ export default function SubstanceDetailScreen() {
               </Text>
             </Pressable>
           </View>
+          </WalkthroughSpotlight>
         )}
       </ScrollView>
 

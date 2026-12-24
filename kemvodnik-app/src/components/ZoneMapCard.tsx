@@ -109,6 +109,7 @@ import {
 } from "../utils/windDirection";
 import { WindDirectionBadge } from "./WindDirectionBadge";
 import { WalkthroughCoachCard } from "./WalkthroughOverlay";
+import { WalkthroughSpotlight } from "./WalkthroughSpotlight";
 import { useWalkthrough } from "../walkthrough/WalkthroughContext";
 import {
   ComputedZones,
@@ -200,6 +201,7 @@ interface SatelliteZoneCanvasProps {
   onToggleRotateMap: () => void;
   sketchLocked: boolean;
   onToggleSketchLock: () => void;
+  highlightSketchLock?: boolean;
   tacticalMarkers: TacticalMarker[];
   activePinPlacement: TacticalMarkerKind | null;
   onChangeView: (nextViewCenter: GeoPoint, nextZoom?: number) => void;
@@ -237,6 +239,7 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
   onToggleRotateMap,
   sketchLocked,
   onToggleSketchLock,
+  highlightSketchLock = false,
   tacticalMarkers,
   activePinPlacement,
   onChangeView,
@@ -257,6 +260,13 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
   const [tilesLoaded, setTilesLoaded] = useState(0);
   const [hasEverLoadedTile, setHasEverLoadedTile] = useState(false);
   const [mapButtonsCollapsed, setMapButtonsCollapsed] = useState(false);
+
+  // Ensure right-side map controls stay visible when the walkthrough spotlights the Lock button
+  useEffect(() => {
+    if (highlightSketchLock) {
+      setMapButtonsCollapsed(false);
+    }
+  }, [highlightSketchLock]);
 
   const canvasWrapRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const canvasCenterPageRef = useRef<{ x: number; y: number }>({ x: 170, y: 240 });
@@ -1437,7 +1447,13 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
                   backgroundColor: sketchLocked
                     ? "rgba(217, 119, 6, 0.92)"
                     : "rgba(9, 13, 18, 0.86)",
-                  borderColor: sketchLocked ? "#FDE68A" : palette.borderStrong,
+                  borderColor: highlightSketchLock
+                    ? "#FF8200"
+                    : sketchLocked
+                      ? "#FDE68A"
+                      : palette.borderStrong,
+                  borderWidth: highlightSketchLock ? 2.8 : 1.3,
+                  transform: highlightSketchLock ? [{ scale: 1.1 }] : undefined,
                 },
               ]}
               accessibilityRole="switch"
@@ -1612,6 +1628,7 @@ export function ZoneMapCard({
   const isDark = mode === "dark";
 
   const mapSnapshotRef = useRef<React.ComponentRef<typeof View> | null>(null);
+  const bottomPanelScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const canvasSizeRef = useRef<{ width: number; height: number }>({
     width: 340,
     height: 380,
@@ -1619,6 +1636,13 @@ export function ZoneMapCard({
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const autoOpenedByTourRef = useRef(false);
   const lastDemoCmdIdRef = useRef(0);
+
+  const scrollBottomPanelToY = useCallback((y: number) => {
+    bottomPanelScrollRef.current?.scrollTo({
+      y: Math.max(0, y),
+      animated: true,
+    });
+  }, []);
 
   const [modalOpen, setModalOpen] = useState(false);
 
@@ -2046,6 +2070,7 @@ export function ZoneMapCard({
     const shouldOpen = tourActive && Boolean(tourStep?.openZoneMap);
     if (shouldOpen) {
       autoOpenedByTourRef.current = true;
+      setMapFullscreen(false);
       setModalOpen(true);
       if (gpsStatusRef.current === "idle") {
         Location.getForegroundPermissionsAsync()
@@ -2702,6 +2727,11 @@ export function ZoneMapCard({
               onToggleRotateMap={handleToggleRotateMap}
               sketchLocked={sketchLocked}
               onToggleSketchLock={handleToggleSketchLock}
+              highlightSketchLock={
+                tourActive &&
+                tourStep?.targetId === "zone-tactical" &&
+                !capturingSnapshot
+              }
               tacticalMarkers={tacticalMarkers}
               activePinPlacement={activePinPlacement}
               onChangeView={handleChangeView}
@@ -2953,6 +2983,7 @@ export function ZoneMapCard({
             ]}
           >
             <ScrollView
+              ref={bottomPanelScrollRef}
               style={styles.bottomPanelScroll}
               contentContainerStyle={styles.bottomPanelContent}
               keyboardShouldPersistTaps="handled"
@@ -3259,6 +3290,14 @@ export function ZoneMapCard({
 
               {/* Wind Direction Controls (Weather Auto-Fetch + Offline Compass + Manual Chips) */}
               {zones.evacuationRadiusM !== null && (
+                <WalkthroughSpotlight
+                  targetId="zone-wind"
+                  scrollToY={scrollBottomPanelToY}
+                  scrollOffsetTop={16}
+                  borderRadius={12}
+                  badgeLabelSl="VETER"
+                  badgeLabelEn="WIND"
+                >
                 <View
                   style={[
                     styles.windSection,
@@ -3617,9 +3656,18 @@ export function ZoneMapCard({
                     </ScrollView>
                   </View>
                 </View>
+                </WalkthroughSpotlight>
               )}
 
               {/* Tactical Pins Section (Command Post, Decontamination, Hydrant / Water) */}
+              <WalkthroughSpotlight
+                targetId="zone-tactical"
+                scrollToY={scrollBottomPanelToY}
+                scrollOffsetTop={16}
+                borderRadius={12}
+                badgeLabelSl="TAKTIČNE TOČKE"
+                badgeLabelEn="TACTICAL PINS"
+              >
               <View
                 style={[
                   styles.tacticalPinsSection,
@@ -3848,6 +3896,7 @@ export function ZoneMapCard({
                   </View>
                 )}
               </View>
+              </WalkthroughSpotlight>
 
               {/* Collapsible Precision Center Controls (Directional Nudges + Manual Lat/Lon) */}
               <Pressable

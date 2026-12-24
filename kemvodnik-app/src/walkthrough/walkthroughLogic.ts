@@ -24,6 +24,20 @@ export type WalkthroughDemoCommandType =
   | "set-demo-wind-se"
   | "fill-kemler-x33";
 
+export type WalkthroughTargetId =
+  | "home-adr-plate"
+  | "home-search"
+  | "substance-crisis"
+  | "substance-hazards"
+  | "substance-protection"
+  | "zone-wind"
+  | "zone-tactical"
+  | "substance-response"
+  | "tools-kemler"
+  | "tools-contacts"
+  | "settings-keep-awake"
+  | "settings-walkthrough";
+
 export interface WalkthroughStep {
   id: string;
   route: WalkthroughTargetRoute;
@@ -33,6 +47,8 @@ export interface WalkthroughStep {
   toolsTab?: ToolsTourTab;
   /** When true, automatically opens the full-screen Satellite Zone Sketch modal for this step */
   openZoneMap?: boolean;
+  /** Component spotlight target scrolled into view and visually emphasized during this step */
+  targetId?: WalkthroughTargetId;
   /** Preferred placement of the floating guide card */
   placement: "top" | "bottom";
   /** Short badge text shown on the card */
@@ -91,6 +107,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
   {
     id: "home-adr-plate",
     route: "home",
+    targetId: "home-adr-plate",
     placement: "bottom",
     badgeSl: "INTERAKTIVNO · ADR TABLA",
     badgeEn: "INTERACTIVE · ADR PLATE",
@@ -112,6 +129,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
   {
     id: "home-search-open",
     route: "home",
+    targetId: "home-search",
     placement: "bottom",
     badgeSl: "ISKANJE & ZADNJI OGLEDI",
     badgeEn: "SEARCH & RECENTS",
@@ -131,6 +149,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     id: "substance-crisis",
     route: "substance",
     substanceTab: "hazards",
+    targetId: "substance-crisis",
     placement: "bottom",
     badgeSl: "ZASLON SNOVI · POVZETEK",
     badgeEn: "SUBSTANCE · SUMMARY",
@@ -150,6 +169,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     id: "substance-hazards",
     route: "substance",
     substanceTab: "hazards",
+    targetId: "substance-hazards",
     placement: "bottom",
     badgeSl: "ZAVIHEK 1 · NEVARNOSTI",
     badgeEn: "TAB 1 · HAZARDS",
@@ -164,6 +184,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     id: "substance-protection",
     route: "substance",
     substanceTab: "ppe",
+    targetId: "substance-protection",
     placement: "bottom",
     badgeSl: "ZAVIHEK 2 · ZAŠČITA & RAZDALJE",
     badgeEn: "TAB 2 · PROTECTION & DISTANCES",
@@ -179,6 +200,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     route: "substance",
     substanceTab: "ppe",
     openZoneMap: true,
+    targetId: "zone-wind",
     placement: "top",
     badgeSl: "SKICA CON · VETER & KOMPAS",
     badgeEn: "ZONE MAP · WIND & COMPASS",
@@ -202,6 +224,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     route: "substance",
     substanceTab: "ppe",
     openZoneMap: true,
+    targetId: "zone-tactical",
     placement: "top",
     badgeSl: "SKICA CON · TAKTIČNA ORODJA",
     badgeEn: "ZONE MAP · TACTICAL TOOLS",
@@ -221,6 +244,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     id: "substance-response",
     route: "substance",
     substanceTab: "response",
+    targetId: "substance-response",
     placement: "bottom",
     badgeSl: "ZAVIHEK 3 · UKREPI",
     badgeEn: "TAB 3 · RESPONSE",
@@ -235,6 +259,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     id: "tools-kemler",
     route: "tools",
     toolsTab: "kemler",
+    targetId: "tools-kemler",
     placement: "bottom",
     badgeSl: "INTERAKTIVNO · ORODJA",
     badgeEn: "INTERACTIVE · FIELD TOOLS",
@@ -255,6 +280,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
     id: "tools-adr-emergency",
     route: "tools",
     toolsTab: "contacts",
+    targetId: "tools-contacts",
     placement: "bottom",
     badgeSl: "ORODJA · ADR & NUJNE ŠT.",
     badgeEn: "TOOLS · ADR & EMERGENCY",
@@ -268,6 +294,7 @@ export const FULL_WALKTHROUGH_STEPS: readonly WalkthroughStep[] = [
   {
     id: "settings-finish",
     route: "settings",
+    targetId: "settings-walkthrough",
     placement: "bottom",
     badgeSl: "NASTAVITVE · PRIPRAVLJENI STE",
     badgeEn: "SETTINGS · YOU ARE READY",
@@ -313,6 +340,7 @@ export const WHATS_NEW_TOURS: readonly VersionFeatureTour[] = [
         id: "wn-140-crisis",
         route: "substance",
         substanceTab: "hazards",
+        targetId: "substance-crisis",
         placement: "bottom",
         badgeSl: "NOVO v1.4 · KRIZNI POVZETEK",
         badgeEn: "NEW IN v1.4 · CRISIS SUMMARY",
@@ -331,6 +359,7 @@ export const WHATS_NEW_TOURS: readonly VersionFeatureTour[] = [
         route: "substance",
         substanceTab: "ppe",
         openZoneMap: true,
+        targetId: "zone-wind",
         placement: "top",
         badgeSl: "NOVO v1.4 · VETER & KOMPAS",
         badgeEn: "NEW IN v1.4 · WIND & COMPASS",
@@ -354,6 +383,7 @@ export const WHATS_NEW_TOURS: readonly VersionFeatureTour[] = [
         route: "substance",
         substanceTab: "ppe",
         openZoneMap: true,
+        targetId: "zone-tactical",
         placement: "top",
         badgeSl: "NOVO v1.4 · TAKTIČNA SKICA",
         badgeEn: "NEW IN v1.4 · TACTICAL SKETCH",
@@ -372,6 +402,7 @@ export const WHATS_NEW_TOURS: readonly VersionFeatureTour[] = [
       {
         id: "wn-140-settings",
         route: "settings",
+        targetId: "settings-keep-awake",
         placement: "bottom",
         badgeSl: "NOVO v1.4 · NASTAVITVE",
         badgeEn: "NEW IN v1.4 · SETTINGS",

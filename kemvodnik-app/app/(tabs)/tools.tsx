@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Linking,
   Pressable,
@@ -19,6 +19,7 @@ import {
 } from "lucide-react-native";
 import { ADR_CLASSES, AdrDiamond } from "../../src/components/AdrPlacardBadge";
 import { HazardBadge } from "../../src/components/HazardBadge";
+import { WalkthroughSpotlight } from "../../src/components/WalkthroughSpotlight";
 import {
   COUNTRIES,
   KEMLER_DIGITS,
@@ -41,8 +42,18 @@ const KEYPAD_KEYS = ["X", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as c
 export default function ToolsScreen() {
   const { palette } = useTheme();
   const { country, setCountry, language } = useAppPreferences();
-  const { requestedToolsTab, demoCommand, notifyAction } = useWalkthrough();
+  const {
+    isActive: tourActive,
+    requestedToolsTab,
+    demoCommand,
+    notifyAction,
+  } = useWalkthrough();
   const isEn = language === "en";
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const scrollToolsToY = useCallback((y: number) => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true });
+  }, []);
   const [activeTab, setActiveTab] = useState<ToolsTab>("kemler");
   const activeCountryInfo = getCountryInfo(country);
   const emergencyContacts = getEmergencyContacts(country);
@@ -200,7 +211,11 @@ export default function ToolsScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        ref={scrollRef}
+        contentContainerStyle={[
+          styles.scrollContent,
+          tourActive && { paddingBottom: 260 },
+        ]}
         keyboardShouldPersistTaps="handled"
       >
         {/* ================================================================
@@ -208,6 +223,15 @@ export default function ToolsScreen() {
            ================================================================ */}
         {activeTab === "kemler" && (
           <View style={styles.sectionStack}>
+            <WalkthroughSpotlight
+              targetId="tools-kemler"
+              scrollToY={scrollToolsToY}
+              scrollOffsetTop={12}
+              borderRadius={16}
+              badgeLabelSl="KEMLER TIPKOVNICA"
+              badgeLabelEn="KEMLER KEYPAD"
+              style={{ gap: 12 }}
+            >
             {/* Orange Top-Half Kemler Input Box */}
             <View
               style={[
@@ -331,6 +355,7 @@ export default function ToolsScreen() {
                 </Pressable>
               )}
             </View>
+            </WalkthroughSpotlight>
 
             {/* Exact Match + Live Digit Breakdown */}
             {exactKemler && (
@@ -674,6 +699,14 @@ export default function ToolsScreen() {
             TOOL 3: EMERGENCY NUMBERS (BY SELECTED COUNTRY – QUICK DIAL)
            ================================================================ */}
         {activeTab === "contacts" && (
+          <WalkthroughSpotlight
+            targetId="tools-contacts"
+            scrollToY={scrollToolsToY}
+            scrollOffsetTop={12}
+            borderRadius={16}
+            badgeLabelSl="NUJNE ŠTEVILKE"
+            badgeLabelEn="EMERGENCY"
+          >
           <View style={styles.sectionStack}>
             <Text style={[styles.listTitle, { color: palette.textSecondary }]}>
               {isEn
@@ -804,6 +837,7 @@ export default function ToolsScreen() {
               );
             })}
           </View>
+          </WalkthroughSpotlight>
         )}
       </ScrollView>
     </View>

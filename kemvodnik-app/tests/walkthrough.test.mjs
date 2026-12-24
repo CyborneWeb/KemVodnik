@@ -210,3 +210,34 @@ test("Zone map walkthrough steps auto-open the satellite sketch modal and render
   assert.match(zoneMapSrc, /zone-wind-set/);
   assert.match(zoneMapSrc, /zone-tactical-used/);
 });
+
+test("Walkthrough spotlights target components and auto-scrolls them into view across screens", () => {
+  const targetedFullSteps = FULL_WALKTHROUGH_STEPS.filter((s) => Boolean(s.targetId));
+  assert.ok(targetedFullSteps.length >= 10);
+
+  const latest = getLatestWhatsNewTour("1.4.0");
+  assert.ok(latest);
+  for (const step of latest.steps) {
+    assert.ok(step.targetId, `What's New step ${step.id} should specify a targetId`);
+  }
+
+  const spotlightSrc = fs.readFileSync(
+    path.join(APP_ROOT, "src", "components", "WalkthroughSpotlight.tsx"),
+    "utf8"
+  );
+  assert.match(spotlightSrc, /Animated\.loop/);
+  assert.match(spotlightSrc, /pointerEvents="none"/);
+  assert.match(spotlightSrc, /scrollToY/);
+
+  const filesWithSpotlights = [
+    ["app", "(tabs)", "index.tsx"],
+    ["app", "substance", "[id].tsx"],
+    ["app", "(tabs)", "tools.tsx"],
+    ["app", "settings.tsx"],
+    ["src", "components", "ZoneMapCard.tsx"],
+  ];
+  for (const rel of filesWithSpotlights) {
+    const src = fs.readFileSync(path.join(APP_ROOT, ...rel), "utf8");
+    assert.match(src, /WalkthroughSpotlight/);
+  }
+});

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -23,6 +23,7 @@ import {
   Sun,
 } from "lucide-react-native";
 import { LanguageToggle } from "../src/components/LanguageToggle";
+import { WalkthroughSpotlight } from "../src/components/WalkthroughSpotlight";
 import { COUNTRIES, getCountryInfo } from "../src/data/referenceData";
 import { useAppPreferences } from "../src/preferences/AppPreferencesContext";
 import {
@@ -45,9 +46,19 @@ export default function SettingsScreen() {
     keepScreenAwake,
     setKeepScreenAwake,
   } = useAppPreferences();
-  const { startFullTour, startWhatsNewTour, latestWhatsNewTour } = useWalkthrough();
+  const {
+    isActive: tourActive,
+    startFullTour,
+    startWhatsNewTour,
+    latestWhatsNewTour,
+  } = useWalkthrough();
   const isEn = language === "en";
   const activeCountryInfo = getCountryInfo(country);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const scrollSettingsToY = useCallback((y: number) => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, y), animated: true });
+  }, []);
 
   const [locStatus, setLocStatus] =
     useState<LocationPermissionState>("undetermined");
@@ -70,8 +81,12 @@ export default function SettingsScreen() {
     <>
       <Stack.Screen options={{ title: isEn ? "Settings" : "Nastavitve" }} />
       <ScrollView
+        ref={scrollRef}
         style={{ backgroundColor: palette.background }}
-        contentContainerStyle={styles.content}
+        contentContainerStyle={[
+          styles.content,
+          tourActive && { paddingBottom: 280 },
+        ]}
       >
         {/* 1. App-Wide Language */}
         <View
@@ -292,6 +307,14 @@ export default function SettingsScreen() {
         </View>
 
         {/* 4. Keep Screen Awake on Substance Details & Zone Sketch */}
+        <WalkthroughSpotlight
+          targetId="settings-keep-awake"
+          scrollToY={scrollSettingsToY}
+          scrollOffsetTop={14}
+          borderRadius={16}
+          badgeLabelSl="PRIŽGAN ZASLON"
+          badgeLabelEn="KEEP AWAKE"
+        >
         <View
           style={[
             styles.card,
@@ -415,6 +438,7 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
         </View>
+        </WalkthroughSpotlight>
 
         {/* 5. App Update Channel (Stable vs Pre-releases / Tester Mode) */}
         <View
@@ -645,6 +669,14 @@ export default function SettingsScreen() {
         </View>
 
         {/* 6. Interactive App Walkthrough & What's New Tour */}
+        <WalkthroughSpotlight
+          targetId="settings-walkthrough"
+          scrollToY={scrollSettingsToY}
+          scrollOffsetTop={14}
+          borderRadius={16}
+          badgeLabelSl="VODNIK"
+          badgeLabelEn="WALKTHROUGH"
+        >
         <View
           style={[
             styles.card,
@@ -718,6 +750,7 @@ export default function SettingsScreen() {
             </Pressable>
           )}
         </View>
+        </WalkthroughSpotlight>
       </ScrollView>
     </>
   );

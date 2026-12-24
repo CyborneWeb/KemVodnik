@@ -21,6 +21,7 @@ import {
   SubstanceCardItem,
   SubstanceRowCard,
 } from "../../src/components/SubstanceRowCard";
+import { WalkthroughSpotlight } from "../../src/components/WalkthroughSpotlight";
 import { getKemlerCode, searchSubstances } from "../../src/db/queries";
 import {
   addRecentLookup,
@@ -44,9 +45,28 @@ const QUICK_UN_PRESETS = [
 export default function HomeSearchScreen() {
   const { palette } = useTheme();
   const { language } = useAppPreferences();
-  const { demoCommand, notifyAction } = useWalkthrough();
+  const {
+    isActive: tourActive,
+    currentStep: tourStep,
+    demoCommand,
+    notifyAction,
+  } = useWalkthrough();
   const isEn = language === "en";
   const router = useRouter();
+  const flatListRef = useRef<FlatList<SubstanceCardItem>>(null);
+
+  const scrollHomeToY = useCallback((y: number) => {
+    flatListRef.current?.scrollToOffset({
+      offset: Math.max(0, y),
+      animated: true,
+    });
+  }, []);
+
+  useEffect(() => {
+    if (tourActive && tourStep?.id === "home-welcome") {
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: true });
+    }
+  }, [tourActive, tourStep?.id]);
 
   // ADR Orange Plate state
   const [kemlerQuery, setKemlerQuery] = useState("");
@@ -207,20 +227,37 @@ export default function HomeSearchScreen() {
   const renderHeader = () => (
     <View style={styles.headerContainer}>
       {/* Interactive ADR Orange Plate Input */}
-      <OrangePlateInput
-        kemlerValue={kemlerQuery}
-        unValue={unQuery}
-        onChangeKemler={(val) => {
-          setKemlerQuery(val);
-        }}
-        onChangeUn={(val) => {
-          setUnQuery(val);
-        }}
-        onClear={handleClearPlate}
-        decodedKemler={decodedKemler}
-      />
+      <WalkthroughSpotlight
+        targetId="home-adr-plate"
+        scrollToY={scrollHomeToY}
+        scrollOffsetTop={10}
+        borderRadius={16}
+        badgeLabelSl="ADR TABLA"
+        badgeLabelEn="ADR PLATE"
+      >
+        <OrangePlateInput
+          kemlerValue={kemlerQuery}
+          unValue={unQuery}
+          onChangeKemler={(val) => {
+            setKemlerQuery(val);
+          }}
+          onChangeUn={(val) => {
+            setUnQuery(val);
+          }}
+          onClear={handleClearPlate}
+          decodedKemler={decodedKemler}
+        />
+      </WalkthroughSpotlight>
 
       {/* Glove-Friendly FTS5 Text Search Bar */}
+      <WalkthroughSpotlight
+        targetId="home-search"
+        scrollToY={scrollHomeToY}
+        scrollOffsetTop={10}
+        borderRadius={14}
+        badgeLabelSl="ISKANJE"
+        badgeLabelEn="SEARCH"
+      >
       <View style={styles.searchSection}>
         <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>
           {isEn
@@ -272,6 +309,7 @@ export default function HomeSearchScreen() {
           )}
         </View>
       </View>
+      </WalkthroughSpotlight>
 
       {/* Quick Field Presets when idle */}
       {!hasActiveQuery && (
@@ -416,6 +454,7 @@ export default function HomeSearchScreen() {
 
   return (
     <FlatList
+      ref={flatListRef}
       data={listData}
       keyExtractor={(item) => `${hasActiveQuery ? "res" : "rec"}-${item.id}`}
       renderItem={({ item }) => (
@@ -430,6 +469,7 @@ export default function HomeSearchScreen() {
       contentContainerStyle={[
         styles.listContent,
         { backgroundColor: palette.background },
+        tourActive && { paddingBottom: 260 },
       ]}
       style={{ backgroundColor: palette.background }}
       keyboardShouldPersistTaps="handled"
