@@ -240,4 +240,13 @@ test("Walkthrough spotlights target components and auto-scrolls them into view a
     const src = fs.readFileSync(path.join(APP_ROOT, ...rel), "utf8");
     assert.match(src, /WalkthroughSpotlight/);
   }
+
+  // Regression guard: leaving an open ZoneMapCard <Modal> must defer tab/route navigation
+  // until the native Android Modal dialog dismisses cleanly (prevents Fabric crash).
+  const contextSrc = fs.readFileSync(
+    path.join(APP_ROOT, "src", "walkthrough", "WalkthroughContext.tsx"),
+    "utf8"
+  );
+  assert.match(contextSrc, /zoneMapModalOpenRef/);
+  assert.match(contextSrc, /deferredNavTimerRef/);
 });

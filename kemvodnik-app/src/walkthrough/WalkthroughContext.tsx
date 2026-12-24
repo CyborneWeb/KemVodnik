@@ -145,6 +145,9 @@ export function WalkthroughProvider({
   const demoSubstanceIdRef = useRef<string | null>(null);
   const pathnameRef = useRef(pathname);
   pathnameRef.current = pathname;
+  const zoneMapModalOpenRef = useRef(zoneMapModalOpen);
+  zoneMapModalOpenRef.current = zoneMapModalOpen;
+  const deferredNavTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isActive = activeTourKind !== "none" && steps.length > 0;
   const currentStep = isActive ? steps[stepIndex] ?? null : null;
@@ -221,11 +224,41 @@ export function WalkthroughProvider({
     [router, resolveDemoSubstanceId]
   );
 
-  // Navigate automatically whenever the active step changes
+  // Navigate automatically whenever the active step changes.
+  // IMPORTANT (Android RN Fabric): If ZoneMapCard's native <Modal> is open and the
+  // next step leaves the Zone Map, wait for the Modal to finish dismissing before
+  // switching tabs (which unmounts ZoneMapCard) or pushing a new route, preventing
+  // native ReactModalHostView unmount/dismiss crashes.
   useEffect(() => {
+    if (deferredNavTimerRef.current) {
+      clearTimeout(deferredNavTimerRef.current);
+      deferredNavTimerRef.current = null;
+    }
     if (!isActive || !currentStep) return;
+
+    if (!currentStep.openZoneMap && zoneMapModalOpenRef.current) {
+      deferredNavTimerRef.current = setTimeout(() => {
+        deferredNavTimerRef.current = null;
+        navigateForStep(currentStep).catch(() => {});
+      }, 280);
+      return () => {
+        if (deferredNavTimerRef.current) {
+          clearTimeout(deferredNavTimerRef.current);
+          deferredNavTimerRef.current = null;
+        }
+      };
+    }
+
     navigateForStep(currentStep).catch(() => {});
   }, [isActive, currentStep, navigateForStep]);
+
+  useEffect(() => {
+    return () => {
+      if (deferredNavTimerRef.current) {
+        clearTimeout(deferredNavTimerRef.current);
+      }
+    };
+  }, []);
 
   const pendingPrompt = useMemo<PendingTourPrompt>(() => {
     if (!dbReady || !hydrated || isActive || promptDismissedInSession) {
@@ -285,8 +318,16 @@ export function WalkthroughProvider({
   const nextStep = useCallback(() => {
     if (!isActive) return;
     if (stepIndex + 1 >= steps.length) {
+      const wasInZoneMapModal = zoneMapModalOpenRef.current;
       finishOrSkipTour();
-      router.navigate("/(tabs)");
+      if (wasInZoneMapModal) {
+        deferredNavTimerRef.current = setTimeout(() => {
+          deferredNavTimerRef.current = null;
+          router.navigate("/(tabs)");
+        }, 280);
+      } else {
+        router.navigate("/(tabs)");
+      }
       return;
     }
     setStepIndex((idx) => idx + 1);

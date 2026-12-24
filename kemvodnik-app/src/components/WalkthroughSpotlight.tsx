@@ -73,7 +73,11 @@ export function WalkthroughSpotlight({
     }
     const targetY = Math.max(0, layoutYRef.current - scrollOffsetTop);
     scrollTimerRef.current = setTimeout(() => {
-      scrollToYRef.current?.(targetY);
+      try {
+        scrollToYRef.current?.(targetY);
+      } catch {
+        // Ignore if parent ScrollView already unmounted during rapid transitions
+      }
     }, 90);
   };
 

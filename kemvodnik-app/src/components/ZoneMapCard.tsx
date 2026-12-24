@@ -2049,6 +2049,9 @@ export function ZoneMapCard({
   // Acquire GPS only when user opens the full-screen zone sketch
   const handleOpenModal = () => {
     notifyAction("zone-map-opened");
+    if (tourActive) {
+      autoOpenedByTourRef.current = true;
+    }
     setModalOpen(true);
     if (gpsStatus === "idle") {
       requestGpsFix(false);
@@ -2085,6 +2088,7 @@ export function ZoneMapCard({
       autoOpenedByTourRef.current = false;
       stopCompassWatch();
       showShareFeedback(null, 0);
+      setActivePinPlacement(null);
       setFullscreenPinsOpen(false);
       setMapFullscreen(false);
       setModalOpen(false);
@@ -2485,6 +2489,7 @@ export function ZoneMapCard({
     autoOpenedByTourRef.current = false;
     stopCompassWatch();
     showShareFeedback(null, 0);
+    setActivePinPlacement(null);
     setFullscreenPinsOpen(false);
     setMapFullscreen(false);
     setModalOpen(false);
@@ -2608,7 +2613,7 @@ export function ZoneMapCard({
       {/* Full-Screen Interactive Satellite Zone Map Modal */}
       <Modal
         visible={modalOpen}
-        animationType="slide"
+        animationType="fade"
         onRequestClose={handleCloseModal}
       >
         <SafeAreaView
