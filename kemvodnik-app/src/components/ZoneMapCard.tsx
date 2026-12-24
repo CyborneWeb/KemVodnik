@@ -22,7 +22,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
-import Svg, { Circle, G, Line, Path, Polygon, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, G, Line, Path, Polygon, Rect, Text as SvgText } from "react-native-svg";
 import {
   ArrowDown,
   ArrowLeft,
@@ -34,15 +34,24 @@ import {
   Compass,
   Copy,
   Crosshair,
+  Droplet,
+  Eye,
+  EyeOff,
+  Flag,
   Flame,
   LocateFixed,
   Lock,
   Map as MapIcon,
+  Maximize2,
+  Minimize2,
   Minus,
   Navigation,
   Plus,
   Share2,
+  Shield,
   SlidersHorizontal,
+  Trash2,
+  Unlock,
   Wifi,
   Wind,
   X,
@@ -72,6 +81,18 @@ import {
   shareSituationReport,
 } from "../utils/situationShare";
 import {
+  TACTICAL_MARKER_META,
+  TACTICAL_MARKER_ORDER,
+  computeUpwindApproachGeometry,
+  formatTacticalPinBadge,
+  removeLastTacticalMarker,
+  removeTacticalMarker,
+  resolveMapTapAction,
+  upsertTacticalMarker,
+  type TacticalMarker,
+  type TacticalMarkerKind,
+} from "../utils/tacticalMap";
+import {
   buildCustomWindOption,
   buildUserHeadingConePath,
   buildUserLocationArrowPoints,
@@ -87,6 +108,7 @@ import {
   type WindSource,
 } from "../utils/windDirection";
 import { WindDirectionBadge } from "./WindDirectionBadge";
+import { useWalkthrough } from "../walkthrough/WalkthroughContext";
 import {
   ComputedZones,
   computeSafetyZones,
@@ -175,8 +197,12 @@ interface SatelliteZoneCanvasProps {
   mapRotationDeg: number;
   rotateMapWithCompass: boolean;
   onToggleRotateMap: () => void;
+  sketchLocked: boolean;
+  onToggleSketchLock: () => void;
+  tacticalMarkers: TacticalMarker[];
+  activePinPlacement: TacticalMarkerKind | null;
   onChangeView: (nextViewCenter: GeoPoint, nextZoom?: number) => void;
-  onTapMoveSpill: (newCenter: GeoPoint) => void;
+  onTapMap: (tappedPoint: GeoPoint) => void;
   onZoomIn: () => void;
   onZoomOut: () => void;
   onSnapToMyGps: () => void;
@@ -208,8 +234,12 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
   mapRotationDeg,
   rotateMapWithCompass,
   onToggleRotateMap,
+  sketchLocked,
+  onToggleSketchLock,
+  tacticalMarkers,
+  activePinPlacement,
   onChangeView,
-  onTapMoveSpill,
+  onTapMap,
   onZoomIn,
   onZoomOut,
   onSnapToMyGps,
@@ -225,6 +255,7 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
   const [tileErrors, setTileErrors] = useState(0);
   const [tilesLoaded, setTilesLoaded] = useState(0);
   const [hasEverLoadedTile, setHasEverLoadedTile] = useState(false);
+  const [mapButtonsCollapsed, setMapButtonsCollapsed] = useState(false);
 
   const canvasWrapRef = useRef<React.ComponentRef<typeof View> | null>(null);
   const canvasCenterPageRef = useRef<{ x: number; y: number }>({ x: 170, y: 240 });
@@ -280,7 +311,7 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
     height: size.height,
     mapRotationDeg,
     onChangeView,
-    onTapMoveSpill,
+    onTapMap,
   });
   gestureStateRef.current = {
     viewCenter,
@@ -289,7 +320,7 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
     height: size.height,
     mapRotationDeg,
     onChangeView,
-    onTapMoveSpill,
+    onTapMap,
   };
 
   const interactionRef = useRef<{
@@ -484,7 +515,7 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
             const tappedWorldX = world.x + localTap.dx;
             const tappedWorldY = world.y + localTap.dy;
             const tappedPoint = worldPxToLatLon(tappedWorldX, tappedWorldY, st.zoom);
-            st.onTapMoveSpill(tappedPoint);
+            st.onTapMap(tappedPoint);
           } else if (cur.moved) {
             const hasChange =
               Math.abs(cur.curTx) > 0.5 ||
@@ -666,6 +697,65 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
     if (!windArrowTip || downwindDeg === null) return null;
     return buildWindArrowheadPoints(windArrowTip.x, windArrowTip.y, downwindDeg, 16);
   }, [windArrowTip, downwindDeg]);
+
+  const upwindApproach = useMemo(() => {
+    if (downwindDeg === null) return null;
+    return computeUpwindApproachGeometry({
+      spillX,
+      spillY,
+      downwindDeg,
+      yellowPx,
+      greenPx,
+      windReachPx,
+      canvasWidth: size.width,
+      canvasHeight: size.height,
+    });
+  }, [
+    downwindDeg,
+    spillX,
+    spillY,
+    yellowPx,
+    greenPx,
+    windReachPx,
+    size.width,
+    size.height,
+  ]);
+
+  const markerScreenPoints = useMemo(() => {
+    if (!tacticalMarkers.length) return [];
+    const totalsByKind: Record<TacticalMarkerKind, number> = {
+      command: 0,
+      decon: 0,
+      water: 0,
+    };
+    for (const m of tacticalMarkers) {
+      totalsByKind[m.kind] += 1;
+    }
+    const seenByKind: Record<TacticalMarkerKind, number> = {
+      command: 0,
+      decon: 0,
+      water: 0,
+    };
+    return tacticalMarkers.map((marker) => {
+      const idxInKind = seenByKind[marker.kind];
+      seenByKind[marker.kind] += 1;
+      const totalInKind = totalsByKind[marker.kind];
+      const mWorld = latLonToWorldPx(marker.point.lat, marker.point.lon, zoom);
+      return {
+        key: marker.id ?? `${marker.kind}-${idxInKind}`,
+        marker,
+        meta: TACTICAL_MARKER_META[marker.kind],
+        badgeLabel: formatTacticalPinBadge(
+          marker.kind,
+          idxInKind,
+          totalInKind,
+          language
+        ),
+        x: surfaceW / 2 + (mWorld.x - viewWorld.x),
+        y: surfaceH / 2 + (mWorld.y - viewWorld.y),
+      };
+    });
+  }, [tacticalMarkers, zoom, surfaceW, surfaceH, viewWorld.x, viewWorld.y, language]);
 
   const isOfflineFallback =
     tiles.length > 0 && tileErrors >= tiles.length && tilesLoaded === 0;
@@ -1062,6 +1152,124 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
             </>
           )}
 
+          {/* Green Upwind Approach Arrow & Label ("PRISTOP (PROTI VETRU)") when wind direction is set */}
+          {upwindApproach && (
+            <>
+              <Line
+                x1={upwindApproach.startX}
+                y1={upwindApproach.startY}
+                x2={upwindApproach.tipX}
+                y2={upwindApproach.tipY}
+                stroke="#052E16"
+                strokeOpacity={0.85}
+                strokeWidth={6.5}
+                strokeLinecap="round"
+              />
+              <Line
+                x1={upwindApproach.startX}
+                y1={upwindApproach.startY}
+                x2={upwindApproach.tipX}
+                y2={upwindApproach.tipY}
+                stroke="#4ADE80"
+                strokeWidth={3.4}
+                strokeLinecap="round"
+              />
+              <Polygon
+                points={upwindApproach.arrowheadPoints}
+                fill="#4ADE80"
+                stroke="#052E16"
+                strokeWidth={2}
+                strokeLinejoin="round"
+              />
+              <G
+                rotation={mapRotationDeg}
+                origin={`${upwindApproach.labelX}, ${upwindApproach.labelY}`}
+              >
+                <Rect
+                  x={upwindApproach.labelX - (isEn ? 58 : 70)}
+                  y={upwindApproach.labelY - 10}
+                  width={isEn ? 116 : 140}
+                  height={20}
+                  rx={6}
+                  fill="rgba(5, 46, 22, 0.92)"
+                  stroke="#4ADE80"
+                  strokeWidth={1.4}
+                />
+                <SvgText
+                  x={upwindApproach.labelX}
+                  y={upwindApproach.labelY + 3.5}
+                  fill="#DCFCE7"
+                  fontSize={9.5}
+                  fontWeight="900"
+                  textAnchor="middle"
+                >
+                  {isEn ? "APPROACH (UPWIND)" : "PRISTOP (PROTI VETRU)"}
+                </SvgText>
+              </G>
+            </>
+          )}
+
+          {/* Placed Tactical Pins (Command Post, Decontamination, multiple Water Sources) */}
+          {markerScreenPoints.map(({ key, meta, badgeLabel, x, y }) => {
+            const pillW = Math.max(34, Math.round(badgeLabel.length * 7.2 + 12));
+            return (
+              <G
+                key={key}
+                rotation={mapRotationDeg}
+                origin={`${x}, ${y}`}
+              >
+                {/* Pin stem & ground anchor */}
+                <Line
+                  x1={x}
+                  y1={y}
+                  x2={x}
+                  y2={y - 16}
+                  stroke="#090D12"
+                  strokeWidth={4.2}
+                  strokeLinecap="round"
+                />
+                <Line
+                  x1={x}
+                  y1={y}
+                  x2={x}
+                  y2={y - 16}
+                  stroke="#FFFFFF"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+                <Circle
+                  cx={x}
+                  cy={y}
+                  r={4.5}
+                  fill={meta.fill}
+                  stroke="#FFFFFF"
+                  strokeWidth={2}
+                />
+                {/* Crisp high-contrast pin badge */}
+                <Rect
+                  x={x - pillW / 2}
+                  y={y - 36}
+                  width={pillW}
+                  height={21}
+                  rx={6}
+                  fill={meta.fill}
+                  stroke={meta.stroke}
+                  strokeWidth={1.8}
+                />
+                <SvgText
+                  x={x}
+                  y={y - 22}
+                  fill={meta.textColor}
+                  fontSize={10}
+                  fontWeight="900"
+                  textAnchor="middle"
+                >
+                  {badgeLabel}
+                </SvgText>
+              </G>
+            );
+          })}
+
           {/* Spill Origin Target Crosshair */}
           <Circle
             cx={spillX}
@@ -1176,107 +1384,200 @@ const SatelliteZoneCanvas = React.memo(function SatelliteZoneCanvas({
       {/* Unrotated Touch Gesture Layer (1-finger pan, 2-finger pinch, tap to place spill) */}
       <View style={StyleSheet.absoluteFill} {...panResponder.panHandlers} />
 
-      {/* Top-Left: Gesture usage hint pill (excluded from exported zone sketch snapshot) */}
-      <View style={styles.overlayTopLeft} pointerEvents="none">
-        <View style={styles.hintPill}>
-          <Text style={styles.hintPillText}>
-            {isEn
-              ? "Drag: pan · Pinch: zoom · Tap: spill center"
-              : "Povleci: premik · Ščip: zoom · Tap: center izliva"}
-          </Text>
+      {/* Top-Left: Gesture usage / Lock / Pin-placement HUD pill (excluded from PNG snapshot) */}
+      {(!mapButtonsCollapsed || sketchLocked || activePinPlacement !== null) && (
+        <View style={styles.overlayTopLeft} pointerEvents="none">
+          <View
+            style={[
+              styles.hintPill,
+              sketchLocked && {
+                backgroundColor: "rgba(120, 53, 15, 0.92)",
+                borderWidth: 1.2,
+                borderColor: "#F59E0B",
+              },
+              !sketchLocked &&
+                activePinPlacement && {
+                  backgroundColor: "rgba(30, 58, 138, 0.94)",
+                  borderWidth: 1.2,
+                  borderColor: "#60A5FA",
+                },
+            ]}
+          >
+            <Text style={styles.hintPillText}>
+              {sketchLocked
+                ? isEn
+                  ? "Sketch locked · spill center protected"
+                  : "Skica zaklenjena · center izliva zaščiten"
+                : activePinPlacement === "water"
+                  ? isEn
+                    ? "Tap map to add water sources"
+                    : "Tapnite karto za dodajanje vodnih virov"
+                  : activePinPlacement
+                    ? isEn
+                      ? `Tap map to place: ${TACTICAL_MARKER_META[activePinPlacement].nameEn}`
+                      : `Tapnite karto za postavitev: ${TACTICAL_MARKER_META[activePinPlacement].nameSl}`
+                    : isEn
+                      ? "Drag: pan · Pinch: zoom · Tap: spill center"
+                      : "Povleci: premik · Ščip: zoom · Tap: center izliva"}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
 
-      {/* Bottom-Right: Glove-Friendly Quick Map Controls (Center on Spill, GPS, +, -) */}
+      {/* Bottom-Right: Collapsible Glove-Friendly Quick Map Controls */}
       <View style={styles.overlayBottomRight}>
+        {!mapButtonsCollapsed && (
+          <>
+            <Pressable
+              onPress={onToggleSketchLock}
+              style={[
+                styles.zoomBtn,
+                {
+                  backgroundColor: sketchLocked
+                    ? "rgba(217, 119, 6, 0.92)"
+                    : "rgba(9, 13, 18, 0.86)",
+                  borderColor: sketchLocked ? "#FDE68A" : palette.borderStrong,
+                },
+              ]}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: sketchLocked }}
+              accessibilityLabel={
+                isEn
+                  ? "Lock sketch to prevent accidental spill center taps"
+                  : "Zakleni skico pred nenamernimi dotiki centra izliva"
+              }
+            >
+              {sketchLocked ? (
+                <Lock size={18} color="#FFFFFF" strokeWidth={2.6} />
+              ) : (
+                <Unlock size={18} color="#F8FAFC" strokeWidth={2.4} />
+              )}
+            </Pressable>
+            <Pressable
+              onPress={onCenterOnSpill}
+              style={[
+                styles.zoomBtn,
+                {
+                  backgroundColor: "rgba(9, 13, 18, 0.86)",
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+              accessibilityLabel={isEn ? "Center on spill" : "Centriraj na izliv"}
+            >
+              <Crosshair size={18} color="#EF4444" strokeWidth={2.5} />
+            </Pressable>
+            <Pressable
+              onPress={onSnapToMyGps}
+              style={[
+                styles.zoomBtn,
+                {
+                  backgroundColor: "rgba(9, 13, 18, 0.86)",
+                  borderColor: palette.infoBorder,
+                },
+              ]}
+              accessibilityLabel={isEn ? "Center on my GPS" : "Center na moj GPS"}
+            >
+              {gpsLoading ? (
+                <ActivityIndicator size="small" color="#38BDF8" />
+              ) : (
+                <LocateFixed size={18} color="#38BDF8" strokeWidth={2.5} />
+              )}
+            </Pressable>
+            <Pressable
+              onPress={onToggleRotateMap}
+              style={[
+                styles.zoomBtn,
+                {
+                  backgroundColor: rotateMapWithCompass
+                    ? "rgba(2, 132, 199, 0.36)"
+                    : "rgba(9, 13, 18, 0.86)",
+                  borderColor: rotateMapWithCompass
+                    ? "#38BDF8"
+                    : palette.borderStrong,
+                },
+              ]}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: rotateMapWithCompass }}
+              accessibilityLabel={
+                isEn
+                  ? "Rotate map with compass (heading up)"
+                  : "Vrti zemljevid s kompasom (smer pogleda gor)"
+              }
+            >
+              <View
+                style={{
+                  transform: [{ rotate: `${-mapRotationDeg}deg` }],
+                }}
+              >
+                <Compass
+                  size={18}
+                  color={rotateMapWithCompass ? "#38BDF8" : "#F8FAFC"}
+                  strokeWidth={2.5}
+                />
+              </View>
+            </Pressable>
+            <Pressable
+              onPress={onZoomIn}
+              style={[
+                styles.zoomBtn,
+                {
+                  backgroundColor: "rgba(9, 13, 18, 0.86)",
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+              accessibilityLabel={isEn ? "Zoom in" : "Približaj"}
+            >
+              <Plus size={19} color="#F8FAFC" strokeWidth={2.6} />
+            </Pressable>
+            <Pressable
+              onPress={onZoomOut}
+              style={[
+                styles.zoomBtn,
+                {
+                  backgroundColor: "rgba(9, 13, 18, 0.86)",
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+              accessibilityLabel={isEn ? "Zoom out" : "Oddalji"}
+            >
+              <Minus size={19} color="#F8FAFC" strokeWidth={2.6} />
+            </Pressable>
+          </>
+        )}
         <Pressable
-          onPress={onCenterOnSpill}
+          onPress={() => setMapButtonsCollapsed((v) => !v)}
           style={[
             styles.zoomBtn,
             {
-              backgroundColor: "rgba(9, 13, 18, 0.86)",
-              borderColor: palette.borderStrong,
-            },
-          ]}
-          accessibilityLabel={isEn ? "Center on spill" : "Centriraj na izliv"}
-        >
-          <Crosshair size={18} color="#EF4444" strokeWidth={2.5} />
-        </Pressable>
-        <Pressable
-          onPress={onSnapToMyGps}
-          style={[
-            styles.zoomBtn,
-            {
-              backgroundColor: "rgba(9, 13, 18, 0.86)",
-              borderColor: palette.infoBorder,
-            },
-          ]}
-          accessibilityLabel={isEn ? "Center on my GPS" : "Center na moj GPS"}
-        >
-          {gpsLoading ? (
-            <ActivityIndicator size="small" color="#38BDF8" />
-          ) : (
-            <LocateFixed size={18} color="#38BDF8" strokeWidth={2.5} />
-          )}
-        </Pressable>
-        <Pressable
-          onPress={onToggleRotateMap}
-          style={[
-            styles.zoomBtn,
-            {
-              backgroundColor: rotateMapWithCompass
-                ? "rgba(2, 132, 199, 0.36)"
+              backgroundColor: mapButtonsCollapsed
+                ? sketchLocked
+                  ? "rgba(217, 119, 6, 0.88)"
+                  : "rgba(9, 13, 18, 0.72)"
                 : "rgba(9, 13, 18, 0.86)",
-              borderColor: rotateMapWithCompass
-                ? "#38BDF8"
+              borderColor: mapButtonsCollapsed
+                ? sketchLocked
+                  ? "#FDE68A"
+                  : "rgba(148, 163, 184, 0.45)"
                 : palette.borderStrong,
             },
           ]}
           accessibilityRole="switch"
-          accessibilityState={{ checked: rotateMapWithCompass }}
+          accessibilityState={{ checked: !mapButtonsCollapsed }}
           accessibilityLabel={
-            isEn
-              ? "Rotate map with compass (heading up)"
-              : "Vrti zemljevid s kompasom (smer pogleda gor)"
+            mapButtonsCollapsed
+              ? isEn
+                ? "Show map buttons"
+                : "Prikaži gumbe na karti"
+              : isEn
+                ? "Hide map buttons"
+                : "Skrij gumbe na karti"
           }
         >
-          <View
-            style={{
-              transform: [{ rotate: `${-mapRotationDeg}deg` }],
-            }}
-          >
-            <Compass
-              size={18}
-              color={rotateMapWithCompass ? "#38BDF8" : "#F8FAFC"}
-              strokeWidth={2.5}
-            />
-          </View>
-        </Pressable>
-        <Pressable
-          onPress={onZoomIn}
-          style={[
-            styles.zoomBtn,
-            {
-              backgroundColor: "rgba(9, 13, 18, 0.86)",
-              borderColor: palette.borderStrong,
-            },
-          ]}
-          accessibilityLabel={isEn ? "Zoom in" : "Približaj"}
-        >
-          <Plus size={19} color="#F8FAFC" strokeWidth={2.6} />
-        </Pressable>
-        <Pressable
-          onPress={onZoomOut}
-          style={[
-            styles.zoomBtn,
-            {
-              backgroundColor: "rgba(9, 13, 18, 0.86)",
-              borderColor: palette.borderStrong,
-            },
-          ]}
-          accessibilityLabel={isEn ? "Zoom out" : "Oddalji"}
-        >
-          <Minus size={19} color="#F8FAFC" strokeWidth={2.6} />
+          {mapButtonsCollapsed ? (
+            <Eye size={17} color="#F8FAFC" strokeWidth={2.4} />
+          ) : (
+            <EyeOff size={16} color="#94A3B8" strokeWidth={2.3} />
+          )}
         </Pressable>
       </View>
     </View>
@@ -1299,6 +1600,7 @@ export function ZoneMapCard({
 }: ZoneMapCardProps) {
   const { palette, mode } = useTheme();
   const { language, keepScreenAwake } = useAppPreferences();
+  const { notifyAction } = useWalkthrough();
   const isEn = language === "en";
   const isDark = mode === "dark";
 
@@ -1334,6 +1636,12 @@ export function ZoneMapCard({
   const [compassUnavailable, setCompassUnavailable] = useState(false);
   const [locationPermGranted, setLocationPermGranted] = useState(false);
   const [rotateMapWithCompass, setRotateMapWithCompass] = useState(false);
+  const [sketchLocked, setSketchLocked] = useState(false);
+  const [mapFullscreen, setMapFullscreen] = useState(false);
+  const [fullscreenPinsOpen, setFullscreenPinsOpen] = useState(false);
+  const [tacticalMarkers, setTacticalMarkers] = useState<TacticalMarker[]>([]);
+  const [activePinPlacement, setActivePinPlacement] =
+    useState<TacticalMarkerKind | null>(null);
   const compassActiveRef = useRef(false);
   compassActiveRef.current = compassActive;
   const latestHeadingRef = useRef<ResolvedCompassHeading | null>(null);
@@ -1700,6 +2008,7 @@ export function ZoneMapCard({
 
   // Acquire GPS only when user opens the full-screen zone sketch
   const handleOpenModal = () => {
+    notifyAction("zone-map-opened");
     setModalOpen(true);
     if (gpsStatus === "idle") {
       requestGpsFix(false);
@@ -1728,13 +2037,77 @@ export function ZoneMapCard({
     setViewCenter(spillCenter);
   }, [spillCenter]);
 
-  const handleTapMoveSpill = useCallback((newPoint: GeoPoint) => {
-    setSpillCenter(newPoint);
-    setIsManualCenter(true);
-    syncCoordInputs(newPoint);
+  const handleToggleSketchLock = useCallback(() => {
+    setSketchLocked((prev) => {
+      const next = !prev;
+      if (next) {
+        setActivePinPlacement(null);
+      }
+      return next;
+    });
   }, []);
 
+  const handleSelectPinPlacement = useCallback(
+    (kind: TacticalMarkerKind) => {
+      if (sketchLocked) {
+        showShareFeedback(
+          {
+            tone: "warning",
+            text: isEn
+              ? "Sketch is locked — tap the lock button on the map to place or move tactical pins."
+              : "Skica je zaklenjena — najprej odklenite ključavnico na karti za postavitev taktičnih točk.",
+          },
+          3500
+        );
+        return;
+      }
+      setActivePinPlacement((prev) => (prev === kind ? null : kind));
+    },
+    [sketchLocked, showShareFeedback, isEn]
+  );
+
+  const handleRemoveTacticalPin = useCallback((kind: TacticalMarkerKind) => {
+    setTacticalMarkers((prev) => removeTacticalMarker(prev, kind));
+    setActivePinPlacement((prev) => (prev === kind ? null : prev));
+  }, []);
+
+  const handleUndoLastWaterPin = useCallback(() => {
+    setTacticalMarkers((prev) => removeLastTacticalMarker(prev, "water"));
+  }, []);
+
+  const handleClearTacticalPins = useCallback(() => {
+    setTacticalMarkers([]);
+    setActivePinPlacement(null);
+  }, []);
+
+  const handleTapMap = useCallback(
+    (tappedPoint: GeoPoint) => {
+      const action = resolveMapTapAction({
+        sketchLocked,
+        activePinPlacement,
+      });
+      if (action.type === "ignored-locked") {
+        return;
+      }
+      if (action.type === "place-pin") {
+        setTacticalMarkers((prev) =>
+          upsertTacticalMarker(prev, action.kind, tappedPoint)
+        );
+        // Keep placement active for multi-pin water sources so user can drop several in a row
+        if (!TACTICAL_MARKER_META[action.kind].allowMultiple) {
+          setActivePinPlacement(null);
+        }
+        return;
+      }
+      setSpillCenter(tappedPoint);
+      setIsManualCenter(true);
+      syncCoordInputs(tappedPoint);
+    },
+    [sketchLocked, activePinPlacement]
+  );
+
   const handleNudge = (eastM: number, northM: number) => {
+    if (sketchLocked) return;
     setSpillCenter((prev) => {
       const next = offsetGeoPoint(prev, eastM, northM);
       setViewCenter(next);
@@ -1746,17 +2119,20 @@ export function ZoneMapCard({
 
   const handleSnapToMyGps = () => {
     if (userGps) {
-      setSpillCenter({ lat: userGps.lat, lon: userGps.lon });
+      if (!sketchLocked) {
+        setSpillCenter({ lat: userGps.lat, lon: userGps.lon });
+        setIsManualCenter(false);
+        syncCoordInputs(userGps);
+      }
       setViewCenter({ lat: userGps.lat, lon: userGps.lon });
-      setIsManualCenter(false);
-      syncCoordInputs(userGps);
-      requestGpsFix(true);
+      requestGpsFix(!sketchLocked);
     } else {
-      requestGpsFix(true);
+      requestGpsFix(!sketchLocked);
     }
   };
 
   const handleApplyManualCoords = () => {
+    if (sketchLocked) return;
     const combined = latInput.trim();
     let parsedLat: number;
     let parsedLon: number;
@@ -1849,6 +2225,7 @@ export function ZoneMapCard({
         zones,
         wind: selectedWind,
         windSpeedMs: activeWindSpeedMs,
+        tacticalMarkers,
         scenario,
         language,
       }),
@@ -1864,6 +2241,7 @@ export function ZoneMapCard({
       zones,
       selectedWind,
       activeWindSpeedMs,
+      tacticalMarkers,
       scenario,
       language,
     ]
@@ -2011,8 +2389,15 @@ export function ZoneMapCard({
   const handleCloseModal = () => {
     stopCompassWatch();
     showShareFeedback(null, 0);
+    setFullscreenPinsOpen(false);
+    setMapFullscreen(false);
     setModalOpen(false);
   };
+
+  const waterMarkerCount = useMemo(
+    () => tacticalMarkers.filter((m) => m.kind === "water").length,
+    [tacticalMarkers]
+  );
 
   const gpsChipLabel =
     gpsStatus === "locating"
@@ -2158,22 +2543,68 @@ export function ZoneMapCard({
                 {zones.sourceLabel} · {gpsChipLabel}
               </Text>
             </View>
-            <Pressable
-              onPress={handleCloseModal}
-              style={[
-                styles.modalCloseBtn,
-                {
-                  backgroundColor: palette.surfaceElevated,
-                  borderColor: palette.borderStrong,
-                },
-              ]}
-              accessibilityLabel={isEn ? "Close zone sketch" : "Zapri skico con"}
-            >
-              <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
-            </Pressable>
+            <View style={styles.modalHeaderBtns}>
+              <Pressable
+                onPress={() =>
+                  setMapFullscreen((v) => {
+                    if (v) setFullscreenPinsOpen(false);
+                    return !v;
+                  })
+                }
+                style={[
+                  styles.modalHeaderIconBtn,
+                  {
+                    backgroundColor: mapFullscreen
+                      ? palette.accent
+                      : palette.surfaceElevated,
+                    borderColor: mapFullscreen
+                      ? palette.accent
+                      : palette.borderStrong,
+                  },
+                ]}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: mapFullscreen }}
+                accessibilityLabel={
+                  mapFullscreen
+                    ? isEn
+                      ? "Exit fullscreen map and show controls"
+                      : "Izhod iz celozaslonskega zemljevida in prikaz kontrol"
+                    : isEn
+                      ? "Expand map to fullscreen"
+                      : "Razširi zemljevid čez celoten zaslon"
+                }
+              >
+                {mapFullscreen ? (
+                  <Minimize2
+                    size={18}
+                    color={palette.accentText}
+                    strokeWidth={2.5}
+                  />
+                ) : (
+                  <Maximize2
+                    size={18}
+                    color={palette.textPrimary}
+                    strokeWidth={2.5}
+                  />
+                )}
+              </Pressable>
+              <Pressable
+                onPress={handleCloseModal}
+                style={[
+                  styles.modalCloseBtn,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.borderStrong,
+                  },
+                ]}
+                accessibilityLabel={isEn ? "Close zone sketch" : "Zapri skico con"}
+              >
+                <X size={20} color={palette.textPrimary} strokeWidth={2.5} />
+              </Pressable>
+            </View>
           </View>
 
-          {/* Main Full-Height Interactive Satellite Canvas (Gesture-first, zero ScrollView conflict!) */}
+          {/* Main Full-Height Interactive Satellite Canvas (expands full-height in fullscreen mode) */}
           <View style={styles.mapFlexContainer}>
             <SatelliteZoneCanvas
               zones={zones}
@@ -2198,8 +2629,12 @@ export function ZoneMapCard({
               }
               rotateMapWithCompass={rotateMapWithCompass}
               onToggleRotateMap={handleToggleRotateMap}
+              sketchLocked={sketchLocked}
+              onToggleSketchLock={handleToggleSketchLock}
+              tacticalMarkers={tacticalMarkers}
+              activePinPlacement={activePinPlacement}
               onChangeView={handleChangeView}
-              onTapMoveSpill={handleTapMoveSpill}
+              onTapMap={handleTapMap}
               onZoomIn={handleZoomIn}
               onZoomOut={handleZoomOut}
               onSnapToMyGps={handleSnapToMyGps}
@@ -2209,9 +2644,234 @@ export function ZoneMapCard({
               onCanvasSizeChange={handleCanvasSizeChange}
               snapshotBanner={snapshotBanner}
             />
+
+            {/* Compact Floating Fullscreen Footer Controls & Tactical Pin Menu (excluded from PNG snapshot) */}
+            {mapFullscreen && !capturingSnapshot && (
+              <View style={styles.fullscreenFooterOverlay} pointerEvents="box-none">
+                {fullscreenPinsOpen && (
+                  <View
+                    style={[
+                      styles.fullscreenPinsMenu,
+                      {
+                        backgroundColor: "rgba(9, 13, 18, 0.94)",
+                        borderColor: palette.borderStrong,
+                      },
+                    ]}
+                  >
+                    <View style={styles.fullscreenPinsMenuHeader}>
+                      <Text style={styles.fullscreenPinsMenuTitle}>
+                        {isEn ? "Tactical Markers" : "Taktične točke"}
+                      </Text>
+                      {tacticalMarkers.length > 0 && (
+                        <Pressable
+                          onPress={handleClearTacticalPins}
+                          style={styles.clearPinsBtn}
+                        >
+                          <Trash2 size={12} color="#FCA5A5" strokeWidth={2.4} />
+                          <Text style={styles.fullscreenClearText}>
+                            {isEn ? "Clear all" : "Počisti"}
+                          </Text>
+                        </Pressable>
+                      )}
+                    </View>
+                    <View style={styles.tacticalPinsRow}>
+                      {TACTICAL_MARKER_ORDER.map((kind) => {
+                        const meta = TACTICAL_MARKER_META[kind];
+                        const placed = tacticalMarkers.some((m) => m.kind === kind);
+                        const isPlacing = activePinPlacement === kind;
+                        const IconComp =
+                          kind === "command"
+                            ? Flag
+                            : kind === "decon"
+                              ? Shield
+                              : Droplet;
+                        return (
+                          <Pressable
+                            key={`fs-${kind}`}
+                            onPress={() => {
+                              handleSelectPinPlacement(kind);
+                              setFullscreenPinsOpen(false);
+                            }}
+                            style={[
+                              styles.tacticalPinBtn,
+                              {
+                                backgroundColor: isPlacing
+                                  ? meta.fill
+                                  : "rgba(18, 25, 35, 0.95)",
+                                borderColor:
+                                  isPlacing || placed
+                                    ? meta.fill
+                                    : "rgba(148, 163, 184, 0.4)",
+                              },
+                            ]}
+                          >
+                            <IconComp
+                              size={14}
+                              color={isPlacing ? "#FFFFFF" : meta.fill}
+                              strokeWidth={2.5}
+                            />
+                            <Text
+                              style={styles.fullscreenPinBtnText}
+                              numberOfLines={1}
+                              adjustsFontSizeToFit
+                              minimumFontScale={0.78}
+                            >
+                              {kind === "water"
+                                ? isEn
+                                  ? waterMarkerCount > 0
+                                    ? `Water (${waterMarkerCount})`
+                                    : "Water"
+                                  : waterMarkerCount > 0
+                                    ? `Voda (${waterMarkerCount})`
+                                    : "Vodni vir"
+                                : `${placed ? "✓ " : ""}${
+                                    isEn ? meta.shortEn : meta.shortSl
+                                  }`}
+                            </Text>
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                )}
+
+                {activePinPlacement && (
+                  <View
+                    style={[
+                      styles.fullscreenPinBar,
+                      {
+                        backgroundColor: "rgba(9, 13, 18, 0.92)",
+                        borderColor: TACTICAL_MARKER_META[activePinPlacement].fill,
+                      },
+                    ]}
+                  >
+                    <Text style={styles.fullscreenPinBarText} numberOfLines={1}>
+                      {activePinPlacement === "water"
+                        ? isEn
+                          ? `Water Sources (${waterMarkerCount})`
+                          : `Vodni viri (${waterMarkerCount})`
+                        : isEn
+                          ? TACTICAL_MARKER_META[activePinPlacement].nameEn
+                          : TACTICAL_MARKER_META[activePinPlacement].nameSl}
+                    </Text>
+                    <View style={styles.fullscreenPinBarActions}>
+                      {activePinPlacement === "water" && waterMarkerCount > 0 && (
+                        <Pressable
+                          onPress={handleUndoLastWaterPin}
+                          style={styles.fullscreenSmallBtn}
+                        >
+                          <Text style={styles.fullscreenSmallBtnText}>
+                            {isEn ? "Undo" : "Razveljavi"}
+                          </Text>
+                        </Pressable>
+                      )}
+                      {activePinPlacement !== "water" &&
+                        tacticalMarkers.some(
+                          (m) => m.kind === activePinPlacement
+                        ) && (
+                          <Pressable
+                            onPress={() =>
+                              handleRemoveTacticalPin(activePinPlacement)
+                            }
+                            style={styles.fullscreenSmallBtn}
+                          >
+                            <Text style={styles.fullscreenSmallBtnText}>
+                              {isEn ? "Remove" : "Odstrani"}
+                            </Text>
+                          </Pressable>
+                        )}
+                      <Pressable
+                        onPress={() => setActivePinPlacement(null)}
+                        style={[
+                          styles.fullscreenSmallBtn,
+                          { backgroundColor: palette.accent, borderColor: palette.accent },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.fullscreenSmallBtnText,
+                            { color: palette.accentText },
+                          ]}
+                        >
+                          {isEn ? "Done" : "Končaj"}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
+
+                <View style={styles.fullscreenBottomRow}>
+                  <Pressable
+                    onPress={() => setFullscreenPinsOpen((v) => !v)}
+                    style={[
+                      styles.showControlsPill,
+                      {
+                        backgroundColor:
+                          fullscreenPinsOpen || activePinPlacement !== null
+                            ? "rgba(37, 99, 235, 0.92)"
+                            : "rgba(9, 13, 18, 0.9)",
+                        borderColor:
+                          fullscreenPinsOpen || activePinPlacement !== null
+                            ? "#93C5FD"
+                            : palette.borderStrong,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isEn
+                        ? "Open tactical markers menu"
+                        : "Odpri meni taktičnih točk"
+                    }
+                  >
+                    <Flag
+                      size={14}
+                      color={
+                        fullscreenPinsOpen || activePinPlacement !== null
+                          ? "#FFFFFF"
+                          : "#38BDF8"
+                      }
+                      strokeWidth={2.6}
+                    />
+                    <Text style={styles.showControlsPillText}>
+                      {tacticalMarkers.length > 0
+                        ? isEn
+                          ? `Markers (${tacticalMarkers.length})`
+                          : `Točke (${tacticalMarkers.length})`
+                        : isEn
+                          ? "Markers"
+                          : "Taktične točke"}
+                    </Text>
+                  </Pressable>
+
+                  <Pressable
+                    onPress={() => {
+                      setFullscreenPinsOpen(false);
+                      setMapFullscreen(false);
+                    }}
+                    style={[
+                      styles.showControlsPill,
+                      {
+                        backgroundColor: "rgba(9, 13, 18, 0.9)",
+                        borderColor: palette.borderStrong,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      isEn ? "Show map controls panel" : "Prikaži nadzorno ploščo"
+                    }
+                  >
+                    <ChevronUp size={15} color="#FF8200" strokeWidth={2.8} />
+                    <Text style={styles.showControlsPillText}>
+                      {isEn ? "Controls" : "Kontrole"}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
           </View>
 
-          {/* Compact Bottom Tactical Panel */}
+          {/* Compact Bottom Tactical Panel (hidden when map is in fullscreen mode) */}
+          {!mapFullscreen && (
           <View
             style={[
               styles.bottomPanel,
@@ -2888,6 +3548,236 @@ export function ZoneMapCard({
                 </View>
               )}
 
+              {/* Tactical Pins Section (Command Post, Decontamination, Hydrant / Water) */}
+              <View
+                style={[
+                  styles.tacticalPinsSection,
+                  {
+                    backgroundColor: palette.surfaceElevated,
+                    borderColor: palette.border,
+                  },
+                ]}
+              >
+                <View style={styles.tacticalPinsHeader}>
+                  <View style={styles.toolsToggleLeft}>
+                    <Flag size={13} color={palette.accent} strokeWidth={2.5} />
+                    <Text
+                      style={[
+                        styles.tacticalPinsHeading,
+                        { color: palette.textSecondary },
+                      ]}
+                    >
+                      {isEn ? "Tactical Markers" : "Taktične točke"}
+                    </Text>
+                  </View>
+                  {tacticalMarkers.length > 0 && (
+                    <Pressable
+                      onPress={handleClearTacticalPins}
+                      style={styles.clearPinsBtn}
+                      accessibilityRole="button"
+                      accessibilityLabel={
+                        isEn ? "Clear all tactical markers" : "Počisti vse taktične točke"
+                      }
+                    >
+                      <Trash2 size={12} color={palette.dangerText} strokeWidth={2.4} />
+                      <Text
+                        style={[
+                          styles.clearPinsText,
+                          { color: palette.dangerText },
+                        ]}
+                      >
+                        {isEn ? "Clear" : "Počisti"}
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
+
+                <View style={styles.tacticalPinsRow}>
+                  {TACTICAL_MARKER_ORDER.map((kind) => {
+                    const meta = TACTICAL_MARKER_META[kind];
+                    const placed = tacticalMarkers.some((m) => m.kind === kind);
+                    const isPlacing = activePinPlacement === kind;
+                    const IconComp =
+                      kind === "command"
+                        ? Flag
+                        : kind === "decon"
+                          ? Shield
+                          : Droplet;
+                    return (
+                      <Pressable
+                        key={kind}
+                        onPress={() => handleSelectPinPlacement(kind)}
+                        style={({ pressed }) => [
+                          styles.tacticalPinBtn,
+                          {
+                            backgroundColor: isPlacing
+                              ? meta.fill
+                              : placed
+                                ? palette.surface
+                                : palette.surface,
+                            borderColor:
+                              isPlacing || placed
+                                ? meta.fill
+                                : palette.borderStrong,
+                            opacity: pressed ? 0.85 : 1,
+                          },
+                        ]}
+                        accessibilityRole="button"
+                        accessibilityLabel={isEn ? meta.nameEn : meta.nameSl}
+                      >
+                        <IconComp
+                          size={14}
+                          color={isPlacing ? "#FFFFFF" : meta.fill}
+                          strokeWidth={2.5}
+                        />
+                        <Text
+                          style={[
+                            styles.tacticalPinBtnText,
+                            {
+                              color: isPlacing
+                                ? "#FFFFFF"
+                                : palette.textPrimary,
+                            },
+                          ]}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.8}
+                        >
+                          {kind === "water"
+                            ? isEn
+                              ? waterMarkerCount > 0
+                                ? `Water (${waterMarkerCount})`
+                                : "Water Source"
+                              : waterMarkerCount > 0
+                                ? `Vodni vir (${waterMarkerCount})`
+                                : "Vodni vir"
+                            : `${placed ? "✓ " : ""}${
+                                isEn ? meta.shortEn : meta.shortSl
+                              }`}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {activePinPlacement && (
+                  <View
+                    style={[
+                      styles.pinPlacementBanner,
+                      {
+                        backgroundColor: palette.infoBg,
+                        borderColor: palette.infoBorder,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.pinPlacementText,
+                        { color: palette.infoText },
+                      ]}
+                    >
+                      {activePinPlacement === "water"
+                        ? isEn
+                          ? `Tap the map to add water sources (${waterMarkerCount} placed — tap multiple times).`
+                          : `Tapnite karto za dodajanje vodnih virov (${waterMarkerCount} označenih — lahko dodate več zapored).`
+                        : isEn
+                          ? `Tap the map to place ${TACTICAL_MARKER_META[activePinPlacement].nameEn}.`
+                          : `Tapnite karto za postavitev: ${TACTICAL_MARKER_META[activePinPlacement].nameSl}.`}
+                    </Text>
+                    <View style={styles.pinPlacementActions}>
+                      {activePinPlacement === "water" && waterMarkerCount > 0 && (
+                        <Pressable
+                          onPress={handleUndoLastWaterPin}
+                          style={[
+                            styles.pinBannerActionBtn,
+                            {
+                              backgroundColor: palette.surface,
+                              borderColor: palette.borderStrong,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.pinBannerActionText,
+                              { color: palette.textPrimary },
+                            ]}
+                          >
+                            {isEn ? "Undo last" : "Odstrani zadnjega"}
+                          </Text>
+                        </Pressable>
+                      )}
+                      {tacticalMarkers.some(
+                        (m) => m.kind === activePinPlacement
+                      ) && (
+                        <Pressable
+                          onPress={() =>
+                            handleRemoveTacticalPin(activePinPlacement)
+                          }
+                          style={[
+                            styles.pinBannerActionBtn,
+                            {
+                              backgroundColor: palette.dangerBg,
+                              borderColor: palette.dangerBorder,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.pinBannerActionText,
+                              { color: palette.dangerText },
+                            ]}
+                          >
+                            {activePinPlacement === "water"
+                              ? isEn
+                                ? "Clear water"
+                                : "Počisti vire"
+                              : isEn
+                                ? "Remove"
+                                : "Odstrani"}
+                          </Text>
+                        </Pressable>
+                      )}
+                      <Pressable
+                        onPress={() => setActivePinPlacement(null)}
+                        style={[
+                          styles.pinBannerActionBtn,
+                          {
+                            backgroundColor:
+                              activePinPlacement === "water"
+                                ? palette.accent
+                                : palette.surface,
+                            borderColor:
+                              activePinPlacement === "water"
+                                ? palette.accent
+                                : palette.borderStrong,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.pinBannerActionText,
+                            {
+                              color:
+                                activePinPlacement === "water"
+                                  ? palette.accentText
+                                  : palette.textPrimary,
+                            },
+                          ]}
+                        >
+                          {activePinPlacement === "water"
+                            ? isEn
+                              ? "Done"
+                              : "Končaj"
+                            : isEn
+                              ? "Cancel"
+                              : "Prekliči"}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
+              </View>
+
               {/* Collapsible Precision Center Controls (Directional Nudges + Manual Lat/Lon) */}
               <Pressable
                 onPress={() => setToolsExpanded((v) => !v)}
@@ -3125,6 +4015,7 @@ export function ZoneMapCard({
               )}
             </ScrollView>
           </View>
+          )}
         </SafeAreaView>
       </Modal>
     </>
@@ -3215,6 +4106,19 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "800",
   },
+  modalHeaderBtns: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  modalHeaderIconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   modalCloseBtn: {
     width: 40,
     height: 40,
@@ -3226,6 +4130,101 @@ const styles = StyleSheet.create({
   mapFlexContainer: {
     flex: 1,
     minHeight: 280,
+    position: "relative",
+  },
+  fullscreenFooterOverlay: {
+    position: "absolute",
+    left: 12,
+    right: 64,
+    bottom: 12,
+    alignItems: "center",
+    gap: 8,
+  },
+  fullscreenPinsMenu: {
+    alignSelf: "stretch",
+    borderRadius: 12,
+    borderWidth: 1.4,
+    padding: 10,
+    gap: 8,
+  },
+  fullscreenPinsMenuHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  fullscreenPinsMenuTitle: {
+    color: "#CBD5E1",
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  fullscreenClearText: {
+    color: "#FCA5A5",
+    fontSize: 11,
+    fontWeight: "800",
+  },
+  fullscreenPinBtnText: {
+    color: "#F8FAFC",
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  fullscreenBottomRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  fullscreenPinBar: {
+    alignSelf: "stretch",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 8,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+  },
+  fullscreenPinBarText: {
+    flex: 1,
+    color: "#F8FAFC",
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  fullscreenPinBarActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  fullscreenSmallBtn: {
+    minHeight: 30,
+    borderRadius: 7,
+    borderWidth: 1.2,
+    borderColor: "rgba(148, 163, 184, 0.5)",
+    backgroundColor: "rgba(30, 41, 59, 0.9)",
+    paddingHorizontal: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fullscreenSmallBtnText: {
+    color: "#F8FAFC",
+    fontSize: 11,
+    fontWeight: "900",
+  },
+  showControlsPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 38,
+    borderRadius: 999,
+    borderWidth: 1.4,
+    paddingHorizontal: 14,
+  },
+  showControlsPillText: {
+    color: "#F8FAFC",
+    fontSize: 12,
+    fontWeight: "900",
   },
   canvasWrap: {
     flex: 1,
@@ -3536,6 +4535,81 @@ const styles = StyleSheet.create({
   },
   toolsToggleText: {
     fontSize: 12,
+    fontWeight: "800",
+  },
+  tacticalPinsSection: {
+    borderRadius: 10,
+    borderWidth: 1.2,
+    padding: 9,
+    gap: 7,
+  },
+  tacticalPinsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  tacticalPinsHeading: {
+    fontSize: 11,
+    fontWeight: "900",
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+  },
+  clearPinsBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  clearPinsText: {
+    fontSize: 11,
+    fontWeight: "800",
+  },
+  tacticalPinsRow: {
+    flexDirection: "row",
+    gap: 7,
+  },
+  tacticalPinBtn: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 9,
+    borderWidth: 1.5,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    paddingHorizontal: 8,
+  },
+  tacticalPinBtnText: {
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  pinPlacementBanner: {
+    borderRadius: 8,
+    borderWidth: 1.2,
+    padding: 8,
+    gap: 7,
+  },
+  pinPlacementText: {
+    fontSize: 11.5,
+    fontWeight: "800",
+    lineHeight: 16,
+  },
+  pinPlacementActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 8,
+  },
+  pinBannerActionBtn: {
+    minHeight: 32,
+    borderRadius: 7,
+    borderWidth: 1.2,
+    paddingHorizontal: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pinBannerActionText: {
+    fontSize: 11.5,
     fontWeight: "800",
   },
   expandedToolsWrap: {

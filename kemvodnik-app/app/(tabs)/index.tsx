@@ -30,6 +30,7 @@ import {
 import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { KemlerCode, RecentLookup, SubstanceSearchResult } from "../../src/types/models";
+import { useWalkthrough } from "../../src/walkthrough/WalkthroughContext";
 
 const QUICK_UN_PRESETS = [
   { un: "1202", labelSl: "1202 · Dizel/Kurilno olje", labelEn: "1202 · Diesel / Fuel Oil" },
@@ -43,6 +44,7 @@ const QUICK_UN_PRESETS = [
 export default function HomeSearchScreen() {
   const { palette } = useTheme();
   const { language } = useAppPreferences();
+  const { demoCommand, notifyAction } = useWalkthrough();
   const isEn = language === "en";
   const router = useRouter();
 
@@ -60,6 +62,21 @@ export default function HomeSearchScreen() {
   const [isSearching, setIsSearching] = useState(false);
 
   const searchTokenRef = useRef(0);
+
+  // Walkthrough interactive hooks: support auto-demo fill & detect manual UN input
+  useEffect(() => {
+    if (demoCommand?.command === "fill-un-1202") {
+      setKemlerQuery("");
+      setTextQuery("");
+      setUnQuery("1202");
+    }
+  }, [demoCommand]);
+
+  useEffect(() => {
+    if (unQuery.trim().length >= 3) {
+      notifyAction("home-un-entered");
+    }
+  }, [unQuery, notifyAction]);
 
   const hasActiveQuery =
     unQuery.trim().length > 0 ||
@@ -135,6 +152,7 @@ export default function HomeSearchScreen() {
   const handleOpenSubstance = useCallback(
     (item: SubstanceCardItem) => {
       Keyboard.dismiss();
+      notifyAction("home-substance-opened");
       // Persist into recent lookups asynchronously (don't block navigation)
       addRecentLookup({
         id: item.id,
@@ -157,7 +175,7 @@ export default function HomeSearchScreen() {
         params: { id: String(item.id) },
       });
     },
-    [router]
+    [router, notifyAction]
   );
 
   const handleClearPlate = useCallback(() => {

@@ -44,6 +44,7 @@ import {
 import type { CrisisTargetTab } from "../../src/utils/crisisSummary";
 import { KEEP_AWAKE_SUBSTANCE_TAG } from "../../src/utils/keepAwakeController";
 import type { TihSelection } from "../../src/utils/zoneCalculator";
+import { useWalkthrough } from "../../src/walkthrough/WalkthroughContext";
 
 type DetailTab = "hazards" | "ppe" | "response";
 
@@ -55,12 +56,27 @@ export default function SubstanceDetailScreen() {
     language,
     keepScreenAwake,
   } = useAppPreferences();
+  const { requestedSubstanceTab, notifyAction } = useWalkthrough();
   const isEn = language === "en";
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const tabBarYRef = useRef<number | null>(null);
 
   // Keep screen awake while viewing substance details (releases automatically on blur/exit)
   useFocusedKeepAwake(keepScreenAwake, KEEP_AWAKE_SUBSTANCE_TAG);
+
+  // Sync active tab automatically when guided by the interactive walkthrough
+  useEffect(() => {
+    if (!requestedSubstanceTab) return;
+    setActiveTab(requestedSubstanceTab.tab);
+    if (requestedSubstanceTab.tab === "hazards") {
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    } else if (tabBarYRef.current !== null) {
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, tabBarYRef.current - 10),
+        animated: true,
+      });
+    }
+  }, [requestedSubstanceTab]);
 
   const [detail, setDetail] = useState<SubstanceDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -148,6 +164,7 @@ export default function SubstanceDetailScreen() {
   };
 
   const handleSelectCrisisTile = (targetTab: CrisisTargetTab) => {
+    notifyAction("crisis-tile-tapped");
     setActiveTab(targetTab);
     if (tabBarYRef.current !== null) {
       scrollRef.current?.scrollTo({

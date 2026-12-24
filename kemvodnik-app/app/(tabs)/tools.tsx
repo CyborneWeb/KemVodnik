@@ -32,6 +32,7 @@ import { searchKemlerCodes } from "../../src/db/queries";
 import { useAppPreferences } from "../../src/preferences/AppPreferencesContext";
 import { useTheme } from "../../src/theme/ThemeContext";
 import { KemlerCode, hasKemlerWaterX, pickLocalized } from "../../src/types/models";
+import { useWalkthrough } from "../../src/walkthrough/WalkthroughContext";
 
 type ToolsTab = "kemler" | "adr" | "contacts";
 
@@ -40,6 +41,7 @@ const KEYPAD_KEYS = ["X", "1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as c
 export default function ToolsScreen() {
   const { palette } = useTheme();
   const { country, setCountry, language } = useAppPreferences();
+  const { requestedToolsTab, demoCommand, notifyAction } = useWalkthrough();
   const isEn = language === "en";
   const [activeTab, setActiveTab] = useState<ToolsTab>("kemler");
   const activeCountryInfo = getCountryInfo(country);
@@ -74,7 +76,21 @@ export default function ToolsScreen() {
     isEn ? TUNNEL_CODE_MEANINGS_EN : TUNNEL_CODE_MEANINGS
   );
 
+  useEffect(() => {
+    if (!requestedToolsTab) return;
+    setActiveTab(requestedToolsTab.tab);
+  }, [requestedToolsTab]);
+
+  useEffect(() => {
+    if (demoCommand?.command === "fill-kemler-x33") {
+      setActiveTab("kemler");
+      setKemlerInput("X33");
+      setSelectedDigit("X");
+    }
+  }, [demoCommand]);
+
   const handlePadPress = (key: string) => {
+    notifyAction("kemler-key-pressed");
     setSelectedDigit(key);
     if (key === "X") {
       if (cleanCode.startsWith("X")) {

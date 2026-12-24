@@ -18,6 +18,7 @@ import {
   BookOpen,
   CheckCircle2,
   ChevronRight,
+  Compass,
   Database,
   Download,
   ExternalLink,
@@ -26,6 +27,7 @@ import {
   RefreshCw,
   Settings,
   ShieldCheck,
+  Sparkles,
   WifiOff,
   X,
 } from "lucide-react-native";
@@ -33,6 +35,7 @@ import { ReleaseNotesModal } from "../src/components/ReleaseNotesModal";
 import { getCountryInfo } from "../src/data/referenceData";
 import { DatabaseStats, getDatabaseStats } from "../src/db/database";
 import { useAppPreferences } from "../src/preferences/AppPreferencesContext";
+import { useWalkthrough } from "../src/walkthrough/WalkthroughContext";
 import {
   checkForAppUpdate,
   DownloadProgressInfo,
@@ -70,6 +73,7 @@ type UpdateUiState =
 export default function AboutScreen() {
   const { palette } = useTheme();
   const { country, language, includePrereleases } = useAppPreferences();
+  const { startFullTour, startWhatsNewTour, latestWhatsNewTour } = useWalkthrough();
   const router = useRouter();
   const isEn = language === "en";
   const [stats, setStats] = useState<DatabaseStats | null>(null);
@@ -267,6 +271,95 @@ export default function AboutScreen() {
           </View>
           <ChevronRight size={20} color={palette.textSecondary} strokeWidth={2.4} />
         </Pressable>
+
+        {/* Quick Link to Interactive Walkthrough & What's New Tour */}
+        <Pressable
+          onPress={startFullTour}
+          style={({ pressed }) => [
+            styles.settingsNavCard,
+            {
+              backgroundColor: pressed ? palette.surfacePressed : palette.surface,
+              borderColor: palette.borderStrong,
+            },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={
+            isEn
+              ? "Launch interactive app walkthrough"
+              : "Zaženi interaktivni vodnik po aplikaciji"
+          }
+        >
+          <View style={styles.settingsNavLeft}>
+            <View
+              style={[
+                styles.settingsNavIconBox,
+                {
+                  backgroundColor: palette.surfaceElevated,
+                  borderColor: palette.borderStrong,
+                },
+              ]}
+            >
+              <Compass size={19} color={palette.accent} strokeWidth={2.4} />
+            </View>
+            <View style={styles.settingsNavTextWrap}>
+              <Text style={[styles.settingsNavTitle, { color: palette.textPrimary }]}>
+                {isEn ? "Interactive Walkthrough" : "Interaktivni vodnik"}
+              </Text>
+              <Text style={[styles.settingsNavSub, { color: palette.textMuted }]}>
+                {isEn
+                  ? "Step-by-step guided tour of ADR search, zones, wind & tools"
+                  : "Vodeni pregled ADR iskanja, skice con, vetra in orodij"}
+              </Text>
+            </View>
+          </View>
+          <ChevronRight size={20} color={palette.textSecondary} strokeWidth={2.4} />
+        </Pressable>
+
+        {latestWhatsNewTour && (
+          <Pressable
+            onPress={() => startWhatsNewTour(latestWhatsNewTour)}
+            style={({ pressed }) => [
+              styles.settingsNavCard,
+              {
+                backgroundColor: pressed ? palette.surfacePressed : palette.surface,
+                borderColor: palette.infoBorder,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isEn
+                ? `Show What's New in v${latestWhatsNewTour.version}`
+                : `Pokaži novosti v različici v${latestWhatsNewTour.version}`
+            }
+          >
+            <View style={styles.settingsNavLeft}>
+              <View
+                style={[
+                  styles.settingsNavIconBox,
+                  {
+                    backgroundColor: palette.infoBg,
+                    borderColor: palette.infoBorder,
+                  },
+                ]}
+              >
+                <Sparkles size={19} color={palette.infoText} strokeWidth={2.4} />
+              </View>
+              <View style={styles.settingsNavTextWrap}>
+                <Text style={[styles.settingsNavTitle, { color: palette.textPrimary }]}>
+                  {isEn
+                    ? `What's New (v${latestWhatsNewTour.version})`
+                    : `Novosti (v${latestWhatsNewTour.version})`}
+                </Text>
+                <Text style={[styles.settingsNavSub, { color: palette.textMuted }]}>
+                  {isEn
+                    ? "See where the newest features live and how they work"
+                    : "Oglejte si, kje so nove funkcije in kako delujejo"}
+                </Text>
+              </View>
+            </View>
+            <ChevronRight size={20} color={palette.textSecondary} strokeWidth={2.4} />
+          </Pressable>
+        )}
 
         {/* App Update Check Card (Online on-demand via GitHub Releases) */}
         <View

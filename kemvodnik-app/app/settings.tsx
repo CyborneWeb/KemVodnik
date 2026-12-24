@@ -11,6 +11,7 @@ import * as Location from "expo-location";
 import { Stack } from "expo-router";
 import {
   CheckCircle2,
+  Compass,
   FlaskConical,
   Globe,
   Languages,
@@ -18,6 +19,7 @@ import {
   Moon,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Sun,
 } from "lucide-react-native";
 import { LanguageToggle } from "../src/components/LanguageToggle";
@@ -29,6 +31,7 @@ import {
   requestOptionalLocationPermission,
 } from "../src/preferences/preferencesStorage";
 import { useTheme } from "../src/theme/ThemeContext";
+import { useWalkthrough } from "../src/walkthrough/WalkthroughContext";
 
 export default function SettingsScreen() {
   const { palette, isDark, setThemeMode } = useTheme();
@@ -42,6 +45,7 @@ export default function SettingsScreen() {
     keepScreenAwake,
     setKeepScreenAwake,
   } = useAppPreferences();
+  const { startFullTour, startWhatsNewTour, latestWhatsNewTour } = useWalkthrough();
   const isEn = language === "en";
   const activeCountryInfo = getCountryInfo(country);
 
@@ -638,6 +642,81 @@ export default function SettingsScreen() {
                 : "Vaša lokacija ostane na napravi in se nikoli ne pošilja na zunanje strežnike."}
             </Text>
           </View>
+        </View>
+
+        {/* 6. Interactive App Walkthrough & What's New Tour */}
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: palette.surface, borderColor: palette.border },
+          ]}
+        >
+          <View style={styles.cardHeaderRow}>
+            <Compass size={18} color={palette.accent} strokeWidth={2.4} />
+            <Text style={[styles.sectionTitle, { color: palette.accent }]}>
+              {isEn ? "INTERACTIVE WALKTHROUGH" : "INTERAKTIVNI VODNIK"}
+            </Text>
+          </View>
+
+          <Text style={[styles.bodyText, { color: palette.textSecondary }]}>
+            {isEn
+              ? "Replay the interactive step-by-step tour of KemVodnik's features anytime, or explore what was added in the latest major update."
+              : "Kadarkoli znova zaženite interaktivni vodnik po vseh funkcijah aplikacije KemVodnik ali si oglejte, kje se nahajajo novosti zadnje večje posodobitve."}
+          </Text>
+
+          <Pressable
+            onPress={startFullTour}
+            style={({ pressed }) => [
+              styles.actionBtn,
+              {
+                backgroundColor: pressed
+                  ? palette.surfacePressed
+                  : palette.surfaceElevated,
+                borderColor: palette.accent,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={
+              isEn
+                ? "Start full interactive walkthrough"
+                : "Začni celoten interaktivni vodnik"
+            }
+          >
+            <Compass size={17} color={palette.accent} strokeWidth={2.4} />
+            <Text style={[styles.actionBtnText, { color: palette.textPrimary }]}>
+              {isEn
+                ? "Start Full App Walkthrough"
+                : "Začni celoten vodnik po aplikaciji"}
+            </Text>
+          </Pressable>
+
+          {latestWhatsNewTour && (
+            <Pressable
+              onPress={() => startWhatsNewTour(latestWhatsNewTour)}
+              style={({ pressed }) => [
+                styles.actionBtn,
+                {
+                  backgroundColor: pressed
+                    ? palette.surfacePressed
+                    : palette.surfaceElevated,
+                  borderColor: palette.infoBorder,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                isEn
+                  ? `Show What's New tour for v${latestWhatsNewTour.version}`
+                  : `Pokaži vodnik novosti za v${latestWhatsNewTour.version}`
+              }
+            >
+              <Sparkles size={17} color={palette.infoBorder} strokeWidth={2.4} />
+              <Text style={[styles.actionBtnText, { color: palette.textPrimary }]}>
+                {isEn
+                  ? `Show What's New (v${latestWhatsNewTour.version})`
+                  : `Pokaži novosti (v${latestWhatsNewTour.version})`}
+              </Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
     </>

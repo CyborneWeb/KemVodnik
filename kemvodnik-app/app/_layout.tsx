@@ -6,12 +6,15 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AlertTriangle, RefreshCw } from "lucide-react-native";
 import { OnboardingScreen } from "../src/components/OnboardingScreen";
+import { WalkthroughOverlay } from "../src/components/WalkthroughOverlay";
 import { getDatabase } from "../src/db/database";
 import {
   AppPreferencesProvider,
   useAppPreferences,
 } from "../src/preferences/AppPreferencesContext";
+import { getCurrentAppVersion } from "../src/services/appUpdater";
 import { ThemeProvider, useTheme } from "../src/theme/ThemeContext";
+import { WalkthroughProvider } from "../src/walkthrough/WalkthroughContext";
 
 // Keep native splash visible until our first branded React frame renders
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -153,14 +156,20 @@ function RootNavigator() {
           initialCountry={country}
           initialLanguage={language}
           onChangeLanguage={setLanguage}
-          onComplete={completeOnboarding}
+          onComplete={(confirmedCountry, confirmedLanguage) =>
+            completeOnboarding(
+              confirmedCountry,
+              confirmedLanguage,
+              getCurrentAppVersion()
+            )
+          }
         />
       </>
     );
   }
 
   return (
-    <>
+    <WalkthroughProvider dbReady={ready}>
       <StatusBar style={isDark ? "light" : "dark"} />
       <Stack
         screenOptions={{
@@ -193,7 +202,8 @@ function RootNavigator() {
           }}
         />
       </Stack>
-    </>
+      <WalkthroughOverlay />
+    </WalkthroughProvider>
   );
 }
 

@@ -1,10 +1,17 @@
 import type { ContentLanguage } from "../types/models";
+import {
+  TACTICAL_MARKER_ORDER,
+  formatTacticalMarkerReportName,
+  formatUpwindApproachSummary,
+  type TacticalMarker,
+} from "./tacticalMap";
 import { formatWindSpeed } from "./windDirection";
 import {
   type ComputedZones,
   type GeoPoint,
   type IncidentScenario,
   type WindDirectionOption,
+  distanceAndBearing,
   formatDistanceMetric,
 } from "./zoneCalculator";
 
@@ -26,6 +33,8 @@ export interface SituationReportInput {
   wind?: WindDirectionOption | null;
   /** Optional live wind speed in m/s (from weather fetch), included in wind line when present */
   windSpeedMs?: number | null;
+  /** Optional tactical markers placed on the satellite sketch (Command Post, Decon, Hydrant/Water) */
+  tacticalMarkers?: readonly TacticalMarker[] | null;
   /** Active scenario displayed on the zone sketch */
   scenario?: IncidentScenario;
   /** Active app language ("sl" default, "en" supported) */
@@ -251,6 +260,56 @@ export function buildSituationReport(
         input.wind.downwindDeg
       )}°)${speedSuffix}`
     );
+    lines.push(
+      `${isEn ? "APPROACH (UPWIND)" : "PRISTOP (PROTI VETRU)"}: ${formatUpwindApproachSummary(
+        input.wind.downwindDeg,
+        lang
+      )}`
+    );
+  }
+
+  // Placed tactical markers (Command Post, Decon, one or more Water Sources)
+  if (input.tacticalMarkers && input.tacticalMarkers.length > 0) {
+    const orderedValid: Array<{
+      marker: TacticalMarker;
+      idxInKind: number;
+      totalInKind: number;
+    }> = [];
+
+    for (const kind of TACTICAL_MARKER_ORDER) {
+      const group = input.tacticalMarkers.filter(
+        (m) => m.kind === kind && isValidGeoPoint(m.point)
+      );
+      group.forEach((marker, idxInKind) => {
+        orderedValid.push({
+          marker,
+          idxInKind,
+          totalInKind: group.length,
+        });
+      });
+    }
+
+    if (orderedValid.length > 0) {
+      lines.push("");
+      lines.push(isEn ? "TACTICAL MARKERS:" : "TAKTIČNE TOČKE:");
+      for (const { marker, idxInKind, totalInKind } of orderedValid) {
+        const coords = formatGeoCoordinates(marker.point);
+        if (!coords) continue;
+        let relSuffix = "";
+        if (hasCoordinates && input.coordinates) {
+          const rel = distanceAndBearing(input.coordinates, marker.point);
+          const dir = isEn ? rel.cardinalEn : rel.cardinalSl;
+          relSuffix = ` (${formatDistanceMetric(rel.distanceM, lang)} ${dir})`;
+        }
+        const label = formatTacticalMarkerReportName(
+          marker.kind,
+          idxInKind,
+          totalInKind,
+          lang
+        );
+        lines.push(`• ${label}: ${coords}${relSuffix}`);
+      }
+    }
   }
 
   return {

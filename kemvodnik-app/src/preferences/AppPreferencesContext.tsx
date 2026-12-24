@@ -14,11 +14,13 @@ import {
   DEFAULT_INCLUDE_PRERELEASES,
   DEFAULT_KEEP_SCREEN_AWAKE,
   DEFAULT_LANGUAGE,
+  DEFAULT_WALKTHROUGH_COMPLETED,
   loadAppPreferences,
   saveCountryPreference,
   saveIncludePrereleasesPreference,
   saveKeepScreenAwakePreference,
   saveLanguagePreference,
+  saveWalkthroughStatePreference,
 } from "./preferencesStorage";
 
 interface AppPreferencesContextValue {
@@ -27,14 +29,18 @@ interface AppPreferencesContextValue {
   onboardingCompleted: boolean;
   includePrereleases: boolean;
   keepScreenAwake: boolean;
+  walkthroughCompleted: boolean;
+  lastSeenTourVersion: string | null;
   hydrated: boolean;
   setCountry: (country: CountryCode) => void;
   setLanguage: (language: ContentLanguage) => void;
   setIncludePrereleases: (enabled: boolean) => void;
   setKeepScreenAwake: (enabled: boolean) => void;
+  markWalkthroughSeen: (version: string) => void;
   completeOnboarding: (
     confirmedCountry: CountryCode,
-    confirmedLanguage?: ContentLanguage
+    confirmedLanguage?: ContentLanguage,
+    currentAppVersion?: string | null
   ) => Promise<void>;
 }
 
@@ -44,11 +50,14 @@ const AppPreferencesContext = createContext<AppPreferencesContextValue>({
   onboardingCompleted: true,
   includePrereleases: DEFAULT_INCLUDE_PRERELEASES,
   keepScreenAwake: DEFAULT_KEEP_SCREEN_AWAKE,
+  walkthroughCompleted: DEFAULT_WALKTHROUGH_COMPLETED,
+  lastSeenTourVersion: null,
   hydrated: false,
   setCountry: () => {},
   setLanguage: () => {},
   setIncludePrereleases: () => {},
   setKeepScreenAwake: () => {},
+  markWalkthroughSeen: () => {},
   completeOnboarding: async () => {},
 });
 
@@ -66,6 +75,12 @@ export function AppPreferencesProvider({
   const [keepScreenAwake, setKeepScreenAwakeState] = useState<boolean>(
     DEFAULT_KEEP_SCREEN_AWAKE
   );
+  const [walkthroughCompleted, setWalkthroughCompletedState] = useState<boolean>(
+    DEFAULT_WALKTHROUGH_COMPLETED
+  );
+  const [lastSeenTourVersion, setLastSeenTourVersionState] = useState<
+    string | null
+  >(null);
   const [hydrated, setHydrated] = useState<boolean>(false);
 
   useEffect(() => {
@@ -78,6 +93,8 @@ export function AppPreferencesProvider({
           setOnboardingCompleted(prefs.onboardingCompleted);
           setIncludePrereleasesState(prefs.includePrereleases);
           setKeepScreenAwakeState(prefs.keepScreenAwake);
+          setWalkthroughCompletedState(prefs.walkthroughCompleted);
+          setLastSeenTourVersionState(prefs.lastSeenTourVersion);
           setHydrated(true);
         }
       })
@@ -111,22 +128,32 @@ export function AppPreferencesProvider({
     saveKeepScreenAwakePreference(AsyncStorage, next).catch(() => {});
   }, []);
 
+  const markWalkthroughSeen = useCallback((version: string) => {
+    setWalkthroughCompletedState(true);
+    setLastSeenTourVersionState(version);
+    saveWalkthroughStatePreference(AsyncStorage, true, version).catch(() => {});
+  }, []);
+
   const completeOnboarding = useCallback(
     async (
       confirmedCountry: CountryCode,
-      confirmedLanguage?: ContentLanguage
+      confirmedLanguage?: ContentLanguage,
+      currentAppVersion?: string | null
     ) => {
       const targetLang = confirmedLanguage ?? language;
       const saved = await completeOnboardingPreference(
         AsyncStorage,
         confirmedCountry,
-        targetLang
+        targetLang,
+        currentAppVersion
       );
       setCountryState(saved.country);
       setLanguageState(saved.language);
       setOnboardingCompleted(saved.onboardingCompleted);
       setIncludePrereleasesState(saved.includePrereleases);
       setKeepScreenAwakeState(saved.keepScreenAwake);
+      setWalkthroughCompletedState(saved.walkthroughCompleted);
+      setLastSeenTourVersionState(saved.lastSeenTourVersion);
     },
     [language]
   );
@@ -138,11 +165,14 @@ export function AppPreferencesProvider({
       onboardingCompleted,
       includePrereleases,
       keepScreenAwake,
+      walkthroughCompleted,
+      lastSeenTourVersion,
       hydrated,
       setCountry,
       setLanguage,
       setIncludePrereleases,
       setKeepScreenAwake,
+      markWalkthroughSeen,
       completeOnboarding,
     }),
     [
@@ -151,11 +181,14 @@ export function AppPreferencesProvider({
       onboardingCompleted,
       includePrereleases,
       keepScreenAwake,
+      walkthroughCompleted,
+      lastSeenTourVersion,
       hydrated,
       setCountry,
       setLanguage,
       setIncludePrereleases,
       setKeepScreenAwake,
+      markWalkthroughSeen,
       completeOnboarding,
     ]
   );
