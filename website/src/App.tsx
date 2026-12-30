@@ -17,6 +17,7 @@ import {
   Map as MapIcon,
   Moon,
   PhoneCall,
+  PlayCircle,
   Search,
   Shield,
   Smartphone,
@@ -34,6 +35,7 @@ import { ALL_PLACARD_STRIP, type Lang, type ThemeMode } from "./data/content";
 import { InteractiveAdrDemo } from "./components/InteractiveAdrDemo";
 import { PhoneMockup } from "./components/PhoneMockup";
 import { ScreenShowcase } from "./components/ScreenShowcase";
+import { VideoShowcase } from "./components/VideoShowcase";
 
 export default function App() {
   const [theme, setTheme] = useState<ThemeMode>("dark");
@@ -271,6 +273,17 @@ export default function App() {
 
           {/* Center nav links */}
           <nav className="hidden items-center gap-1.5 text-sm font-semibold md:flex">
+            <a
+              href="#video"
+              className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:text-[#FF8200] ${
+                isDark
+                  ? "text-[#CBD5E1] hover:bg-[#121923]"
+                  : "text-[#334155] hover:bg-slate-200/70"
+              }`}
+            >
+              <PlayCircle className="h-4 w-4 text-[#FF8200]/80 transition group-hover:text-[#FF8200]" />
+              <span>{lang === "sl" ? "Video" : "Video"}</span>
+            </a>
             <a
               href="#zasloni"
               className={`group inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 transition hover:text-[#FF8200] ${
@@ -628,6 +641,9 @@ export default function App() {
           </div>
         </div>
       </section>
+
+      {/* VIDEO PRESENTATION SHOWCASE */}
+      <VideoShowcase lang={lang} theme={theme} />
 
       {/* INTERACTIVE SCREEN SHOWCASE (ALL REAL SCREENSHOTS) */}
       <ScreenShowcase lang={lang} theme={theme} onToggleTheme={toggleTheme} />
