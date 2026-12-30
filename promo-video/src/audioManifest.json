@@ -1,0 +1,80 @@
+{
+  "fps": 30,
+  "transitionFrames": 15,
+  "totalFrames": 2793,
+  "totalDurationSec": 93.1,
+  "scenes": [
+    {
+      "id": "01_intro",
+      "audioFile": "audio/01_intro.mp3",
+      "text": "KemVodnik. Odprtokodni vodnik za nevarne snovi, zasnovan za slovenske gasilce in prve posredovalce — popolnoma brez internetne povezave.",
+      "speechDurationSec": 9.936,
+      "padBeforeFrames": 12,
+      "durationFrames": 341,
+      "startFrame": 0
+    },
+    {
+      "id": "02_home_search",
+      "audioFile": "audio/02_home_search.mp3",
+      "text": "Na začetnem zaslonu vas čaka interaktivna a de er oranžna tabla. Vnesite Kemlerjevo kodo, štirimestno u en številko ali ime snovi — rezultati se prikažejo v manj kot petdesetih milisekundah.",
+      "speechDurationSec": 13.248,
+      "padBeforeFrames": 10,
+      "durationFrames": 438,
+      "startFrame": 326
+    },
+    {
+      "id": "03_hazards",
+      "audioFile": "audio/03_hazards.mp3",
+      "text": "Podrobnosti snovi na enem mestu združujejo a de er razred, embalažno skupino, predorsko omejitev, uradne nalepke nevarnosti in razčlenitev Kemlerjeve kode.",
+      "speechDurationSec": 10.2,
+      "padBeforeFrames": 10,
+      "durationFrames": 347,
+      "startFrame": 749
+    },
+    {
+      "id": "04_protection_actions",
+      "audioFile": "audio/04_protection_actions.mp3",
+      "text": "Preverite zahtevano osebno varovalno opremo, metrične razdalje izolacije in evakuacije ter jasne ukrepe za gašenje, razlitje in prvo pomoč z izpostavljenimi opozorili.",
+      "speechDurationSec": 10.344,
+      "padBeforeFrames": 10,
+      "durationFrames": 351,
+      "startFrame": 1081
+    },
+    {
+      "id": "05_zones_map",
+      "audioFile": "audio/05_zones_map.mp3",
+      "text": "Satelitska skica varnostnih con v merilu izriše rdečo, rumeno, zeleno in evakuacijsko cono, upošteva smer vetra ter omogoča takojšnje deljenje skice in poročila za regijski center sto dvanajst.",
+      "speechDurationSec": 12.384,
+      "padBeforeFrames": 10,
+      "durationFrames": 414,
+      "startFrame": 1417
+    },
+    {
+      "id": "06_tools",
+      "audioFile": "audio/06_tools.mp3",
+      "text": "V razdelku Orodja so na voljo rokavicam prijazen Kemlerjev dekodirnik, vizualni vodnik vseh a de er nalepk ter takojšen klic na sto dvanajst, policijo in center za zastrupitve.",
+      "speechDurationSec": 10.608,
+      "padBeforeFrames": 10,
+      "durationFrames": 359,
+      "startFrame": 1816
+    },
+    {
+      "id": "07_themes",
+      "audioFile": "audio/07_themes.mp3",
+      "text": "Visokokontrastni nočni način varuje oči med nočnimi intervencijami, z enim dotikom pa preklopite na dnevni način za jasno berljivost na močnem soncu.",
+      "speechDurationSec": 8.784,
+      "padBeforeFrames": 10,
+      "durationFrames": 306,
+      "startFrame": 2160
+    },
+    {
+      "id": "08_outro",
+      "audioFile": "audio/08_outro.mp3",
+      "text": "KemVodnik. Brezplačen, odprtokoden in vedno pri roki, ko šteje vsaka sekunda. Prenesite aplikacijo na GitHubu.",
+      "speechDurationSec": 9.72,
+      "padBeforeFrames": 10,
+      "durationFrames": 342,
+      "startFrame": 2451
+    }
+  ]
+}
