@@ -19,7 +19,7 @@ export const FeatureText: React.FC<FeatureTextProps> = ({
   bullets,
   accentColor = COLORS.orange,
   isLight = false,
-  startDelay = 4,
+  startDelay = 2,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -27,17 +27,17 @@ export const FeatureText: React.FC<FeatureTextProps> = ({
   const badgeSpring = spring({
     frame: Math.max(0, frame - startDelay),
     fps,
-    config: { damping: 16, stiffness: 140 },
+    config: { damping: 16, stiffness: 150 },
   });
   const titleSpring = spring({
-    frame: Math.max(0, frame - (startDelay + 5)),
+    frame: Math.max(0, frame - (startDelay + 3)),
     fps,
-    config: { damping: 17, stiffness: 120 },
+    config: { damping: 17, stiffness: 135 },
   });
   const subSpring = spring({
-    frame: Math.max(0, frame - (startDelay + 11)),
+    frame: Math.max(0, frame - (startDelay + 7)),
     fps,
-    config: { damping: 18, stiffness: 120 },
+    config: { damping: 18, stiffness: 135 },
   });
 
   const textPrimary = isLight ? COLORS.lightText : COLORS.textPrimary;
@@ -128,9 +128,9 @@ export const FeatureText: React.FC<FeatureTextProps> = ({
       >
         {bullets.map((item, idx) => {
           const itemSpring = spring({
-            frame: Math.max(0, frame - (startDelay + 18 + idx * 9)),
+            frame: Math.max(0, frame - (startDelay + 12 + idx * 6)),
             fps,
-            config: { damping: 16, stiffness: 125 },
+            config: { damping: 16, stiffness: 135 },
           });
           return (
             <div

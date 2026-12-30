@@ -5,8 +5,8 @@
   "description": "Predstavitveni video za mobilno aplikacijo KemVodnik (Remotion)",
   "scripts": {
     "studio": "remotion studio",
-    "render": "remotion render KemVodnikPromo out/kemvodnik-predstavitev-sl.mp4 --codec=h264 --crf=18",
-    "render:vertical": "remotion render KemVodnikPromoVertical out/kemvodnik-predstavitev-sl-vertical.mp4 --codec=h264 --crf=18"
+    "audio": "python scripts/generate_music.py",
+    "render": "node scripts/render_video.mjs"
   },
   "dependencies": {
     "@remotion/cli": "^4.0.242",

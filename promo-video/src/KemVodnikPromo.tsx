@@ -29,21 +29,21 @@ export const KemVodnikPromo: React.FC = () => {
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#090D12" }}>
-      {/* Soft ambient background music, gently ducked under narration */}
-      <Audio src={staticFile("audio/ambient_bed.wav")} volume={0.22} />
+      {/* Clean standalone instrumental soundtrack (no TTS) */}
+      <Audio src={staticFile("audio/ambient_music.wav")} volume={0.82} />
 
-      {/* Transition whoosh SFX aligned to scene cuts */}
+      {/* Subtle transition whoosh SFX aligned to scene cuts */}
       {scenes.slice(1).map((sc) => (
         <Sequence
           key={`sfx-${sc.id}`}
           from={Math.max(0, sc.startFrame - 4)}
           durationInFrames={16}
         >
-          <Audio src={staticFile("audio/whoosh.wav")} volume={0.24} />
+          <Audio src={staticFile("audio/whoosh.wav")} volume={0.22} />
         </Sequence>
       ))}
 
-      {/* Visual Scenes with smooth modern transitions */}
+      {/* Text-driven visual scenes with smooth modern transitions */}
       <TransitionSeries>
         {scenes.map((sc, idx) => {
           const Comp = SCENE_COMPONENTS[idx];
@@ -54,10 +54,6 @@ export const KemVodnikPromo: React.FC = () => {
             <React.Fragment key={sc.id}>
               <TransitionSeries.Sequence durationInFrames={sc.durationFrames}>
                 <Comp />
-                {/* Slovenian voiceover for this scene */}
-                <Sequence from={sc.padBeforeFrames}>
-                  <Audio src={staticFile(sc.audioFile)} volume={1.0} />
-                </Sequence>
               </TransitionSeries.Sequence>
 
               {!isLast && (

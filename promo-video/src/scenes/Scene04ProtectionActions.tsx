@@ -131,11 +131,30 @@ export const Scene04ProtectionActions: React.FC = () => {
               zIndex: focusShift < 0.5 ? 2 : 1,
               transform: `scale(${leftScale})`,
               opacity: leftOpacity,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 12,
             }}
           >
+            <div
+              style={{
+                padding: "7px 16px",
+                borderRadius: 999,
+                backgroundColor: "rgba(18, 25, 35, 0.9)",
+                border: `1.5px solid ${COLORS.cyan}99`,
+                color: COLORS.cyan,
+                fontFamily: FONTS.mono,
+                fontSize: 13,
+                fontWeight: 800,
+                letterSpacing: 1.2,
+              }}
+            >
+              ZAVIHEK 2 · ZAŠČITA (OVO)
+            </div>
             <PhoneMockup
               src="screenshots/detail-protection-dark.jpg"
-              width={325}
+              width={318}
               rotateY={8}
               rotateX={2}
               floatAmp={6}
@@ -150,11 +169,30 @@ export const Scene04ProtectionActions: React.FC = () => {
               zIndex: focusShift >= 0.5 ? 2 : 1,
               transform: `scale(${rightScale})`,
               opacity: rightOpacity,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 12,
             }}
           >
+            <div
+              style={{
+                padding: "7px 16px",
+                borderRadius: 999,
+                backgroundColor: "rgba(18, 25, 35, 0.9)",
+                border: `1.5px solid ${COLORS.orange}99`,
+                color: COLORS.orange,
+                fontFamily: FONTS.mono,
+                fontSize: 13,
+                fontWeight: 800,
+                letterSpacing: 1.2,
+              }}
+            >
+              ZAVIHEK 3 · UKREPI &amp; GAŠENJE
+            </div>
             <PhoneMockup
               src="screenshots/detail-actions-dark.jpg"
-              width={325}
+              width={318}
               rotateY={-8}
               rotateX={2}
               floatAmp={6}
